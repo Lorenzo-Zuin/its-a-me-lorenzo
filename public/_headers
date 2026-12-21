@@ -1,0 +1,8 @@
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/font/*
+  Cache-Control: public, max-age=31536000, immutable
+/carte/*
+  Cache-Control: public, max-age=604800
+/foto/*
+  Cache-Control: public, max-age=604800

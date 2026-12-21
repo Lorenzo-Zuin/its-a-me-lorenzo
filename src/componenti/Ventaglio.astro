@@ -1,0 +1,27 @@
+---
+/** Le cinque carte aperte a ventaglio. Ogni carta è un link alla sua sezione. */
+import { progetti } from '@/data/progetti';
+interface Props { gradi?: number }
+const { gradi = 7 } = Astro.props;
+---
+
+<ul class="ventaglio" data-ventaglio role="list">
+  {progetti.map((p, i) => (
+    <li style={`--i:${i - 2};--q:${(i - 2) ** 2}`}>
+      <a href={`#${p.id}`} data-carta={p.id} style={`--g:${(i - 2) * gradi}`}>
+        <img src={p.fronte} width="768" height="1072" alt="" loading="lazy" decoding="async" />
+        <span class="solo-voce">{p.nome}: {p.tipo}</span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .ventaglio { position: relative; margin: 0; padding: 0; list-style: none; width: 100%; height: calc(var(--l) * 1.4 + var(--l) * var(--giu, 0.09) * 4); }
+  li { position: absolute; left: calc(50% + var(--i) * var(--l) * var(--passo, 0.6)); top: calc(var(--q) * var(--l) * var(--giu, 0.09)); width: var(--l); margin-left: calc(var(--l) / -2); }
+  a { display: block; aspect-ratio: 768 / 1072; rotate: calc(var(--g) * 1deg); border-radius: calc(var(--l) * 0.055); -webkit-user-drag: none; }
+  img { display: block; width: 100%; height: 100%; border-radius: inherit; box-shadow: 0 10px 30px rgb(0 20 14 / 0.35); transition: translate 0.45s var(--molla); }
+  a:hover img, a:focus-visible img { translate: 0 -9%; }
+  :global(.tre-d) img { display: none; }
+  @media (prefers-reduced-motion: reduce) { img { transition: none; } }
+</style>

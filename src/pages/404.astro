@@ -1,0 +1,22 @@
+---
+import Base from '@/layouts/Base.astro';
+---
+
+<Base titolo="Pagina non trovata" descrizione="Questa pagina non esiste." indicizza={false}>
+  <main>
+    <img src="/carte/dorso-fronte.webp" width="768" height="1072" alt="" />
+    <div>
+      <h1>Carta non trovata</h1>
+      <p>A questo indirizzo non c’è niente.</p>
+      <a class="tasto" href="/">Torna alle carte</a>
+    </div>
+  </main>
+</Base>
+
+<style>
+  main { --testo: var(--latte); --fondo: #0b231c; min-height: 100svh; display: grid; gap: 2.5rem; place-content: center; padding: 2rem var(--bordo); }
+  main > div { display: grid; gap: 1.2rem; justify-items: start; align-content: center; }
+  img { width: min(50vw, 260px); height: auto; border-radius: 14px; rotate: -5deg; }
+  h1 { font-size: clamp(3.4rem, 9vw, 8rem); max-width: 7ch; }
+  @media (min-width: 800px) { main { grid-template-columns: auto auto; gap: 5rem; } img { width: 300px; } }
+</style>

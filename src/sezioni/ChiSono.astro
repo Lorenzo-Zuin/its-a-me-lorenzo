@@ -1,0 +1,119 @@
+---
+const oggi = new Date().toISOString().slice(0, 10);
+const voci = [
+  { id: 'piatto', nome: 'Charleston' },
+  { id: 'tom', nome: 'Tom' },
+  { id: 'rullante', nome: 'Rullante' },
+  { id: 'cassa', nome: 'Cassa' },
+];
+// Il tempo di rock più semplice: cassa su uno e tre, rullante su due e quattro.
+const partenza: Record<string, number[]> = { piatto: [0, 1, 2, 3, 4, 5, 6, 7], tom: [], rullante: [2, 6], cassa: [0, 4, 5] };
+---
+
+<section class="sezione chi" id="chi-sono" data-scena="chi-sono" aria-labelledby="t-chi">
+  <div class="dentro">
+    <h2 id="t-chi"><span class="sale"><span>Chi sono</span></span></h2>
+    <p class="grande">Software engineer a Venezia. Mi appassionano astronomia, fisica e chimica. Suono la batteria da un paio d’anni. Gioco da tavolo e al computer, e colleziono monete, carte da gioco e carte Pokémon.</p>
+
+    <div class="giochi">
+      <article class="cielo" data-cielo>
+        <div class="testi">
+          <h3>I pianeti in una data</h3>
+          <p>Il Sistema solare visto dall’alto, con le posizioni calcolate per il giorno scelto. Funziona anche con un compleanno.</p>
+          <div class="campi">
+            <label for="giorno">Giorno</label>
+            <input type="date" id="giorno" value={oggi} min="1850-01-01" max="2049-12-31" />
+            <label for="scorri">Sposta il giorno</label>
+            <input type="range" id="scorri" min="-730" max="730" value="0" step="1" />
+          </div>
+          <p class="luna"><svg viewBox="-20 -20 40 40" width="40" height="40" aria-hidden="true"><circle r="18" fill="#2b2f3f" /><path data-luna-luce fill="#f4eccf" /></svg><output data-luna></output></p>
+        </div>
+        <svg class="orbite" viewBox="-250 -250 500 500" role="img" aria-label="Posizioni dei pianeti attorno al Sole" data-orbite></svg>
+      </article>
+
+      <article class="batteria" data-batteria>
+        <h3>Otto colpi di batteria</h3>
+        <div class="griglia" role="group" aria-label="Colpi della batteria">
+          {voci.map((v) => (
+            <Fragment>
+              <span class="voce" id={`voce-${v.id}`}>{v.nome}</span>
+              <div class="colpi" data-voce={v.id} role="group" aria-labelledby={`voce-${v.id}`}>
+                {Array.from({ length: 8 }, (_, i) => (
+                  <button type="button" aria-pressed={partenza[v.id]!.includes(i) ? 'true' : 'false'} aria-label={`${v.nome}, colpo ${i + 1}`}></button>
+                ))}
+              </div>
+            </Fragment>
+          ))}
+        </div>
+        <div class="comandi">
+          <button type="button" class="tasto" data-suona aria-pressed="false">Suona</button>
+          <button type="button" class="tasto piano" data-vuota>Svuota</button>
+          <label class="tempo">Tempo <input type="range" min="60" max="180" value="104" data-tempo /> <output data-battiti>104</output></label>
+        </div>
+      </article>
+
+      <article class="moneta" data-moneta>
+        <h3>Testa o croce</h3>
+        <div class="lancio"><div class="disco" data-disco><span class="faccia t">Testa</span><span class="faccia c">Croce</span></div></div>
+        <div class="comandi">
+          <button type="button" class="tasto" data-scelta="testa">Testa</button>
+          <button type="button" class="tasto" data-scelta="croce">Croce</button>
+        </div>
+        <p data-esito-moneta aria-live="polite">Si sceglie una faccia e la moneta parte.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .chi { --fondo: #0d5c46; --testo: var(--latte); }
+  .dentro { padding-block: clamp(5rem, 10vw, 9rem) !important; }
+  .grande { margin-top: 1.6rem; max-width: 26em; font-size: clamp(1.5rem, 3.3vw, 3.6rem); line-height: 1.16; font-weight: 600; font-stretch: 88%; letter-spacing: -0.012em; }
+  .giochi { display: grid; gap: 1rem; margin-top: clamp(3rem, 6vw, 5.5rem); }
+  article { border-radius: var(--raggio); padding: clamp(1.2rem, 2vw, 2rem); min-width: 0; }
+  h3 { font-size: clamp(2rem, 3vw, 3rem); line-height: 0.94; }
+
+  .cielo { --fondo: #0b1026; --testo: #f1ecd8; background: var(--fondo); color: var(--testo); display: grid; gap: 1.5rem; }
+  .testi { display: grid; gap: 1.1rem; align-content: start; }
+  .campi { display: grid; gap: 0.4rem; justify-items: start; }
+  .campi label + input + label { margin-top: 0.5rem; }
+  input[type='date'] { min-height: 48px; padding: 0.4rem 0.8rem; border: 0; border-radius: var(--raggio); background: #f1ecd8; color: #0b1026; font-weight: 600; color-scheme: light; }
+  input[type='range'] { width: 100%; max-width: 20rem; min-height: 32px; accent-color: #ffd23f; cursor: grab; }
+  .luna svg { flex: none; }
+  .luna { display: flex; gap: 0.8rem; align-items: center; min-height: 48px; }
+  .orbite { display: block; width: 100%; max-width: 720px; margin-inline: auto; touch-action: pan-y; }
+  .orbite :global(.orbita) { fill: none; stroke: #f1ecd8; stroke-opacity: 0.2; stroke-width: 1; }
+  .orbite :global(.scia) { fill: none; stroke-width: 2.5; stroke-linecap: round; opacity: 0.75; }
+  .orbite :global(text) { fill: #f1ecd8; font-size: 13px; font-weight: 600; text-anchor: middle; }
+
+  .batteria { --fondo: #ffd23f; --testo: #0b231c; background: var(--fondo); color: var(--testo); display: grid; gap: 1.2rem; align-content: start; }
+  .griglia { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.45rem 0.8rem; align-items: center; }
+  .voce { font-size: 0.9375rem; font-weight: 650; }
+  .colpi { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.3rem; }
+  .colpi button { height: clamp(34px, 4.4vw, 64px); width: 100%; padding: 0; border: 0; border-radius: 8px; background: #eabc2b; box-shadow: inset 0 0 0 1.5px #8a6700; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.12s; }
+  .colpi button:nth-child(4n + 1) { background: #d9a816; }
+  .colpi button:hover { background: #b98c08; }
+  .colpi button[aria-pressed='true'] { background: #0b231c; }
+  .colpi button:global(.ora) { box-shadow: inset 0 0 0 3px #0b231c; }
+  .colpi button[aria-pressed='true']:global(.ora) { scale: 1.14; background: #c53012; box-shadow: none; }
+  .comandi { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: center; }
+  .piano { background: #e0b01f; color: #0b231c; }
+  .piano:hover { background: #cf9f10; }
+  .tempo { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; flex: 1 1 13rem; }
+  .tempo input { accent-color: #0b231c; min-width: 0; }
+  .tempo output { font-variant-numeric: tabular-nums; min-width: 2.2em; }
+
+  .moneta { --fondo: #f3f7f0; --testo: #0b231c; background: var(--fondo); color: var(--testo); display: grid; gap: 1rem; justify-items: start; align-content: space-between; }
+  .lancio { justify-self: center; perspective: 700px; padding: 1.2rem 0 0.4rem; }
+  .disco { position: relative; width: clamp(130px, 15vw, 190px); aspect-ratio: 1; transform-style: preserve-3d; }
+  .faccia { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; backface-visibility: hidden; background: radial-gradient(circle at 34% 28%, #ffe88f, #f0bc22 60%, #cf9410); box-shadow: inset 0 0 0 7px #d79c12, inset 0 0 0 10px #ffe28a; color: #5d3d02; font-weight: 900; font-stretch: 62%; font-size: 2.6rem; }
+  .faccia.c { transform: rotateX(180deg); background: radial-gradient(circle at 34% 28%, #f4f6f8, #c3ccd2 60%, #97a3ab); box-shadow: inset 0 0 0 7px #98a5ae, inset 0 0 0 10px #eef2f4; color: #2b363d; }
+  .moneta > p { min-height: 3em; }
+
+  @media (min-width: 1000px) {
+    .giochi { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .cielo { grid-column: 1 / -1; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); padding: clamp(2rem, 3.5vw, 3.5rem); align-items: center; }
+    .batteria { grid-column: span 8; }
+    .moneta { grid-column: span 4; }
+  }
+</style>

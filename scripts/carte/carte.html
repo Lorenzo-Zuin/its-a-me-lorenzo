@@ -1,0 +1,120 @@
+<!doctype html>
+<!-- Le facce delle carte. render.mjs apre questa pagina con ?carta=…&lato=… e la fotografa. -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Archivo; src: url(/public/font/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 768px; height: 1072px; overflow: hidden; font-family: Archivo; background: #000; }
+  .carta { position: relative; width: 768px; height: 1072px; background: var(--cornice); color: var(--testo); overflow: hidden; }
+  .nome { position: absolute; left: 44px; top: 26px; font-weight: 900; font-stretch: 62%; font-size: 128px; line-height: 1; letter-spacing: -0.015em; white-space: nowrap; }
+  .tipo { position: absolute; right: 46px; top: 52px; font-weight: 750; font-stretch: 100%; font-size: 30px; text-align: right; line-height: 1.12; }
+  .quadro { position: absolute; left: 32px; right: 32px; top: 172px; height: 652px; border-radius: 30px; overflow: hidden; background: var(--quadro); }
+  .figura { position: absolute; }
+  .motto { position: absolute; left: 44px; right: 150px; top: 858px; font-weight: 800; font-stretch: 78%; font-size: 54px; line-height: 1.02; letter-spacing: -0.012em; text-wrap: balance; }
+  .numero { position: absolute; right: 44px; bottom: 40px; font-weight: 900; font-stretch: 62%; font-size: 84px; line-height: .8; }
+  svg { display: block; }
+
+  /* Maschera: bianco dove la lamina riflette, nero altrove. */
+  .maschera .sopra { filter: brightness(0); }
+  .maschera .lamina { filter: brightness(0) invert(1); }
+  .maschera .mezza { filter: brightness(0) invert(.45); }
+  .maschera .carta { background: #1c1c1c; }
+  .maschera .quadro { background: #000; }
+
+  .retro { padding: 44px; background: #0b231c; color: #f2f7f1; }
+  .retro::before { content: ''; position: absolute; inset: 20px; border-radius: 30px; border: 5px solid var(--cornice); }
+  .retro dl { position: absolute; inset: 66px 66px; display: flex; flex-direction: column; justify-content: space-between; }
+  .retro dt { font-weight: 650; font-size: 30px; color: var(--accento); }
+  .retro dd { margin-top: 6px; font-weight: 900; font-stretch: 66%; font-size: 82px; line-height: .94; letter-spacing: -0.01em; text-wrap: balance; }
+</style>
+<body></body>
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  const carta = q.get('carta'), lato = q.get('lato');
+  const svg = async (n) => (await (await fetch(`/scripts/carte/arte/${n}.svg`)).text()).replace(/<\?xml[^>]*>|<!--[\s\S]*?-->/g, '');
+  const raggi = (n, r, cx, cy, colore) => {
+    let d = '';
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, b = ((i + .5) / n) * Math.PI * 2; d += `M${cx} ${cy}L${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}L${cx + r * Math.cos(b)} ${cy + r * Math.sin(b)}Z`; }
+    return `<svg class="lamina" style="position:absolute;inset:0" width="704" height="652"><path d="${d}" fill="${colore}"/></svg>`;
+  };
+
+  const fronti = {
+    async bucklet() {
+      return { cornice: '#c53012', testo: '#fff4e6', quadro: '#fbeedd', html: `
+        <div class="quadro">${raggi(18, 760, 352, 380, '#f2b79c')}</div>
+        <div class="figura sopra" style="left:44px;top:88px;width:690px">${await svg('backy-fotocamera')}</div>`,
+        nome: 'Bucklet', tipo: 'App<br>Android', motto: 'Tu scatti, al resto ci pensiamo noi', numero: 1 };
+    },
+    async docs() {
+      const tratti = [[60, 70, 470], [150, 178, 560], [40, 286, 380], [250, 394, 480], [70, 502, 520]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="76" rx="16"/>`).join('');
+      return { cornice: '#7552df', testo: '#ffffff', quadro: '#fdfaf4', html: `
+        <div class="quadro"><svg class="lamina" style="position:absolute;inset:0" width="704" height="652"><g fill="#f7df6a" transform="rotate(-9 352 326)">${tratti}</g></svg></div>
+        <div class="figura sopra" style="left:66px;top:142px;width:690px">${await svg('foglio')}</div>`,
+        nome: 'Docs Review', tipo: 'App<br>web', motto: 'Seleziona, annota, esporta il brief', numero: 2 };
+    },
+    async zenit() {
+      let cerchi = ''; for (let i = 0; i < 20; i++) cerchi += `<circle cx="352" cy="322" r="${196 + i * 17}" stroke-width="${(5.5 - i * .16).toFixed(2)}"/>`;
+      return { cornice: '#101012', testo: '#ffe3b0', quadro: '#050505', html: `
+        <div class="quadro"><svg class="lamina" style="position:absolute;inset:0" width="704" height="652"><g fill="none" stroke="#8a6a35">${cerchi}</g></svg></div>
+        <div class="figura mezza" style="left:204px;top:200px;width:360px">${await svg('zenit')}</div>`,
+        nome: 'ZENIT Lab', tipo: 'Sito<br>vetrina', motto: 'Pole dance e discipline aeree, a Mestre', numero: 3 };
+    },
+    async plugin() {
+      const t = [['/recap', '#0f3d31', '#ffd23f'], ['/flow', '#c53012', '#fff4e6'], ['/orchestra', '#7552df', '#fff'], ['/plancia', '#fff', '#0b231c'], ['/audit-fix', '#0b231c', '#ffd23f'], ['/scrittura-testi', '#f2a7c3', '#0b231c']];
+      const tasti = t.map(([n, s, c], i) => { const x = 26 + (i % 2) * 333, y = 26 + Math.floor(i / 2) * 205; return `<div class="${i % 3 === 0 ? 'mezza' : 'sopra'}" style="position:absolute;left:${x}px;top:${y}px;width:319px;height:191px;border-radius:24px;background:${s};color:${c};padding:22px 24px;display:flex;align-items:flex-end;font-weight:900;font-stretch:${n.length > 12 ? 62 : 72}%;font-size:${n.length > 12 ? 50 : 62}px;letter-spacing:-.015em;line-height:1">${n}</div>`; }).join('');
+      return { cornice: '#ffd23f', testo: '#0b231c', quadro: '#f0b90f', html: `
+        <div class="quadro">${raggi(30, 760, 352, 326, '#ffe58a')}${tasti}</div>`,
+        nome: 'Plugin', tipo: 'Per<br>Claude Code', motto: 'Sei strumenti per lavorare con Claude', numero: 4 };
+    },
+  };
+
+  const retri = {
+    bucklet: ['#c53012', '#ff9b7d', [['Che cos’è', 'App per le spese di casa, di coppia e di gruppo'], ['Fatta con', 'TypeScript, Expo, Supabase'], ['Iniziata', 'Settembre 2026'], ['Oggi', 'In prova chiusa su Android']]],
+    docs: ['#7552df', '#c3b0ff', [['Che cos’è', 'Pagina web per annotare un documento'], ['Fatta con', 'TypeScript, React, Cloudflare'], ['Iniziata', 'Novembre 2026'], ['Oggi', 'Online, senza account']]],
+    zenit: ['#d9ab5d', '#ffd48e', [['Che cos’è', 'Sito di uno studio di Mestre'], ['Fatto con', 'HTML e CSS, nessun framework'], ['Iniziato', 'Luglio 2026'], ['Oggi', 'Online']]],
+    plugin: ['#ffd23f', '#ffd23f', [['Che cosa sono', 'Sei plugin per Claude Code'], ['Fatti con', 'Markdown e TypeScript'], ['Iniziati', 'Ottobre 2026'], ['Oggi', 'Pubblici, licenza MIT']]],
+  };
+
+  const dorso = () => {
+    let r = '';
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 11; x++) {
+      const cx = 24 + x * 66 + (y % 2 ? 33 : 0), cy = 44 + y * 66;
+      if (Math.abs(cx - 354) / 226 + Math.abs(cy - 506) / 282 < 1.06 || cx > 690) continue;
+      r += `<path d="M${cx} ${cy - 27}L${cx + 27} ${cy}L${cx} ${cy + 27}L${cx - 27} ${cy}Z"/>`;
+    }
+    return `<div class="carta" style="--cornice:#f3f7ee">
+      <svg class="sopra" style="position:absolute;left:30px;top:30px" width="708" height="1012"><rect width="708" height="1012" rx="26" fill="#0b231c"/></svg>
+      <svg class="lamina" style="position:absolute;left:30px;top:30px;border-radius:26px;overflow:hidden" width="708" height="1012"><g fill="#157255">${r}</g></svg>
+      <svg style="position:absolute;left:30px;top:30px" width="708" height="1012"><path class="sopra" d="M354 236L570 506L354 776L138 506Z" fill="#0b231c"/><path class="lamina" d="M354 276L538 506L354 736L170 506Z" fill="none" stroke="#ffd23f" stroke-width="9"/></svg>
+      <div class="lamina" style="position:absolute;inset:0;display:grid;place-items:center;color:#ffd23f;font-weight:900;font-stretch:62%;font-size:230px;letter-spacing:-.02em;line-height:1">LZ</div>
+    </div>`;
+  };
+
+  const bustina = () => `<div style="position:relative;width:768px;height:1160px;background:#ffd23f;overflow:hidden;color:#0b231c">
+      <svg class="lamina" style="position:absolute;inset:0" width="768" height="1160"><path d="${(() => { let d = ''; for (let i = 0; i < 22; i++) { const a = i / 22 * 6.2832, b = (i + .5) / 22 * 6.2832; d += `M384 640L${384 + 1100 * Math.cos(a)} ${640 + 1100 * Math.sin(a)}L${384 + 1100 * Math.cos(b)} ${640 + 1100 * Math.sin(b)}Z`; } return d; })()}" fill="#ffbf1f"/></svg>
+      <div class="sopra" style="position:absolute;left:0;right:0;top:148px;text-align:center;font-weight:900;font-stretch:62%;font-size:176px;line-height:.86;letter-spacing:-.02em">Le carte<br>di Lorenzo</div>
+      <svg class="sopra" style="position:absolute;left:144px;top:520px" width="480" height="380" viewBox="0 0 480 380">
+        <g transform="translate(240 330)">
+          <g transform="rotate(-24) translate(0 -150)"><rect x="-82" y="-115" width="164" height="230" rx="16" fill="#7552df"/></g>
+          <g transform="rotate(24) translate(0 -150)"><rect x="-82" y="-115" width="164" height="230" rx="16" fill="#0f5a45"/></g>
+          <g transform="translate(0 -164)"><rect x="-82" y="-115" width="164" height="230" rx="16" fill="#c53012"/><text y="42" text-anchor="middle" fill="#fff4e6" font-family="Archivo" font-weight="900" font-size="124" style="font-stretch:62%;letter-spacing:-.02em">LZ</text></g>
+        </g>
+      </svg>
+      <div class="sopra" style="position:absolute;left:0;right:0;top:946px;text-align:center;font-weight:800;font-stretch:88%;font-size:42px">Cinque carte, una coperta</div>
+      ${[0, 1068].map((y) => `<div class="sopra" style="position:absolute;left:0;right:0;top:${y}px;height:92px;background:repeating-linear-gradient(90deg,#e0ac14 0 5px,#ffe27a 5px 9px,#f3c02c 9px 14px)"></div>`).join('')}
+    </div>`;
+
+  if (lato === 'maschera') document.documentElement.classList.add('maschera');
+  if (carta === 'dorso') document.body.innerHTML = dorso();
+  else if (carta === 'bustina') { document.body.style.height = '1160px'; document.body.innerHTML = bustina(); }
+  else if (lato === 'retro') {
+    const [cornice, accento, righe] = retri[carta];
+    document.body.innerHTML = `<div class="carta retro" style="--cornice:${cornice};--accento:${accento}"><dl>${righe.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>`;
+  } else {
+    const c = await fronti[carta]();
+    document.body.innerHTML = `<div class="carta" style="--cornice:${c.cornice};--testo:${c.testo};--quadro:${c.quadro}">${c.html}
+      <div class="nome sopra">${c.nome}</div><div class="tipo sopra">${c.tipo}</div><div class="motto sopra">${c.motto}</div><div class="numero sopra">${c.numero}</div></div>`;
+  }
+  await document.fonts.ready;
+  document.body.dataset.pronta = '1';
+</script>

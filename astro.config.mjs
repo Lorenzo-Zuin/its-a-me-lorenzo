@@ -1,11 +1,9 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import react from '@astrojs/react';
 
-// Sito statico: ogni pagina è HTML pronto, le isole React si caricano solo dove servono.
+// Una pagina statica: HTML pronto, un solo script per le carte e i giochi.
 export default defineConfig({
   site: 'https://lorenzozuin.com',
   output: 'static',
-  integrations: [react()],
-  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
+  build: { inlineStylesheets: 'always' },
 });

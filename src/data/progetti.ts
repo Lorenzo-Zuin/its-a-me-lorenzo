@@ -1,107 +1,89 @@
-/**
- * I progetti nel raccoglitore. Ogni voce è una carta.
- * `tessera` decide quanto spazio occupa nella griglia (colonne × righe su 4 colonne);
- * `olografia` è il motivo della lamina al passaggio del mouse;
- * `musica` è l'effetto sul sottofondo quando la carta è sfiorata.
- */
-import type { NomeEffetto } from '@/lib/musica';
-
-export type Olografia = 'cosmos' | 'righe' | 'ghiaccio' | 'galassia' | 'pioggia' | 'oro';
-
+/** Le cinque carte, nell'ordine del ventaglio. I nomi corrispondono ai file in public/carte. */
 export interface Progetto {
-  id: string;
+  id: 'bucklet' | 'docs' | 'zenit' | 'plugin' | 'coperta';
   nome: string;
-  riga: string;
-  tipo: 'app' | 'sito' | 'repository' | 'programma' | 'idea';
-  stato: 'in corso' | 'fatto' | 'in arrivo';
-  href: string;
-  colore: string;
-  tessera: '2x2' | '1x1' | '1x2' | '2x1';
-  olografia?: Olografia;
-  musica: NomeEffetto;
-  /** segnaposto finché non c'è una schermata vera */
-  schermata?: string;
+  /** che cos'è, in poche parole */
+  tipo: string;
+  fronte: string;
+  retro: string;
+  /** quello che si legge sul retro della carta */
+  dati: [voce: string, valore: string][];
+  link?: { testo: string; href: string };
 }
+
+const faccia = (id: string) => ({ fronte: `/carte/${id}-fronte.webp`, retro: `/carte/${id}-retro.webp` });
 
 export const progetti: Progetto[] = [
   {
     id: 'bucklet',
     nome: 'Bucklet',
-    riga: 'App per le finanze personali e condivise.',
-    tipo: 'app',
-    stato: 'in corso',
-    href: '#',
-    colore: 'var(--blu)',
-    tessera: '2x2',
-    olografia: 'cosmos',
-    musica: 'arpeggio',
+    tipo: 'App Android',
+    ...faccia('bucklet'),
+    dati: [
+      ['Che cos’è', 'App per le spese di casa, di coppia e di gruppo'],
+      ['Fatta con', 'TypeScript, Expo, Supabase'],
+      ['Iniziata', 'Settembre 2026'],
+      ['Oggi', 'In prova chiusa su Android'],
+    ],
+    link: { testo: 'Apri bucklet.app', href: 'https://bucklet.app' },
   },
   {
-    id: 'lorenzozuin-com',
-    nome: 'lorenzozuin.com',
-    riga: 'Questo sito.',
-    tipo: 'sito',
-    stato: 'in corso',
-    href: 'https://github.com/Lorenzo-Zuin/its-a-me-lorenzo',
-    colore: 'var(--corallo)',
-    tessera: '1x1',
-    olografia: 'righe',
-    musica: 'filtro',
+    id: 'docs',
+    nome: 'Docs Review',
+    tipo: 'App web',
+    ...faccia('docs'),
+    dati: [
+      ['Che cos’è', 'Pagina web per annotare un documento'],
+      ['Fatta con', 'TypeScript, React, Cloudflare'],
+      ['Iniziata', 'Novembre 2026'],
+      ['Oggi', 'Online, senza account'],
+    ],
+    link: { testo: 'Apri Docs Review', href: 'https://docs-review.lorenzozuin.com' },
   },
   {
-    id: 'progetto-3',
-    nome: '[Progetto 3]',
-    riga: '[Una riga su cosa fa.]',
-    tipo: 'repository',
-    stato: 'fatto',
-    href: '#',
-    colore: 'var(--verde)',
-    tessera: '1x2',
-    olografia: 'ghiaccio',
-    musica: 'eco',
-    schermata: '[SCHERMATA]',
+    id: 'zenit',
+    nome: 'ZENIT Lab',
+    tipo: 'Sito vetrina',
+    ...faccia('zenit'),
+    dati: [
+      ['Che cos’è', 'Sito di uno studio di Mestre'],
+      ['Fatto con', 'HTML e CSS, nessun framework'],
+      ['Iniziato', 'Luglio 2026'],
+      ['Oggi', 'Online'],
+    ],
+    link: { testo: 'Apri zenit-lab.it', href: 'https://www.zenit-lab.it/' },
   },
   {
-    id: 'progetto-4',
-    nome: '[Progetto 4]',
-    riga: '[Una riga su cosa fa.]',
-    tipo: 'programma',
-    stato: 'fatto',
-    href: '#',
-    colore: 'var(--viola)',
-    tessera: '1x1',
-    olografia: 'galassia',
-    musica: 'ottava',
+    id: 'plugin',
+    nome: 'Plugin',
+    tipo: 'Per Claude Code',
+    ...faccia('plugin'),
+    dati: [
+      ['Che cosa sono', 'Sei plugin per Claude Code'],
+      ['Fatti con', 'Markdown e TypeScript'],
+      ['Iniziati', 'Ottobre 2026'],
+      ['Oggi', 'Pubblici, licenza MIT'],
+    ],
+    link: { testo: 'Apri il repository', href: 'https://github.com/Lorenzo-Zuin/claude-plugins' },
   },
   {
-    id: 'progetto-5',
-    nome: '[Progetto 5]',
-    riga: '[Una riga su cosa fa.]',
-    tipo: 'sito',
-    stato: 'in corso',
-    href: '#',
-    colore: 'var(--carta)',
-    tessera: '2x1',
-    olografia: 'pioggia',
-    musica: 'pad',
-  },
-  {
-    id: 'progetto-6',
-    nome: '[Progetto 6]',
-    riga: 'In arrivo.',
-    tipo: 'idea',
-    stato: 'in arrivo',
-    href: '#',
-    colore: 'var(--carta)',
-    tessera: '1x1',
-    musica: 'silenzio',
+    id: 'coperta',
+    nome: 'Carta coperta',
+    tipo: 'In lavorazione',
+    fronte: '/carte/dorso-fronte.webp',
+    retro: '/carte/dorso-fronte.webp',
+    dati: [['Oggi', 'In lavorazione']],
   },
 ];
 
-export const INDICI: Record<Progetto['tipo'], string> = {
-  app: 'B',
-  sito: 'S',
-  repository: 'R',
-  programma: 'P',
-  idea: '·',
-};
+export const progetto = (id: Progetto['id']) => progetti.find((p) => p.id === id)!;
+
+export interface Plugin { nome: string; fa: string }
+export const plugin: Plugin[] = [
+  { nome: 'recap', fa: 'Dà una forma fissa al messaggio finale: prima ciò che manca, poi i passi da fare, in fondo ciò che è fatto.' },
+  { nome: 'flow', fa: 'Porta lo sviluppo avanti una fase alla volta, dalla specifica alla pull request.' },
+  { nome: 'orchestra', fa: 'La sessione principale pianifica, affida il lavoro ai subagent e lo rilegge.' },
+  { nome: 'plancia', fa: 'Un pannello accanto alla chat con consumo, limiti, sessioni attive, diario e cose da fare.' },
+  { nome: 'audit-fix', fa: 'Prende un rapporto di audit, verifica ogni voce alla fonte e corregge quelle vere.' },
+  { nome: 'scrittura-testi', fa: 'Regole per scrivere in italiano testi corti e chiari.' },
+];
