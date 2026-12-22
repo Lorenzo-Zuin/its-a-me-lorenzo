@@ -83,13 +83,13 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     </div>
   </div>
 
-  <div class="barra">
+  <div class="barra" role="region" aria-label={t('Comandi', 'Controls')}>
     <div class="chi"><a class="casa" href="#" aria-label={`${persona.nome}, ${t('torna alla scrivania', 'back to the desk')}`}><Marchio /></a>
       <p><b class="solo-viva">{persona.nome}</b> <span>{persona.mestiere}</span></p></div>
     <div class="comandi-barra">
       <button type="button" class="luce" data-luce aria-pressed="false"><i class="luna" aria-hidden="true" set:html={luna} /><i class="sole" aria-hidden="true" set:html={sole} /><span>{t('Sera', 'Evening')}</span></button>
       <Musica />
-      <Lingue pagina="scrivania" />
+      <Lingue />
     </div>
   </div>
 
