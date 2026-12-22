@@ -1,7 +1,7 @@
 """Pezzi della scrivania costruiti qui: misure in metri, piano a z = 0, x a destra, y verso il muro."""
-import bpy, bmesh, math
+import bpy, bmesh, math, json, os
 from mathutils import Vector, Matrix
-RIS = ''  # cartella delle risorse, impostata da scena.py
+RIS = NOCE = ''  # la cartella delle risorse e la fotografia del noce, impostate da scena.py
 
 def mat(nome, colore=(.8,.8,.8), rug=.5, metallo=0., **k):
     m = bpy.data.materials.new(nome); m.use_nodes = True
@@ -94,7 +94,7 @@ def importa(cartella, nome, solo=None):
     return tieni
 
 # I colori del marchio (tavola Oceano) sugli oggetti: cambiarli qui e ricuocere. Il feltro sta anche nell'ombreggiatore del piano.
-COLORI = dict(muro=hexa('#0f3d6e'), tazza=(.80, .81, .82), taccuino=hexa('#c8412c'), filo=hexa('#1f9bb5'), feltro=(hexa('#1c2836'), hexa('#2c3b4d')))
+COLORI = dict(muro=hexa('#0f3d6e'), tazza=(.80, .81, .82), taccuino=hexa('#c8412c'), feltro=(hexa('#1c2836'), hexa('#2c3b4d')))
 FELTRO = (.018, .029, .047); LEGNO = (.52, .44, .345)  # i toni medi, per la cottura della luce
 def schiarisci(da, a):
     """Il rovere diventa frassino chiaro: resta la venatura, cambia il tono."""
@@ -146,6 +146,133 @@ def quaderno():
     cop = lastra('quaderno_copertina', L, H, .0022, .006, pelle, .0006, z=0); e = lastra('e', .006, H+.0012, .0009, .0004, el, .0002, 2, z=.0021); e.location.x = L/2-.016
     cop = unisci('quaderno_copertina', [cop, e]); cop.data.transform(Matrix.Translation((L/2, 0, 0)))  # origine sul dorso
     return c, cop, (L, H, S)
+def dipinto(m, percorso, largo, su='Base Color'):
+    """Un'immagine stesa in piano su un pezzo, centrata sulla sua origine e larga `largo` metri."""
+    n, l = m.node_tree.nodes, m.node_tree.links; c = n.new('ShaderNodeTexCoord'); p = n.new('ShaderNodeMapping'); p.inputs['Scale'].default_value = (1/largo, 1/largo, 0); p.inputs['Location'].default_value = (.5, .5, 0)
+    t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(percorso, check_existing=True); l.new(c.outputs['Object'], p.inputs[0]); l.new(p.outputs[0], t.inputs[0]); l.new(t.outputs[0], n['Principled BSDF'].inputs[su]); return m
+def onde(percorso):
+    """Il motivo a onde, seigaiha: una tessera che si ripete, blu su bianco."""
+    from PIL import Image, ImageDraw
+    k = 3; L, H = 512*k, 256*k; im = Image.new('RGB', (L, H), (246, 247, 248)); d = ImageDraw.Draw(im)
+    for riga in range(-1, 6):  # dall'alto in basso: ogni fila copre quella dietro
+        y = riga*H/2+H/2
+        for c in range(-1, 3):
+            x = c*L+(L/2 if riga % 2 else 0)
+            for r, tinta in ((1, (24, 50, 118)), (.84, (246, 247, 248)), (.68, (24, 50, 118)), (.50, (246, 247, 248)), (.34, (24, 50, 118))): R = r*L/2; d.ellipse((x-R, y-R, x+R, y+R), fill=tinta)
+    im.resize((L//k, H//k), Image.LANCZOS).save(percorso)
+def carne(percorso):
+    """Una fetta di chashu: carne chiara a fibre, la spirale del grasso, il bordo scuro della salsa."""
+    import numpy as np; from PIL import Image, ImageFilter
+    N = 512; g = np.random.default_rng(3); y, x = np.mgrid[0:N, 0:N]/N*2-1; r, a = np.hypot(x, y), np.arctan2(y, x)
+    def rumore(s): return np.asarray(Image.fromarray((g.random((s, s))*255).astype('uint8')).resize((N, N), Image.BICUBIC), float)/255
+    r2 = r+.10*(rumore(7)-.5); giro = np.abs(((r2*2.05-a/(2*np.pi)) % 1)-.5)*2; grasso = np.clip((giro-.70)/.16, 0, 1)*np.clip((r2-.14)/.08, 0, 1)*np.clip((.90-r2)/.06, 0, 1); fibra = rumore(90)*.6+rumore(34)*.4
+    c = np.array([176, 118, 92])*(.80+.40*fibra[..., None]); c = c*(1-grasso[..., None])+np.array([236, 212, 184])*grasso[..., None]; b = np.clip((r2-.80)/.16, 0, 1)[..., None]; c = c*(1-b)+np.array([92, 46, 26])*b
+    Image.fromarray(np.clip(c, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1)).save(percorso)
+def ramen(cartella):
+    """Una ciotola di ramen: porcellana bianca con le onde blu, spaghetti, uovo, chashu, naruto, nori, cipollotto e bacchette. Rende i pezzi per nome."""
+    import random; g = random.Random(11); B, O = .0505, {}; onde(cartella+'/onde.png'); carne(cartella+'/carne.png')
+    # Ciotola. Le onde girano attorno: la tessera si ripete lungo l'angolo e lungo la quota.
+    porc = mat('porcellana', (.90, .91, .92), .16); n, l = porc.node_tree.nodes, porc.node_tree.links; c = n.new('ShaderNodeTexCoord'); q = n.new('ShaderNodeSeparateXYZ'); l.new(c.outputs['Object'], q.inputs[0])
+    def conto(op, a, b=None):
+        k = n.new('ShaderNodeMath'); k.operation = op
+        for i, v in enumerate((a, b)):
+            if v is None: continue
+            if isinstance(v, (int, float)): k.inputs[i].default_value = v
+            else: l.new(v, k.inputs[i])
+        return k.outputs[0]
+    ang = conto('MULTIPLY', conto('ARCTAN2', q.outputs[1], q.outputs[0]), 13/(2*math.pi)); quota = conto('DIVIDE', q.outputs[2], .0155); v = n.new('ShaderNodeCombineXYZ'); l.new(ang, v.inputs[0]); l.new(quota, v.inputs[1])
+    t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(cartella+'/onde.png', check_existing=True); l.new(v.outputs[0], t.inputs[0])
+    raggio = conto('SQRT', conto('ADD', conto('MULTIPLY', q.outputs[0], q.outputs[0]), conto('MULTIPLY', q.outputs[1], q.outputs[1])))
+    fuori = lambda z: .0335+.0465*max(0, (z-.008)/.060)**.60
+    # Le onde stanno solo fuori, fra il piede e il filo blu sotto l'orlo.
+    fascia = conto('MULTIPLY', conto('GREATER_THAN', q.outputs[2], .0135), conto('LESS_THAN', q.outputs[2], .0555)); filo = conto('MAXIMUM', conto('MULTIPLY', conto('GREATER_THAN', q.outputs[2], .0590), conto('LESS_THAN', q.outputs[2], .0606)), conto('MULTIPLY', conto('GREATER_THAN', q.outputs[2], .0066), conto('LESS_THAN', q.outputs[2], .0080)))
+    def misto_(f, a, b):
+        x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; l.new(f, x.inputs['Factor'])
+        for k, w in (('A', a), ('B', b)):
+            if isinstance(w, tuple): x.inputs[k].default_value = (*w, 1)
+            else: l.new(w, x.inputs[k])
+        return x.outputs['Result']
+    l.new(misto_(filo, misto_(fascia, (.90, .91, .92), t.outputs[0]), hexa('#1e3a7a')), n['Principled BSDF'].inputs['Base Color'])
+    est = [(0, .0030), (.0275, .0030), (.0285, 0), (.0325, 0), (.0335, .0012), (.0335, .0080)]+[(fuori(z), z) for z in [.0095, .0125, .017, .023, .030, .038, .047, .056, .063, .0672]]+[(.0799, .0683), (.0790, .0688), (.0780, .0684)]
+    ciotola = tornio('ciotola', est, porc, 96)
+    dentro_ = mat('porcellana_dentro', (.90, .91, .92), .16); interno = avanti(tornio('d', [(.0780, .0684), (.0772, .0665), (.0740, .0600), (.0690, .0520), (.0640, .0455)], dentro_, 96)); O['ciotola'] = unisci('ciotola', [ciotola, interno])
+    # Brodo con le gocce d'olio, e gli spaghetti che affiorano
+    brodo = mat('brodo', (.30, .125, .030), .10); n2, l2 = brodo.node_tree.nodes, brodo.node_tree.links; c2 = n2.new('ShaderNodeTexCoord'); vo = n2.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 150; l2.new(c2.outputs['Object'], vo.inputs['Vector']); ra = n2.new('ShaderNodeValToRGB'); e = ra.color_ramp.elements; e[0].position = .26; e[0].color = (.50, .235, .055, 1); e[1].position = .32; e[1].color = (.27, .110, .026, 1); l2.new(vo.outputs['Distance'], ra.inputs[0]); l2.new(ra.outputs[0], n2['Principled BSDF'].inputs['Base Color'])
+    pasta = mat('pasta', (.80, .55, .22), .30, Subsurface_Weight=.15); pezzi = [avanti(tornio('b', [(0, B), (.0681, B)], brodo, 96))]
+    def filo_(punti, r, m, lati=4):
+        bm = bmesh.new(); giri = []
+        for i, p in enumerate(punti):
+            d = (punti[min(i+1, len(punti)-1)]-punti[max(i-1, 0)]).normalized(); a = d.cross(Vector((0, 0, 1))).normalized(); b = a.cross(d); giri.append([bm.verts.new(p+(a*math.cos(2*math.pi*k/lati)+b*math.sin(2*math.pi*k/lati))*r) for k in range(lati)])
+        for u, w in zip(giri, giri[1:]):
+            for k in range(lati): bm.faces.new([u[k], u[(k+1) % lati], w[(k+1) % lati], w[k]])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return oggetto('s', bm, m, 180)
+    for strato, (quanti, giro, su, passo) in enumerate(((44, -24, .0004, .0029), (17, 38, .0026, .0027))):
+        cs, sn = math.cos(math.radians(giro)), math.sin(math.radians(giro))
+        for i in range(quanti):
+            t0 = (i-(quanti-1)/2)*passo+(0 if not strato else -.022); f1, f2 = i*.23+g.uniform(-.35, .35), i*.09+g.uniform(-.3, .3); lungo = math.sqrt(max(0, .0655**2-t0*t0))
+            if lungo < .012: continue
+            if strato: lungo *= g.uniform(.72, .95)
+            pp = []
+            for k in range(27):
+                u = -1+2*k/26; x = u*lungo; y = t0+.0021*math.sin(x*210+f1)+.0032*math.sin(x*62+f2); z = B+su+.0017*math.sin(x*95+f2*2+i*.5)+.0010*math.sin(x*180+f1)-.0065*max(0, abs(u)-.72)/.28
+                X, Y = x*cs-y*sn, x*sn+y*cs; q_ = math.hypot(X, Y); lim = .0672
+                if q_ > lim: X *= lim/q_; Y *= lim/q_
+                pp.append(Vector((X, Y, z)))
+            pezzi.append(filo_(pp, .00125, pasta))
+    O['brodo'] = unisci('brodo', pezzi)
+    def posa(nome, o, x, y, z, rx=0., ry=0., rz=0.): o.name = nome; o.location = (x, y, z); o.rotation_euler = [math.radians(k) for k in (rx, ry, rz)]; O[nome] = o
+    # Uovo marinato, a metà
+    bruno = mat('uovo_fuori', (.40, .185, .070), .35); bianco = mat('uovo_bianco', (.86, .80, .68), .32, Subsurface_Weight=.2); tuorlo = mat('uovo_tuorlo', (.86, .28, .018), .12)
+    for i in (0, 1):
+        def uovo(u, k=1.): r = 1-.10*math.cos(u); return (.0225*k*math.cos(u), .0172*k*r*math.sin(u))
+        bm = bmesh.new(); M, J = 40, 7; giri = [[bm.verts.new((uovo(2*math.pi*a/M, math.cos(math.pi/2*j/J))[0], uovo(2*math.pi*a/M, math.cos(math.pi/2*j/J))[1], -.0145*math.sin(math.pi/2*j/J))) for a in range(M)] for j in range(J)]; fondo = bm.verts.new((0, 0, -.0145))
+        for p, w in zip(giri, giri[1:]):
+            for a in range(M): bm.faces.new([p[a], p[(a+1) % M], w[(a+1) % M], w[a]])
+        for a in range(M): bm.faces.new([giri[-1][a], giri[-1][(a+1) % M], fondo])
+        anelli = [[bm.verts.new((*uovo(2*math.pi*a/M, k), z)) for a in range(M)] for k, z in ((.965, .0004), (.60, .0004))]; tondo = [[bm.verts.new((-.0022+r*math.cos(2*math.pi*a/M), r*math.sin(2*math.pi*a/M), z)) for a in range(M)] for r, z in ((.0098, .0004), (.0088, .0012), (.0050, .0017))]; alto = bm.verts.new((-.0022, 0, .0018)); quali = {}
+        for indice, (p, w) in enumerate(((giri[0], anelli[0]), (anelli[0], anelli[1]), (anelli[1], tondo[0]), (tondo[0], tondo[1]), (tondo[1], tondo[2]))):
+            for a in range(M): f = bm.faces.new([p[a], p[(a+1) % M], w[(a+1) % M], w[a]]); f.material_index = 1 if indice < 3 else 2
+        for a in range(M): f = bm.faces.new([tondo[2][a], tondo[2][(a+1) % M], alto]); f.material_index = 2
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = oggetto('uovo', bm, [bruno, bianco, tuorlo], 50); posa(f'uovo_{i+1}', o, *((.0330, .0170, B+.0085, 16, 7, 62), (.0170, -.0170, B+.0082, 20, 4, 24))[i])
+    # Chashu
+    crosta = mat('chashu_crosta', (.13, .045, .018), .38); fetta = dipinto(mat('chashu', rug=.34), cartella+'/carne.png', .052)
+    for i in (0, 1):
+        bm = bmesh.new(); M = 48; R = [.0232*(1+.05*math.sin(a*2+i)+.035*math.sin(a*3+1.3*i)+.012*math.sin(a*7)) for a in [2*math.pi*k/M for k in range(M)]]
+        giri = [[bm.verts.new((R[k]*q*math.cos(2*math.pi*k/M), R[k]*q*math.sin(2*math.pi*k/M), z)) for k in range(M)] for q, z in ((.95, 0), (1, .0008), (1, .0032), (.965, .0042))]
+        for p, w in zip(giri, giri[1:]):
+            for a in range(M): bm.faces.new([p[a], p[(a+1) % M], w[(a+1) % M], w[a]]).material_index = 0
+        bm.faces.new(giri[-1]).material_index = 1; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = oggetto('chashu', bm, [crosta, fetta], 40); posa(f'chashu_{i+1}', o, *((-.0360, .0200, B+.0050, 14, -6, 20), (-.0270, -.0060, B+.0068, 12, -4, 75))[i])
+    # Naruto
+    pesce, rosa = mat('naruto', (.88, .87, .85), .42, Subsurface_Weight=.2), mat('naruto_rosa', (.80, .12, .20), .45)
+    for i in (0, 1):
+        bm = bmesh.new(); M = 96; R = [.0136*(1+.045*math.cos(12*2*math.pi*k/M)) for k in range(M)]; giri = [[bm.verts.new((R[k]*q*math.cos(2*math.pi*k/M), R[k]*q*math.sin(2*math.pi*k/M), z)) for k in range(M)] for q, z in ((1, 0), (1, .0032), (.965, .0037))]
+        for p, w in zip(giri, giri[1:]):
+            for a in range(M): bm.faces.new([p[a], p[(a+1) % M], w[(a+1) % M], w[a]])
+        bm.faces.new(giri[-1]); K = 70; lato = []
+        for k in range(K+1): u = k/K; a = u*2.35*2*math.pi; r = .0012+.0086*u; h = .00125*min(1, (1-u)*7+.12, u*9+.3); lato.append([bm.verts.new(((r+w)*math.cos(a), (r+w)*math.sin(a), .00378)) for w in (-h, h)])
+        for p, w in zip(lato, lato[1:]): f = bm.faces.new([p[0], p[1], w[1], w[0]]); f.material_index = 1; f.normal_update(); f.normal.z < 0 and f.normal_flip()
+        o = oggetto('naruto', bm, [pesce, rosa], 40); posa(f'naruto_{i+1}', o, *((.0060, .0250, B+.0080, 24, 0, 30), (-.0060, -.0445, B+.0040, 12, 0, 200))[i])
+    # Nori: due fogli appoggiati al bordo, dietro
+    alga = rilievo(mat('nori', (.010, .020, .013), .38), 900, .5, .0004, dettaglio=6, varia=((.006, .012, .008), (.022, .042, .020)))
+    for i in (0, 1):
+        bm = bmesh.new(); X, Z = 9, 6; gr = [[[bm.verts.new((-.021+.042*a/X, .0045*((a/X*2-1)**2)+.0025*(b/Z)**2+d, .050*b/Z)) for b in range(Z+1)] for a in range(X+1)] for d in (0, .0005)]
+        for d in (0, 1):
+            for a in range(X):
+                for b in range(Z): f = [gr[d][a][b], gr[d][a+1][b], gr[d][a+1][b+1], gr[d][a][b+1]]; bm.faces.new(f if not d else f[::-1])
+        orlo = [(a, 0) for a in range(X)]+[(X, b) for b in range(Z)]+[(a, Z) for a in range(X, 0, -1)]+[(0, b) for b in range(Z, 0, -1)]
+        for u, w in zip(orlo, orlo[1:]+orlo[:1]): bm.faces.new([gr[1][u[0]][u[1]], gr[1][w[0]][w[1]], gr[0][w[0]][w[1]], gr[0][u[0]][u[1]]])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = oggetto('nori', bm, alga, 40); posa(f'nori_{i+1}', o, *((-.0130, .0455, B-.0060, -17, 0, 13), (.0170, .0480, B-.0060, -20, 0, -9))[i])
+    # Cipollotto: anelli sparsi al centro
+    verdi = [mat('negi_scuro', (.13, .33, .045), .35), mat('negi_chiaro', (.42, .60, .20), .35)]; pezzi = []
+    for i in range(42):
+        r, h = g.uniform(.0024, .0038), g.uniform(.0014, .0026); an = tornio('n', [(r, 0), (r, h), (r*.62, h), (r*.62, h*.2)], verdi[i % 3 == 0], 11); a, d = g.uniform(0, 6.28), .0190*math.sqrt(g.random()); x, y = -.0010+d*math.cos(a)*1.1, .0030+d*math.sin(a)*.9
+        an.data.transform(Matrix.Translation((x, y, .0056+.0062*max(0, 1-d/.0190)*g.uniform(.3, 1))) @ Matrix.Rotation(g.uniform(-.9, .9), 4, 'X') @ Matrix.Rotation(g.uniform(-.9, .9), 4, 'Y')); pezzi.append(an)
+    posa('negi', unisci('negi', pezzi), 0, 0, B)
+    # Bacchette, posate sull'orlo. L'origine è la punta.
+    scuro, lacca = mat('hashi', (.060, .020, .012), .26), mat('hashi_lacca', (.62, .075, .040), .30)
+    for i in (0, 1):
+        a = tornio('h', [(0, 0), (.0012, 0), (.0015, .0006), (.0029, .140)], scuro, 14); b = tornio('h', [(.0029, .140), (.0036, .205), (.0033, .2062), (0, .2062)], lacca, 14); o = unisci('hashi', [a, b]); o.data.transform(Matrix.Rotation(math.pi/2, 4, 'Y')); posa(f'hashi_{i+1}', o, *((.0560, .0900, .0702, 0, .7, -97), (.0660, .0880, .0702, 0, .7, -95.5))[i])
+    return O
 def mazzo(dorso):
     bianco = rilievo(mat('taglio', (.78, .77, .74), .8), 1, .9, .0004, 'ShaderNodeTexWave', stira=(0, 0, 5200)); retro = mat('dorso', rug=.32)
     immagine(retro, dorso, 'UVMap')
@@ -159,10 +286,34 @@ def bacchetta(nome):
     p += [(.0072-(.0072-.0034)*t**1.25, .29+.092*t) for t in (.15, .3, .45, .6, .75, .9, 1)]
     p += [(.0033, .3835), (.0041, .3855), (.0050, .390), (.0052, .3945), (.0045, .400), (.0028, .4035), (0, .4046)]
     o = tornio(nome, p, legno, 24, 'X'); return o
-def pad():
-    nero = mat('pad_base', (.02, .02, .022), .6); gomma = rilievo(mat('pad_gomma', hexa('#5b6670'), .82), 1400, .25, .0002); filo = mat('pad_filo', COLORI['filo'], .5)
-    b = tornio('b', [(0, 0), (.098, 0), (.102, .003), (.102, .012), (.099, .015), (0, .015)], nero, 72); g = tornio('g', [(0, .021), (.080, .021), (.0835, .0195), (.0845, .015)][::-1], gomma, 72); f = tornio('f', [(.0855, .0151), (.0875, .0154), (.0895, .0151)], filo, 72)
-    return unisci('pad', [b, g, f])
+def noce(nome='noce'):
+    """Impiallacciatura di noce (Poly Haven, CC0), più scura della fotografia. Sul piano di sopra la venatura corre lungo x."""
+    m = mat(nome, rug=.44); n, l = m.node_tree.nodes, m.node_tree.links; c = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.6,)*3
+    l.new(c.outputs['Object'], mp.inputs[0]); t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(NOCE, check_existing=True); t.projection = 'BOX'; t.projection_blend = .12; l.new(mp.outputs[0], t.inputs[0])
+    g = n.new('ShaderNodeGamma'); g.inputs[1].default_value = 1.75; h = n.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = .82; h.inputs['Value'].default_value = .98
+    l.new(t.outputs[0], g.inputs[0]); l.new(g.outputs[0], h.inputs['Color']); l.new(h.outputs[0], n['Principled BSDF'].inputs['Base Color']); return m
+def rullante():
+    """Un rullante: fusto di noce, cerchi e tiranti cromati, pelle bianca sabbiata con il segno lasciato dalle bacchette."""
+    R, H = .112, .088; cromo = mat('cromo', (.66, .67, .69), .17, 1.); legno = noce('noce_fusto'); pelle = mat('pelle', (.80, .80, .78), .75); n, l = pelle.node_tree.nodes, pelle.node_tree.links
+    c = n.new('ShaderNodeTexCoord'); d = n.new('ShaderNodeVectorMath'); d.operation = 'MULTIPLY'; d.inputs[1].default_value = (1, 1, 0); l.new(c.outputs['Object'], d.inputs[0]); q = n.new('ShaderNodeVectorMath'); q.operation = 'LENGTH'; l.new(d.outputs[0], q.inputs[0])
+    r = n.new('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; r.inputs['From Min'].default_value = .010; r.inputs['From Max'].default_value = .062; r.inputs['To Min'].default_value = 1; r.inputs['To Max'].default_value = 0; l.new(q.outputs['Value'], r.inputs[0])
+    t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = 420; t.inputs['Detail'].default_value = 5; l.new(c.outputs['Object'], t.inputs['Vector']); k = n.new('ShaderNodeMath'); k.operation = 'MULTIPLY'; l.new(r.outputs[0], k.inputs[0]); l.new(t.outputs[0], k.inputs[1])
+    x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.inputs['A'].default_value = (.80, .80, .78, 1); x.inputs['B'].default_value = (.40, .41, .42, 1); l.new(k.outputs[0], x.inputs['Factor']); l.new(x.outputs['Result'], n['Principled BSDF'].inputs['Base Color'])
+    b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .25; b.inputs['Distance'].default_value = .0002; l.new(t.outputs[0], b.inputs['Height']); l.new(b.outputs[0], n['Principled BSDF'].inputs['Normal'])
+    pezzi = [tornio('f', [(R, .010), (R, H-.010)], legno, 96), tornio('p', [(0, H-.0012), (R-.007, H-.0012), (R-.0015, H-.0020), (R+.0012, H-.0050)], pelle, 96)]
+    cerchio = [(R+.0010, H-.0135), (R+.0052, H-.0130), (R+.0058, H-.0112), (R+.0040, H-.0092), (R+.0040, H+.0016), (R+.0054, H+.0028), (R+.0052, H+.0042), (R+.0024, H+.0042), (R+.0012, H+.0024), (R+.0012, H-.0040)]
+    pezzi += [tornio('c', cerchio, cromo, 96), tornio('c', [(r, H-z) for r, z in cerchio], cromo, 96)]
+    for i in range(8):
+        g = math.pi*2*(i+.5)/8; u = []
+        blocco = lastra('b', .0120, .0360, .0088, .0028, cromo, .0012, 4, 2); blocco.data.transform(Matrix.Translation((0, 0, .0885/2)) @ Matrix.Rotation(math.pi/2, 4, 'X') @ Matrix.Rotation(math.pi, 4, 'Y')); blocco.data.transform(Matrix.Translation((0, -.0005, 0))); u.append(blocco)
+        for su in (1, -1):
+            z0 = H/2; asta = tornio('t', [(.0015, .016), (.0015, H/2-.004)], cromo, 12); testa = tornio('t', [(.0031, H/2-.0085), (.0031, H/2-.0070), (.0021, H/2-.0068), (.0021, H/2-.0022), (0, H/2-.0020)], cromo, 12); orecchio = lastra('o', .0125, .0078, .0024, .0022, cromo, .0005, 4, 2, z=H/2-.0125)
+            for o in (asta, testa, orecchio): o.data.transform(Matrix.Translation((0, .0072, 0))); u.append(o)
+            if su < 0:
+                for o in u[-3:]: o.data.transform(Matrix.Rotation(math.pi, 4, 'Y'))
+            for o in u[-3:]: o.data.transform(Matrix.Translation((0, 0, z0)))
+        for o in u: o.data.transform(Matrix.Rotation(g-math.pi/2, 4, 'Z') @ Matrix.Translation((0, R, 0))); pezzi.append(o)
+    return unisci('rullante', pezzi)
 def tazza():
     cer = mat('ceramica', COLORI['tazza'], .16); cer.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .5; dentro = mat('smalto', (.80, .79, .76), .2); caffe = mat('caffe', (.018, .007, .003), .04)
     e = tornio('e', [(0, .0), (.030, .0), (.033, .002), (.0385, .010), (.0405, .030), (.0405, .088), (.0398, .0905)], cer, 56); i = tornio('i', [(.0398, .0905), (.0378, .0900), (.0368, .086), (.0366, .03), (.032, .008), (0, .006)], dentro, 56); c = tornio('c', [(0, .0745), (.03675, .0745)], caffe, 56)
@@ -173,11 +324,68 @@ def tazza():
     for a, b in zip(giri, giri[1:]):
         for j in range(k): bm.faces.new((a[j], a[(j+1) % k], b[(j+1) % k], b[j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return unisci('tazza', [e, i, c, oggetto('h', bm, cer)])
-def moneta(nome, tipo, r):
-    oro, arg, rame = mat('oro', (.78, .56, .24), .3, 1.), mat('argento', (.62, .61, .58), .28, 1.), mat('rame', (.62, .30, .17), .34, 1.)
-    est, cen, s = {'2': (arg, oro, '2'), '1': (oro, arg, '1'), '50': (oro, oro, '50'), '5': (rame, rame, '5')}[tipo]; h = .0022
-    c = tornio('c', [(0, 0), (r-.0004, 0), (r, .0004), (r, h-.0004), (r-.0004, h), (r-.0014, h), (r-.0017, h-.00035), (r*.7, h-.00035)], est, 48); d = tornio('d', [(0, h-.0003), (r*.7, h-.0003)], cen, 48)
-    return unisci(nome, [c, d, scritta(s, r*1.05, cen if tipo in '12' else est, 'archivo-nero.ttf', (0, 0, h-.00012))])
+CORONA = json.loads(open(os.path.dirname(os.path.abspath(__file__))+'/corona.json').read())  # l'icona «crown» di Phosphor (MIT), in poligoni
+def moneta(nome, tipo):
+    """Tre monete straniere, un terzo più grandi del vero: un cent degli Stati Uniti, cinque yen, una sterlina. I rilievi sono semplificati."""
+    r, lati, foro = {'cent': (.0095, 0, 0), 'yen': (.0110, 0, .0025), 'sterlina': (.0117, 12, 0)}[tipo]; h, alto, N = .0018, .00024, 96
+    oro, arg, rame = mat('oro', (.80, .58, .24), .3, 1.), mat('argento', (.66, .66, .64), .28, 1.), mat('rame', (.66, .31, .17), .34, 1.); est = {'cent': rame, 'yen': oro, 'sterlina': oro}[tipo]; cen = arg if tipo == 'sterlina' else est
+    fondi = {rame: mat('rame_fondo', (.30, .125, .065), .5, 1.), oro: mat('oro_fondo', (.40, .26, .085), .48, 1.), arg: mat('argento_fondo', (.30, .31, .32), .46, 1.)}  # il fondo è brunito: i rilievi si leggono
+    def bordo(q, a):  # dodici lati con gli angoli arrotondati
+        if not lati: return q
+        f = (a+math.pi/lati) % (2*math.pi/lati)-math.pi/lati; return min(q*math.cos(math.pi/lati)/math.cos(f), q*.986)
+    def giri(profilo, m):
+        bm = bmesh.new(); g = [[bm.verts.new((bordo(q, 2*math.pi*i/N)*math.cos(2*math.pi*i/N), bordo(q, 2*math.pi*i/N)*math.sin(2*math.pi*i/N), z)) for i in range(N)] for q, z in profilo]
+        for a, b in zip(g, g[1:]):
+            for i in range(N): bm.faces.new([a[i], a[(i+1) % N], b[(i+1) % N], b[i]])
+        return bm, g
+    def tondo(profilo, m, tappo):
+        bm, g = giri(profilo, m)
+        if tappo: bm.faces.new(g[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        for f in bm.faces: f.material_index = int(max(v.co.z for v in f.verts) < h-alto*.5 and f.normal.z > .5)
+        return oggetto('c', bm, [m, fondi[m]], 24)
+    campo = h-alto; pezzi = []
+    if tipo == 'sterlina': pezzi += [tondo([(r-.0004, 0), (r, .0004), (r, h-.0004), (r-.0004, h), (r-.0011, h), (r-.0014, campo), (r*.66, campo)], est, False), tornio('d', [(r*.66, campo), (r*.655, campo-.00006), (0, campo-.00006)], fondi[cen], 64)]
+    elif foro: pezzi.append(tondo([(r-.0004, 0), (r, .0004), (r, h-.0004), (r-.0004, h), (r-.0011, h), (r-.0014, campo), (foro+.0009, campo), (foro+.0007, h), (foro+.0002, h), (foro, h-.0002), (foro, .0002), (foro+.0002, 0)], est, False))
+    else: pezzi.append(tondo([(r-.0004, 0), (r, .0004), (r, h-.0004), (r-.0004, h), (r-.0010, h), (r-.0013, campo)], est, True))
+    def rilievo_(forme, m, k=1., dx=0., dy=0.):
+        c = bpy.data.curves.new('r', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'FRONT'; c.extrude = alto*.42; c.bevel_depth = alto*.16; c.bevel_resolution = 0; c.offset = -alto*.16
+        for f in forme:
+            sp = c.splines.new('POLY'); sp.points.add(len(f)-1); sp.use_cyclic_u = True
+            for a, (x, y) in zip(sp.points, f): a.co = (x*k+dx, y*k+dy, 0, 1)
+        o = bpy.data.objects.new('r', c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+        me.transform(Matrix.Translation((0, 0, campo+alto*.45))); me.materials.clear(); me.materials.append(m); o = bpy.data.objects.new('r', me); bpy.context.collection.objects.link(o); pezzi.append(o)
+    def riga(x0, y0, x1, y1, w): d = Vector((x1-x0, y1-y0)).normalized(); n = Vector((-d.y, d.x))*w/2; return [(x0+n.x, y0+n.y), (x0-n.x, y0-n.y), (x1-n.x, y1-n.y), (x1+n.x, y1+n.y)]
+    def attorno(testo, alta, raggio, centro, m, sotto=False):
+        """Un testo lungo il bordo, centrato all'angolo `centro` (gradi, zero a destra)."""
+        from PIL import ImageFont
+        f = ImageFont.truetype(RIS+'/archivo.ttf', 200); passi = [(f.getlength(c)/200*alta*.72+alta*.10)/raggio for c in testo]; a = math.radians(centro)+(sum(passi)/2)*(-1 if sotto else 1)
+        for c, p in zip(testo, passi):
+            a += p/2*(1 if sotto else -1)
+            if c != ' ':
+                k = bpy.data.curves.new('l', 'FONT'); k.body = c; k.size = alta; k.font = bpy.data.fonts.load(RIS+'/archivo-nero.ttf', check_existing=True); k.align_x = 'CENTER'; k.align_y = 'CENTER'; k.resolution_u = 2; k.fill_mode = 'FRONT'; k.extrude = alto*.5; k.offset = alta*.012
+                o = bpy.data.objects.new('l', k); bpy.context.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+                me.transform(Matrix.Translation((raggio*math.cos(a), raggio*math.sin(a), campo+alto*.5)) @ Matrix.Rotation(a+(math.pi/2 if sotto else -math.pi/2), 4, 'Z')); me.materials.clear(); me.materials.append(m); o = bpy.data.objects.new('l', me); bpy.context.collection.objects.link(o); pezzi.append(o)
+            a += p/2*(1 if sotto else -1)
+    mm = .001
+    if tipo == 'cent':  # il Lincoln Memorial
+        R_ = lambda x0, y0, x1, y1: [(x0*mm, y0*mm), (x1*mm, y0*mm), (x1*mm, y1*mm), (x0*mm, y1*mm)]
+        rilievo_([R_(-5.4, -2.9, 5.4, -2.35)], est); rilievo_([R_(-5.0, -2.2, 5.0, -1.75)], est); rilievo_([R_(-4.6, 1.15, 4.6, 1.85)], est); rilievo_([R_(-3.5, 2.0, 3.5, 2.9)], est)
+        rilievo_([R_(x-.21, -1.6, x+.21, 1.0) for x in [-4.2+i*8.4/9 for i in range(10)]], est)
+        attorno('UNITED STATES OF AMERICA', .0017, .0070, 90, est); attorno('ONE CENT', .0021, .0066, 270, est, True)
+    elif tipo == 'yen':  # la spiga di riso, la ruota dentata attorno al foro, l'acqua, il valore
+        rilievo_([[(q*math.cos(a+e), q*math.sin(a+e)) for q, e in ((.0035, -.11), (.0043, -.09), (.0043, .09), (.0035, .11))] for a in [math.pi*2*i/16 for i in range(16)]], est)
+        for i in range(17):
+            a = math.radians(176-i*9.0)
+            for lato in (-1, 1): q = .0072+lato*.00072; cx, cy, g = q*math.cos(a+lato*.02), q*math.sin(a+lato*.02), a-math.pi/2+lato*.55; rilievo_([[(cx+.00078*math.cos(t)*math.cos(g)-.00036*math.sin(t)*math.sin(g), cy+.00078*math.cos(t)*math.sin(g)+.00036*math.sin(t)*math.cos(g)) for t in [math.pi*2*j/10 for j in range(10)]]], est)
+        for i in range(5): y = -.0053-i*.00082; x = math.sqrt(max(0, .0090**2-y*y)); rilievo_([riga(-x, y, x, y, .00026)], est)
+        cinque = [(.1, .93, .9, .93), (0, .05, 1, .05), (.46, .93, .30, .05), (.14, .55, .78, .55), (.76, .55, .70, .05)]; en = [(.1, .93, .1, 0), (.1, .93, .9, .93), (.9, .93, .9, 0), (.1, .47, .9, .47), (.5, .93, .5, .47)]
+        for tratti, dx in ((cinque, -.0083), (en, .0050)):
+            for x0, y0, x1, y1 in tratti: rilievo_([riga(dx+x0*.0034, -.0046+y0*.0034, dx+x1*.0034, -.0046+y1*.0034, .00044)], est)
+    else:
+        rilievo_(CORONA, cen, .0000285, 0, .0002)
+        attorno('ONE POUND', .0024, .0095, 270, est, True); attorno('2016', .0022, .0095, 90, est)
+    return unisci(nome, pezzi)
 def dado(nome):
     b = mat('dado', hexa('#eef1f4'), .25); p = mat('punti', (.02, .02, .025), .5); l = .0155; o = lastra('d', l, l, l, .0022, b, .0021, 5, 3, z=-l/2); pezzi = [o]
     facce = {1: Matrix(), 6: Matrix.Rotation(math.pi, 4, 'X'), 2: Matrix.Rotation(math.pi/2, 4, 'X'), 5: Matrix.Rotation(-math.pi/2, 4, 'X'), 3: Matrix.Rotation(math.pi/2, 4, 'Y'), 4: Matrix.Rotation(-math.pi/2, 4, 'Y')}
@@ -192,22 +400,28 @@ def buca(o, dove, r, fondo, alto=.05):
         c = tornio('foro', [(0, fondo), (r, fondo), (r, fondo+alto), (0, fondo+alto)], o.data.materials[0], 72); c.location = (x, y, 0)
         m = o.modifiers.new('b', 'BOOLEAN'); m.object = c; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='b'); bpy.data.objects.remove(c)
     o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=math.radians(30)); return o
-def cassa():
-    """Una cassa sola con due altoparlanti. I coni sono un pezzo a parte: la pagina li fa muovere. La faccia guarda chi sta seduto."""
-    bianco = mat('cassa_bianco', (.78, .79, .80), .38); nero = rilievo(mat('cassa_faccia', (.020, .023, .028), .62), 2600, .12, .0002); gomma = mat('cassa_gomma', (.012, .012, .014), .42); cono = rilievo(mat('cassa_cono', (.055, .060, .068), .5), 1800, .2, .0002); allu = mat('cassa_allu', (.60, .61, .62), .3, 1.); punta = mat('cassa_punta', (.030, .033, .038), .30)
-    L, H, P, X, R = .350, .152, .150, .0955, .0560
-    corpo = buca(lastra('c', L, H, P, H/2-.0005, bianco, .006, 24, 5), ((-X, 0), (X, 0)), R+.004, P-.03); faccia = buca(lastra('f', L-.017, H-.017, .0016, (H-.017)/2-.0005, nero, .0005, 24, 2, z=P-.0002), ((-X, 0), (X, 0)), R, P-.02)
-    pezzi, coni = [corpo, faccia], []
+def stereo():
+    """Uno stereo da scaffale: mobile di noce, frontale nero incassato, due altoparlanti e due manopole. I coni sono un pezzo a parte: la pagina li fa muovere."""
+    legno = noce(); nero = rilievo(mat('stereo_frontale', (.022, .022, .024), .6), 2600, .12, .0002); gomma = mat('stereo_gomma', (.012, .012, .013), .45); cono = rilievo(mat('stereo_cono', (.075, .072, .068), .72), 900, .3, .0003, dettaglio=8); punta = mat('stereo_punta', (.030, .029, .028), .42); allu = mat('stereo_allu', (.62, .62, .62), .27, 1.); segni = mat('stereo_segni', (.50, .50, .48), .6)
+    L, H, P, X, R = .360, .166, .172, .1090, .0590; F = P-.0050
+    def taglia(o, c):
+        m = o.modifiers.new('b', 'BOOLEAN'); m.object = c; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='b'); bpy.data.objects.remove(c)
+    corpo = lastra('c', L, H, P, .0055, legno, .0014, 6, 3); taglia(corpo, lastra('t', L-.021, H-.021, .05, .0030, legno, 0, 4, z=F-.0030)); corpo = buca(corpo, ((-X, 0), (X, 0)), R+.001, P-.036)
+    faccia = buca(lastra('f', L-.0212, H-.0212, .0030, .0030, nero, 0, 4, z=F-.0030), ((-X, 0), (X, 0)), R-.0015, P-.03); pezzi, coni = [corpo, faccia], []
     for x in (-X, X):
-        a = tornio('a', [(R+.0004, P-.03), (R+.0004, P+.0012), (R-.0008, P+.0024), (R-.0026, P+.0018), (R-.0030, P-.002)], allu, 72); a.location.x = x; pezzi.append(a)
-        g = tornio('g', [(R-.0028, P-.0020)]+[(R-.0070+.0042*math.cos(t), P-.0020+.0046*math.sin(t)) for t in [math.pi*i/8 for i in range(1, 8)]]+[(R-.0112, P-.0020)], gomma, 64)
-        c = tornio('c', [(R-.0112, P-.0020), (.030, P-.0095), (.0165, P-.0165)], cono, 64); d = tornio('d', [(.0165, P-.0165)]+[(.0165*math.cos(t), P-.0165+.0085*math.sin(t)) for t in [math.pi/2*i/7 for i in range(1, 8)]], punta, 48)
+        a = tornio('a', [(R+.0030, F), (R+.0030, F+.0014), (R+.0022, F+.0022), (R-.0008, F+.0022), (R-.0030, F+.0006), (R-.0034, F-.0030)], gomma, 72); a.location.x = x; pezzi.append(a)
+        for i in range(4): g = math.pi/4+i*math.pi/2; v = tornio('v', [(0, F+.0026), (.0011, F+.0026), (.0019, F+.0020)], allu, 12); v.location = (x+(R+.0008)*math.cos(g), (R+.0008)*math.sin(g), .0002); pezzi.append(v)
+        g = tornio('g', [(R-.0034, F-.0018)]+[(R-.0082+.0046*math.cos(t), F-.0018+.0044*math.sin(t)) for t in [math.pi*i/8 for i in range(1, 8)]]+[(R-.0128, F-.0018)], gomma, 64)
+        c = tornio('c', [(R-.0128, F-.0018), (.038, F-.0070), (.0165, F-.0190)], cono, 64); d = tornio('d', [(.0170, F-.0188)]+[(.0170*math.cos(t), F-.0188+.0095*math.sin(t)) for t in [math.pi/2*i/7 for i in range(1, 8)]], punta, 48)
         for o in (g, c, d): avanti(o).location.x = x; coni.append(o)
-    m = tornio('m', [(0, .008), (.0125, .008), (.0135, .0072), (.0138, 0)], allu, 48); m.rotation_euler.x = -math.pi/2; m.location = (.040, H/2-.0006, P*.5); pezzi.append(m)
-    for x in (-.03, -.012): b = tornio('b', [(0, .0012), (.0046, .0012), (.0052, 0)], nero, 32); b.rotation_euler.x = -math.pi/2; b.location = (x, H/2-.0002, P*.5); pezzi.append(b)
-    piede = lastra('p', .206, .134, .004, .02, nero, .0008, 8); piede.rotation_euler.x = -math.pi/2; piede.location = (0, -H/2-.003, P*.5); pezzi.append(piede)
-    a, b = unisci('cassa', pezzi), unisci('coni', coni)
-    for o in (a, b): o.data.transform(Matrix.Rotation(math.pi/2, 4, 'X')); o.data.transform(Matrix.Translation((0, P/2, H/2+.003)))
+    for x, verso in ((-.0195, 40), (.0195, -25)):  # manopole con l'indice, e le tacche attorno
+        y = -.0360; m = tornio('m', [(0, F+.0150), (.0098, F+.0150), (.0108, F+.0140), (.0113, F+.0010), (.0113, F)], allu, 48); m.location = (x, y, 0); pezzi.append(m); g = math.radians(90+verso)
+        i = lastra('i', .0012, .0070, .0003, .0004, nero, 0, 2, z=F+.0150); i.data.transform(Matrix.Translation((x+.0062*math.cos(g), y+.0062*math.sin(g), 0)) @ Matrix.Rotation(g-math.pi/2, 4, 'Z')); pezzi.append(i)
+        for k in range(11): g = math.radians(225-k*27); t = lastra('t', .0007, .0021 if k % 5 else .0030, .0001, .0001, segni, 0, 1, z=F+.0001); t.data.transform(Matrix.Translation((x+.0150*math.cos(g), y+.0150*math.sin(g), 0)) @ Matrix.Rotation(g-math.pi/2, 4, 'Z')); pezzi.append(t)
+    for x in (-L/2+.03, L/2-.03):
+        for z in (.025, P-.025): p = tornio('p', [(0, -.004), (.0085, -.004), (.0095, -.003), (.0095, 0)], gomma, 24); p.rotation_euler.x = -math.pi/2; p.location = (x, -H/2, z); p.data.transform(Matrix.Rotation(0, 4, 'X')); pezzi.append(p)
+    a, b = unisci('stereo', pezzi), unisci('coni', coni)
+    for o in (a, b): o.data.transform(Matrix.Rotation(math.pi/2, 4, 'X')); o.data.transform(Matrix.Translation((0, P/2, H/2+.004)))
     return a, b
 def lampada():
     """Un globo opalino su uno stelo sottile. Il globo è un pezzo a parte: di sera è lui la luce."""
@@ -243,7 +457,7 @@ def tovagliolo():
     m = n.new('ShaderNodeMath'); m.operation = 'MULTIPLY_ADD'; m.inputs[1].default_value = .55; l.new(v.outputs['Distance'], m.inputs[0]); l.new(f.outputs[0], m.inputs[2])
     b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .35; b.inputs['Distance'].default_value = .0004; l.new(m.outputs[0], b.inputs['Height']); l.new(b.outputs[0], n['Principled BSDF'].inputs['Normal'])
     pezzi = []
-    for z, s, alza in ((0, .0008, 0), (.0008, .0006, .35), (.0019, .0008, 1.5)):
+    for z, s, alza in ((0, .0008, 0), (.0008, .0008, 1.1), (.0024, .0008, 3.4)):
         bm = bmesh.new(); g = bm.faces.new([bm.verts.new((*p, 0)) for p in smerlo(L, H)]); e = bmesh.ops.extrude_face_region(bm, geom=[g]); bmesh.ops.translate(bm, verts=[q for q in e['geom'] if isinstance(q, bmesh.types.BMVert)], vec=(0, 0, s)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         o = oggetto('t', bm, carta); o.data.transform(Matrix.Translation((0, -H/2, z)) @ Matrix.Rotation(math.radians(alza), 4, 'X') @ Matrix.Translation((0, H/2, 0))); pezzi.append(o)
     bm = bmesh.new(); r = .00135; giri = [[bm.verts.new((x, -H/2-r*math.sin(t), r-r*math.cos(t))) for t in [math.pi*i/8 for i in range(9)]] for x in (-L/2+.0004, L/2-.0004)]
@@ -251,6 +465,13 @@ def tovagliolo():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); pezzi.append(oggetto('piega', bm, carta)); q = pezzi[-1].data
     if sum(f.normal.y for f in q.polygons) > 0: q.flip_normals()
     return unisci('tovagliolo', pezzi)
+def scavalca(o, y0, alto, largo=.022, passi=6):
+    """Posa un oggetto sottile a cavallo di un bordo: di qua da y0 (coordinate della scena) sta alto `alto`, di là scende fino al piano."""
+    bpy.context.view_layer.update(); M = o.matrix_world.copy(); I = M.inverted(); bm = bmesh.new(); bm.from_mesh(o.data)
+    for i in range(passi+1): bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=I @ Vector((0, y0+largo*i/passi, 0)), plane_no=(I.to_3x3() @ Vector((0, 1, 0))).normalized(), dist=1e-6)
+    s = M.to_scale().z
+    for v in bm.verts: t = min(1, max(0, ((M @ v.co).y-y0)/largo)); v.co.z += alto/s*(1-t*t*(3-2*t))
+    bm.to_mesh(o.data); bm.free(); return o
 def penna():
     """La penna che ha fatto il segno sul tovagliolo."""
     blu = mat('penna', hexa('#22389f'), .3); allu = mat('penna_allu', (.60, .61, .62), .28, 1.); R = .0047

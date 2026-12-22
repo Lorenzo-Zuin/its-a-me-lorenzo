@@ -3,8 +3,9 @@ import bpy, math, sys, os
 from mathutils import Vector, Matrix
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI)
 import mod; from mod import *
-mod.RIS = QUI+'/font'; PH = QUI+'/modelli'; SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
-CASSA = (-.56, .265, 0, 15); LAMPADA = (.585, .255, 0, 20)
+mod.RIS = QUI+'/font'; PH = QUI+'/modelli'; mod.NOCE = PH+'/walnut_veneer/textures/walnut_veneer_diff_2k.jpg'; SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
+STEREO = (-.56, .262, 0, 15); RAMEN = (-.290, .138); LAMPADA = (.585, .255, 0, 20)
+INGREDIENTI = ['uovo_1', 'uovo_2', 'chashu_1', 'chashu_2', 'naruto_1', 'naruto_2', 'nori_1', 'nori_2', 'negi', 'hashi_1', 'hashi_2']  # si sollevano dalla ciotola
 
 def costruisci():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -30,20 +31,23 @@ def costruisci():
     # Taccuino
     q, cop, (L, H, Sp) = quaderno(); metti(q, .60, -.10, 0, -14); cop.parent = q; cop.location = (-L/2, 0, Sp-.0022); O['quaderno'] = q; O['quaderno_copertina'] = cop
     O['mazzo'] = metti(mazzo(SITO+'/public/scrivania/dorso.webp'), .045, -.200, .003, 9)
-    # Batteria: pad e bacchette
-    O['pad'] = metti(pad(), -.68, -.115)
+    # Batteria: rullante e bacchette
+    O['rullante'] = metti(rullante(), -.685, -.095, 0, 9)
     for i, (x, y, g, z) in enumerate(((-.655, -.300, 14, .0073), (-.660, -.352, 7, .0073))): O[f'bacchetta_{i+1}'] = metti(bacchetta(f'bacchetta_{i+1}'), x-.18, y-.02, z, g); 
-    O['tazza'] = metti(tazza(), .315, .105, 0, -35)
-    for i, (t, r, x, y, z, g) in enumerate((('2', .0129, .335, -.245, .003, 20), ('1', .0116, .3345, -.2445, .0052, -40), ('50', .0121, .362, -.262, .003, 75), ('5', .0106, .325, -.285, .003, 10))): O[f'moneta_{i+1}'] = metti(moneta(f'moneta_{i+1}', t, r), x, y, z, g)
+    O['tazza'] = metti(tazza(), .245, .135, 0, -35)
+    for i, (t, x, y, g) in enumerate((('yen', .318, -.236, 12), ('sterlina', .356, -.254, -8), ('cent', .326, -.274, 20))): O[f'moneta_{i+1}'] = metti(moneta(f'moneta_{i+1}', t), x, y, .003, g, 1.32)
     for i, (x, y, g, r) in enumerate(((-.055, -.300, 25, (0, 0, 0)), (-.026, -.318, -17, (math.pi/2, 0, 0)))): d = metti(dado(f'dado_{i+1}'), x, y, .003+.00775, g); d.data.transform(Matrix.Rotation(r[0], 4, 'X')); O[f'dado_{i+1}'] = d
-    # La cassa, la lampada, il tablet con la sua penna, i biglietti da visita
-    ca, co = cassa(); metti(ca, *CASSA); metti(co, *CASSA); O['cassa'] = ca; O['coni'] = co
+    # Lo stereo, la lampada, il tablet con la sua penna, i biglietti da visita
+    st, co = stereo(); metti(st, *STEREO); metti(co, *STEREO); O['stereo'] = st; O['coni'] = co
     la, gl = lampada(); metti(la, *LAMPADA); metti(gl, *LAMPADA); O['lampada'] = la; O['globo'] = gl
+    # Il ramen, fra lo stereo e il portatile. Gli ingredienti sono pezzi staccati: la pagina li solleva.
+    RX, RY = RAMEN
+    for k, o in ramen(QUI+'/out').items(): o.location.x += RX; o.location.y += RY; O[k] = o
     O['tavoletta'] = metti(tavoletta(), -.262, -.158, .003, 5)
     O['stilo'] = metti(stilo(), -.098, -.245, .003+.0044, 80)
     pi, bi = biglietti(); metti(pi, .605, -.335, 0, 13); metti(bi, .605, -.335, .0062, 13); O['biglietti'] = pi; O['biglietto'] = bi
-    # Il tovagliolo di Napkin sta accanto alla tazza, con la penna
-    O['tovagliolo'] = metti(tovagliolo(), .455, .109, 0, -9); O['penna'] = metti(penna(), .5405, .0470, .0047, 79)
+    # Il tovagliolo di Napkin sta a cavallo del tappetino, con la penna accanto
+    O['tovagliolo'] = scavalca(metti(tovagliolo(), .383, .000, 0, -11, 1.2), .045, .003); O['penna'] = metti(penna(), .507, -.032, .0047, 81)
     # Un modello CC0 di Poly Haven
     pi = unisci('pianta', importa(PH, 'potted_plant_04')); metti(pi, .815, .13, 0, 40, .95); O['pianta'] = pi
     return O

@@ -1,12 +1,14 @@
 ---
-/** Il tasto della musica, sempre in alto a destra. Quando suona, al posto della nota ci sono le barre. */
+/** Il tasto della musica, in alto a destra o nella barra della scrivania. Quando suona, al posto della nota ci sono le barre. */
 import note from '@phosphor-icons/core/assets/bold/music-notes-bold.svg?raw';
+import { dice } from '@/testi/lingua';
+const t = dice(Astro.currentLocale);
 ---
 
 <button type="button" class="musica" data-musica aria-pressed="false">
   <span class="nota" aria-hidden="true" set:html={note} />
   <span class="barre" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-  <span class="nome">Musica</span>
+  <span class="nome">{t('Musica', 'Music')}</span>
 </button>
 
 <script>import '@/suoni/tasto';</script>

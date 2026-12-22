@@ -1,4 +1,4 @@
-"""Scarica da Poly Haven la pianta e la venatura del legno (licenza CC0). uso: python3 scarica.py"""
+"""Scarica da Poly Haven la pianta e le venature del legno (licenza CC0). uso: python3 scarica.py"""
 import json, os, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -13,5 +13,6 @@ for nome, lato in MODELLI.items():
     g = file(nome)['gltf'][lato]['gltf']; lavori += [(g['url'], f'{nome}/{nome}.gltf')]+[(v['url'], f'{nome}/{k}') for k, v in g['include'].items()]
 r = file('oak_veneer_01')
 for chiave, coda, lato in (('Diffuse', 'diff', '2k'), ('Diffuse', 'diff', '4k'), ('arm', 'arm', '2k'), ('nor_gl', 'nor_gl', '2k')): lavori.append((r[chiave][lato]['jpg']['url'], f'oak_veneer_01/textures/oak_veneer_01_{coda}_{lato}.jpg'))
+lavori.append((file('walnut_veneer')['Diffuse']['2k']['jpg']['url'], 'walnut_veneer/textures/walnut_veneer_diff_2k.jpg'))
 with ThreadPoolExecutor(8) as e: list(e.map(salva, lavori))
 print(len(lavori), 'file in', QUI+'/modelli')

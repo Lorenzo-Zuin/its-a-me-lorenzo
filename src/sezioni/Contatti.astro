@@ -1,15 +1,17 @@
 ---
 import Ventaglio from '@/componenti/Ventaglio.astro';
-import { contatti, persona } from '@/data/persona';
+import { contatti, persona as dati } from '@/data/persona';
+import { PAGINE, dice, lingua } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l), persona = dati(l);
 ---
 
 <footer class="sezione contatti" id="contatti" data-scena="contatti" aria-labelledby="t-contatti">
   <div class="dentro">
-    <h2 id="t-contatti"><span class="sale"><span>Contatti</span></span></h2>
+    <h2 id="t-contatti"><span class="sale"><span>{t('Contatti', 'Contact')}</span></span></h2>
     <ul class="canali" role="list">
       {contatti.map((c) => <li><a href={c.href} rel="me">{c.nome}</a><span>{c.testo}</span></li>)}
     </ul>
-    <p class="fine">{persona.nome}. Il codice di questo sito è <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo">pubblico</a>. Carte e suoni sono scritti a mano, senza librerie. C’è anche la <a href="/scrivania">versione con la scrivania</a>.</p>
+    <p class="fine">{persona.nome}. {t('Il codice di questo sito è', 'The code of this site is')} <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo">{t('pubblico', 'public')}</a>. {t('Carte e suoni sono scritti a mano, senza librerie. C’è anche la', 'Cards and sounds are written by hand, without libraries. There is also a')} <a href={PAGINE.scrivania[lingua(l)]}>{t('versione con la scrivania', 'version with the desk')}</a>.</p>
   </div>
   <div class="mazzo"><Ventaglio gradi={6} /></div>
 </footer>

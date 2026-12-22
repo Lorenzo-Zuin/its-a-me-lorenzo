@@ -1,4 +1,4 @@
-/** Le parti di «Chi sono» sono schede: clic e frecce. Il taccuino gira la pagina insieme al testo. */
+/** Schede con i loro testi, clic e frecce: le parti di «Chi sono», che girano la pagina del taccuino, e gli ingredienti del ramen. */
 export default function aperture(el: HTMLElement) {
   const schede = [...el.querySelectorAll<HTMLButtonElement>('[role=tab]')], parti = schede.map((s) => document.getElementById(s.getAttribute('aria-controls')!)!);
   const scegli = (n: number) => { schede.forEach((s, i) => { s.setAttribute('aria-selected', String(i === n)); s.tabIndex = i === n ? 0 : -1; parti[i]!.classList.toggle('su', i === n); }); el.style.setProperty('--quale', String(n)); };

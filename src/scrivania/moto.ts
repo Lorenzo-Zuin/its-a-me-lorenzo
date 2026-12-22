@@ -23,5 +23,7 @@ export class Inseguitore {
     }
     return resta;
   }
+  /** Porta un solo valore in un altro punto, senza cambiargli la velocità. */
+  sposta(i: number, x: number) { this.x[i] = this.m[i] = x; }
   metti(meta: number[]) { this.x.set(meta); this.m.set(meta); this.v.fill(0); this.w.fill(0); }
 }

@@ -3,6 +3,7 @@
  * sezione corrente. Se WebGL2 c'è e il movimento è gradito, accende la regia.
  */
 import { colora, tac } from '../suoni/musica';
+import { dice } from '../testi/lingua';
 import { Regia } from './regia';
 
 const radice = document.documentElement as HTMLElement & { riserva?: number };
@@ -78,7 +79,7 @@ guarda();
 // Girare una carta -----------------------------------------------------------------------------------------------------
 
 const risposta = document.querySelector<HTMLElement>('[data-risposta]');
-const rifiuti = ['Non ancora.', 'Ancora no: prima deve funzionare.', 'Resta coperta finché non è pronta.'];
+const rifiuti = dice(document.documentElement.lang)(['Non ancora.', 'Ancora no: prima deve funzionare.', 'Resta coperta finché non è pronta.'], ['Not yet.', 'Not yet: it has to work first.', 'It stays face down until it is ready.']);
 let tentativi = 0;
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-carta]')) {

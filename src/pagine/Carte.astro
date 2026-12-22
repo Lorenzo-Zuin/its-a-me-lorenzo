@@ -1,0 +1,33 @@
+---
+import Base from '@/layouts/Base.astro';
+import Apertura from '@/sezioni/Apertura.astro';
+import Mano from '@/sezioni/Mano.astro';
+import Bucklet from '@/sezioni/Bucklet.astro';
+import DocsReview from '@/sezioni/DocsReview.astro';
+import Zenit from '@/sezioni/Zenit.astro';
+import Plugin from '@/sezioni/Plugin.astro';
+import Coperta from '@/sezioni/Coperta.astro';
+import ChiSono from '@/sezioni/ChiSono.astro';
+import Musica from '@/componenti/Musica.astro';
+import Contatti from '@/sezioni/Contatti.astro';
+---
+
+<Base carte pagina="carte">
+  <div class="strato-carte" aria-hidden="true"><canvas id="tela"></canvas></div>
+  <Musica />
+  <Apertura />
+  <main>
+    <Bucklet />
+    <DocsReview />
+    <Zenit />
+    <Plugin />
+    <Coperta />
+    <ChiSono />
+  </main>
+  <Mano />
+  <Contatti />
+  <script>
+    import '@/carte/tavolo';
+    import '@/giochi/giochi';
+  </script>
+</Base>

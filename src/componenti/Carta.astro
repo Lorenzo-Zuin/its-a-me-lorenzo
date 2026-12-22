@@ -1,6 +1,8 @@
 ---
 /** Il posto di una carta grande: un bottone che la gira. Le immagini si vedono solo quando il 3D non c'è. */
 import type { Progetto } from '@/data/progetti';
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l);
 interface Props { p: Progetto; lato?: number }
 const { p, lato = -0.16 } = Astro.props;
 const coperta = p.id === 'coperta';
@@ -10,7 +12,7 @@ const coperta = p.id === 'coperta';
   <button type="button" class="carta" data-carta={p.id} data-lato={lato} data-girata="false" aria-pressed={coperta ? undefined : 'false'} aria-describedby={`dati-${p.id}`}>
     <img class="fronte" src={p.fronte} width="768" height="1072" alt="" loading="lazy" decoding="async" />
     {!coperta && <img class="retro" src={p.retro} width="768" height="1072" alt="" loading="lazy" decoding="async" />}
-    <span class="solo-voce">{coperta ? 'Prova a girare la carta coperta' : `Gira la carta ${p.nome}`}</span>
+    <span class="solo-voce">{coperta ? t('Prova a girare la carta coperta', 'Try to turn the face-down card') : `${t('Gira la carta', 'Turn the card')} ${p.nome}`}</span>
   </button>
   <dl class="solo-voce" id={`dati-${p.id}`}>
     {p.dati.map(([voce, valore]) => (<div><dt>{voce}</dt><dd>{valore}</dd></div>))}

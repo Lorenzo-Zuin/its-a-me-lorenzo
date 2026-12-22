@@ -2,6 +2,9 @@
  * «In ascolto»: il brano su Spotify. La pagina chiede a `/api/ascolto` (functions/api/ascolto.js), che tiene le chiavi.
  * Se Spotify non è collegato il riquadro resta nascosto; solo nelle anteprime spiega che cosa manca.
  */
+import { dice } from '../testi/lingua';
+
+const t = dice(document.documentElement.lang);
 interface Brano { inAscolto: boolean; titolo: string; artista: string; copertina?: string; url?: string; durata?: number; posizione?: number }
 
 const anteprima = import.meta.env.DEV || 'anteprima' in document.documentElement.dataset;
@@ -15,7 +18,7 @@ export default function spotify(el: HTMLElement) {
   const mostra = (b: Brano) => {
     el.hidden = false;
     el.toggleAttribute('data-suona', b.inAscolto);
-    stato.textContent = b.inAscolto ? 'In ascolto adesso' : 'Ultimo ascolto';
+    stato.textContent = b.inAscolto ? t('In ascolto adesso', 'Playing now') : t('Ultimo ascolto', 'Last played');
     titolo.textContent = b.titolo;
     if (b.url) titolo.href = b.url; else titolo.removeAttribute('href');
     artista.textContent = b.artista;

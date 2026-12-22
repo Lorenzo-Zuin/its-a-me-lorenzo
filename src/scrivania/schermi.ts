@@ -9,10 +9,11 @@ import colori from '@/marchio/colori.json';
 import * as glsl from './ombreggiatori';
 import { serratura, video } from './insegna';
 import { limita, liscia, misto, morbida, tratto } from './moto';
+import { dice } from '@/testi/lingua';
 import { Transform, Vec3, type Mesh, type Palco, type Program, type Texture } from './palco';
 
-/** `href` è l'indirizzo del sito. `immagine` è la sua fotografia, `alta` quella per lo schermo stretto o in verticale. */
-export interface Sito { id: string; nome: string; href: string; dentro: boolean; immagine?: string; alta?: string }
+/** `href` è l'indirizzo del sito, `pubblico` quello da mostrare e da aprire a parte: nelle anteprime il primo è una copia. `immagine` è la sua fotografia, `alta` quella per lo schermo stretto o in verticale. */
+export interface Sito { id: string; nome: string; href: string; pubblico: string; dentro: boolean; accetta?: string[]; immagine?: string; alta?: string }
 type Punto = [number, number]; type Punti = [Punto, Punto, Punto, Punto];
 const ANGOLI = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => new Vec3(x, 0, z));
 /** I quattro angoli di un rettangolo della scena, in pixel. */
@@ -20,7 +21,7 @@ function angoli(palco: Palco, m: Mesh, largo: number, alto: number, girato = fal
   m.updateMatrixWorld(); const giro = girato ? [...ANGOLI.slice(1), ANGOLI[0]!] : ANGOLI;
   return giro.map((v) => { const p = new Vec3().copy(v).applyMatrix4(m.worldMatrix); palco.camera.project(p); return [((p.x + 1) / 2) * largo, ((1 - p.y) / 2) * alto] as Punto; }) as Punti;
 }
-const G = Math.PI / 180;
+const G = Math.PI / 180, t = dice(document.documentElement.lang);
 
 /** La trasformazione CSS che porta un rettangolo l x a su quattro punti: alto a sinistra, alto a destra, basso a destra, basso a sinistra. */
 export function distendi(l: number, a: number, [p, q, r, s]: Punti) {
@@ -63,7 +64,7 @@ class Vetro {
   quadro(s: Sito) {
     let q = this.quadri.get(s.id);
     if (!q) {
-      q = document.createElement('iframe'); q.title = `${s.nome}, il sito vero`; q.name = s.id; q.referrerPolicy = 'strict-origin-when-cross-origin'; q.allow = 'clipboard-write'; q.hidden = this.sito?.id !== s.id;
+      q = document.createElement('iframe'); q.title = t(`${s.nome}, il sito vero`, `${s.nome}, the live site`); q.name = s.id; q.referrerPolicy = 'strict-origin-when-cross-origin'; q.allow = 'clipboard-write'; q.hidden = this.sito?.id !== s.id;
       q.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox');
       const senza = new AbortController(); window.setTimeout(() => senza.abort(), 15000);
       // Un iframe dice «caricato» anche quando mostra la pagina di errore del browser: se il sito risponde lo dice questa richiesta.
@@ -117,7 +118,7 @@ export class Schermi {
     this.portatile = new Vetro(palco, pezzi.portatile_schermo!, 0.2925, 0.19, 0.0045, (m) => { m.position.set(0, 0.1075, 0.0053); m.rotation.x = Math.PI / 2; }, nodo('portatile'), (v) => (v < 520 ? 720 : 1280), 0.3);
     this.telefono = new Vetro(palco, pezzi.telefono!, 0.0672, 0.1452, 0.0094, (m) => { m.position.y = 0.00835; }, nodo('telefono'), () => 390, 0.3);
     this.tavoletta = new Vetro(palco, pezzi.tavoletta!, 0.2336, 0.1645, 0.0056, (m) => { m.position.y = 0.00625; }, nodo('tavoletta'), (_, girato) => (girato ? 430 : 1120), 0.3);
-    this.tovagliolo = new Vetro(palco, this.foglio, 0.128, 0.188, 0.001, () => {}, nodo('tovagliolo'), () => 390, 0);
+    this.tovagliolo = new Vetro(palco, this.foglio, 0.1536, 0.2256, 0.0012, () => {}, nodo('tovagliolo'), () => 390, 0);
     this.cornice = strato.querySelector('.cornice')!; for (const v of this.tutti) v.arrivato = () => { if (this.grande === v) { if (v.guasto) this.riduci(); else if (this.coperto) v.nodo.classList.remove('coperto'); } cambiato(); };
   }
   get tutti() { return [this.portatile, this.telefono, this.tavoletta, this.tovagliolo]; }
@@ -137,7 +138,7 @@ export class Schermi {
 
   ingrandisci(v: Vetro) {
     if (!v.sito?.dentro || v.guasto || this.grande) return; this.torna = document.activeElement as HTMLElement; this.grande = v; this.fase = 0; this.verso = 1; v.mostra = Math.max(v.mostra, 0.01);
-    this.cornice.querySelector('b')!.textContent = v.sito.nome; const apri = this.cornice.querySelector('a')!; apri.href = v.sito.href; const nome = apri.hostname.replace(/^www\./, ''); apri.ariaLabel = `Apri ${nome}`; apri.querySelector('span')!.textContent = nome;
+    this.cornice.querySelector('b')!.textContent = v.sito.nome; const apri = this.cornice.querySelector('a')!; apri.href = v.sito.pubblico; const nome = apri.hostname.replace(/^www\./, ''); apri.ariaLabel = `${t('Apri', 'Open')} ${nome}`; apri.querySelector('span')!.textContent = nome;
     v.nodo.classList.add('su', 'coperto'); this.strato.classList.add('grande'); document.documentElement.classList.add('grande');
     this.cornice.inert = false; this.cornice.querySelector('button')!.focus({ preventScroll: true }); this.cambiato();
   }

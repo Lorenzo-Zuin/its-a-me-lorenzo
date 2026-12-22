@@ -1,8 +1,10 @@
 ---
 import '@/styles/global.css';
-import { persona, contatti } from '@/data/persona';
-interface Props { titolo?: string; descrizione?: string; carte?: boolean; indicizza?: boolean; carattere?: 'archivo' | 'outfit'; tinta?: string; immagine?: string }
-const { titolo = persona.nome, descrizione = persona.descrizione, carte = false, indicizza = true, carattere = 'archivo', tinta = '#0d5c46', immagine = '/anteprima.jpg' } = Astro.props;
+import { persona as dati, contatti } from '@/data/persona';
+import { LINGUE, PAGINE, dice, type Pagina } from '@/testi/lingua';
+interface Props { titolo?: string; descrizione?: string; carte?: boolean; indicizza?: boolean; carattere?: 'archivo' | 'outfit'; tinta?: string; immagine?: string; pagina?: Pagina }
+const l = Astro.currentLocale ?? 'it', t = dice(l), persona = dati(l);
+const { pagina, titolo = persona.nome, descrizione = persona.descrizione, carte = false, indicizza = true, carattere = 'archivo', tinta = '#0d5c46', immagine = '/anteprima.jpg' } = Astro.props;
 const indirizzo = new URL(Astro.url.pathname, Astro.site).href;
 const anteprima = new URL(immagine, Astro.site).href;
 const scheda = {
@@ -13,7 +15,7 @@ const scheda = {
 ---
 
 <!doctype html>
-<html lang="it">
+<html lang={l}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -21,11 +23,14 @@ const scheda = {
     <meta name="description" content={descrizione} />
     <meta name="theme-color" content={tinta} />
     {indicizza ? <link rel="canonical" href={indirizzo} /> : <meta name="robots" content="noindex" />}
+    {pagina && LINGUE.map((x) => <link rel="alternate" hreflang={x.id} href={new URL(PAGINE[pagina][x.id], Astro.site).href} />)}
+    {pagina && <link rel="alternate" hreflang="x-default" href={new URL(PAGINE[pagina].it, Astro.site).href} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href={`/font/${carattere}.woff2`} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="it_IT" />
+    <meta property="og:locale" content={t('it_IT', 'en_GB')} />
+    {pagina && <meta property="og:locale:alternate" content={t('en_GB', 'it_IT')} />}
     <meta property="og:title" content={titolo} />
     <meta property="og:description" content={descrizione} />
     <meta property="og:url" content={indirizzo} />

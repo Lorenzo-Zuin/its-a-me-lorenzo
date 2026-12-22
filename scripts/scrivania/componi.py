@@ -23,8 +23,11 @@ def salva(a, nome, q, lati=None):
     im.save(f'{DEST}/{nome}.webp', quality=q, method=6); print(nome, im.size, os.path.getsize(f'{DEST}/{nome}.webp')//1024, 'KB', flush=True)
 rapporti = []
 for o in ORE:
-    a, b = leggi(f'{o}-chiuso-pulito')[..., :3], leggi(f'{o}-aperto-pulito')[..., :3]; ma, mb = leggi(f'{o}-chiuso')[..., 3] > .5, leggi(f'{o}-aperto')[..., 3] > .5
-    x = np.where(mb[..., None], b, a); x = curva(riempi(x, ma | mb), ESPOSIZIONE[o])
+    x, m = 0, False
+    for k in ('chiuso', 'aperto'): n = leggi(f'{o}-{k}')[..., 3] > .5; x = np.where(n[..., None], leggi(f'{o}-{k}-pulito')[..., :3], x); m = m | n
+    # Le parti nere degli ingredienti sono quelle coperte: lì vale la luce che prendono da soli.
+    n = leggi(f'{o}-sollevati')[..., 3] > .5; s = leggi(f'{o}-sollevati-pulito')[..., :3]; t = np.clip((x.sum(-1)/np.maximum(s.sum(-1), 1e-4)-.09)/.22, 0, 1); x = x+(s*.85-x)*((1-t*t*(3-2*t))*n)[..., None]; m = m | n
+    x = curva(riempi(x, m), ESPOSIZIONE[o])
     if x.shape[0] >= 4096: salva(x, f'oggetti-{o}-4', 80)
     salva(x, f'oggetti-{o}-2', 84, (2048, 2048))
     m = leggi(f'{o}-muro-pulito')[::-1, :, :3]/np.array(ALBEDO['muro']); print(o, 'muro, luce', m.min(), np.percentile(m, 50), m.max())

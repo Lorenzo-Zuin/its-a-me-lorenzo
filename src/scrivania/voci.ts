@@ -73,7 +73,7 @@ function corpo(m: Mesh): Corpo {
 }
 
 export type IdSito = 'bucklet' | 'docs' | 'zenit' | 'napkin';
-export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; bande(): number[]; scegli(i: number): void; sfoglia(i: number): void }): Voce[] {
+export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; scegli(i: number): void; sfoglia(i: number): void; assaggia(i: number): void }): Voce[] {
   const { pezzi, modello, zona } = palco, B = modello.scatole;
   const scatola = (...n: string[]): [Terna, Terna][] => n.map((x) => B[x]!);
   const base = { q: 0, t: 0 }, INTERO = [0, 0, 1, 1];
@@ -99,10 +99,10 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
   // ---- Telefono: si alza, si accende, e le monete ci saltano dentro -----------------------------------------------
   const bucklet = ((): Voce => {
     const tel = pezzi.telefono!, casa = riposo(tel), onda = { value: [0.5, 0.2, 1, 0] }, vetro = schermi.telefono, blocco = palco.tessuto(fogli.blocco(null)); let app: Texture | null = null, minuto = -1; const foglia = scorre(vetro, 3.2, 0.62);
-    const monete = [0, 1, 2, 3].map((i) => { const m = pezzi[`moneta_${i + 1}`]!; return { m, casa: riposo(m), s: 0 }; }), su = new Vec3(0.205, 0.172, 0.12), arrivi = [[-0.012, -0.03], [0.014, -0.036], [-0.004, -0.026], [0.008, -0.04]];
+    const monete = [0, 1, 2].map((i) => { const m = pezzi[`moneta_${i + 1}`]!; return { m, casa: riposo(m), s: 0 }; }), su = new Vec3(0.205, 0.172, 0.12), arrivi = [[-0.012, -0.03], [0.014, -0.036], [-0.002, -0.025]];
     let presi = 0, ultimo = -9;
     return {
-      ...base, id: 'bucklet', vista: { mira: [0.215, 0.168, 0.12], angolo: 0, alto: 30 * G, largo: 0.14, alta: 0.19 }, scatole: scatola('telefono', 'moneta_1', 'moneta_3', 'moneta_4'), corpi: [corpo(tel)],
+      ...base, id: 'bucklet', vista: { mira: [0.215, 0.168, 0.12], angolo: 0, alto: 30 * G, largo: 0.14, alta: 0.19 }, scatole: scatola('telefono', 'moneta_1', 'moneta_2', 'moneta_3'), corpi: [corpo(tel)],
       async prepara() { app = await palco.immagine(dati.siti.bucklet.immagine!); },
       sempre() {
         // A riposo il telefono mostra l'ora vera.
@@ -125,7 +125,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
           c.s = s; volano = Math.max(volano, s);
           const fine = v3([ax!, 0.012, az!]).applyMatrix4(tel.worldMatrix), dir = per(tel.quaternion, giraX(s * Math.PI * 2 * (i % 2 ? 1 : -1)));
           porta(c.m, c.casa.p, c.casa.g, fine, dir, s, 0.075); const z = 1 - tratto(s, 0.86, 1) * 0.55; c.m.scale.set(z, z, z); c.m.visible = s < 1;
-          if (s > 0 && s < 1) ombre.sotto(c.m.position.x, c.m.position.z, c.m.position.y, 0.022, 0.022, 0, tratto(s, 0, 0.1));
+          if (s > 0 && s < 1) ombre.sotto(c.m.position.x, c.m.position.z, c.m.position.y, 0.03, 0.03, 0, tratto(s, 0, 0.1));
         });
         zona.value[1] = 1 - tratto(volano, 0, 0.08);
         const d = ora - ultimo; onda.value = [onda.value[0]!, onda.value[1]!, d * 0.16, presi && d < 0.9 ? Math.exp(-d * 4.5) : 0];
@@ -173,11 +173,11 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
 
   // ---- Tovagliolo: si alza, si apre verso il basso e dentro c'è Napkin. Finché il sito non arriva, la penna fa il segno ------------
   const napkin = ((): Voce => {
-    const tov = pezzi.tovagliolo!, casa = riposo(tov), mano = new Transform(), { foglio, tovagliolo: vetro } = schermi, alto = 36 * G, su = v3([0.452, 0.2, 0.12]), piega = 1.5 * G;
-    foglio.position.set(0, 0.0036, 0.05); foglio.rotation.x = piega; mano.setParent(palco.scena); foglio.setParent(mano); foglio.visible = false;
+    const tov = pezzi.tovagliolo!, casa = riposo(tov), mano = new Transform(), { foglio, tovagliolo: vetro } = schermi, alto = 36 * G, su = v3([0.39, 0.205, 0.15]), piega = 1.5 * G;
+    foglio.position.set(0, 0.0043, 0.06); foglio.rotation.x = piega; mano.setParent(palco.scena); foglio.setParent(mano); foglio.visible = false;
     const meta = per(verso(0, alto), giraX(-piega)), dove = new Vec3().copy(foglio.position).applyQuaternion(meta).multiply(-1).add(su);
     // Metà di sopra ferma, metà di sotto a strisce: gira attorno alla piega e si incurva.
-    const N = 16, L = 0.0712, A = 0.1012, pos = new Float32Array((N + 2) * 6), uv = new Float32Array((N + 2) * 4), idx: number[] = [];
+    const N = 16, L = 0.0854, A = 0.1214, pos = new Float32Array((N + 2) * 6), uv = new Float32Array((N + 2) * 4), idx: number[] = [];
     for (let i = 0; i <= N + 1; i++) { const v = i ? 0.5 + (i - 1) / N / 2 : 0; uv.set([0, v, 1, v], i * 4); if (i <= N) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
     const geo = new Geometry(palco.gl, { position: { size: 3, data: pos, usage: palco.gl.DYNAMIC_DRAW }, uv: { size: 2, data: uv }, index: { data: new Uint16Array(idx) } });
     const tempo = { value: 0 }, alfa = { value: 0 }, tinta = (h: string) => ({ value: video(h) as number[] });
@@ -190,14 +190,14 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     };
     stendi(0);
     return {
-      ...base, id: 'napkin', vista: { mira: [su.x, su.y, su.z], angolo: 0, alto, largo: 0.16, alta: 0.222 }, scatole: scatola('tovagliolo'), corpi: [{ m: foglio, da: [-L, -0.004, -A], a: [L, 0.02, A] }],
+      ...base, id: 'napkin', vista: { mira: [su.x, su.y, su.z], angolo: 0, alto, largo: 0.192, alta: 0.266 }, scatole: scatola('tovagliolo'), corpi: [{ m: foglio, da: [-L, -0.004, -A], a: [L, 0.02, A] }],
       posa(q, t, ora) {
         const k = morbida(q), apre = morbida(tratto(t, 0.3, 1.1)) * liscia(tratto(q, 0.25, 0.9)), oscilla = vetro.mostra ? 0 : k;
         porta(tov, casa.p, casa.g, v3([dove.x, dove.y + Math.sin(ora * 1.1) * 0.0016 * oscilla, dove.z]), meta, k, 0.02);
         alfa.value = liscia(tratto(k, 0.02, 0.2)); foglio.visible = alfa.value > 0; tov.visible = alfa.value < 1; mano.position.copy(tov.position); mano.quaternion.copy(tov.quaternion); stendi(apre);
         tempo.value = 1.03 * tratto(t, 0.95, 2.1) * tratto(q, 0.3, 0.9); vetro.via = apre >= 1;
         zona.value[5] = 1 - tratto(k, 0, 0.12);
-        ombre.sotto(tov.position.x, tov.position.z, tov.position.y - 0.003, 0.14, misto(0.1, 0.13, k), casa.g.y * 2 * (1 - k), 1 - zona.value[5]!);
+        ombre.sotto(tov.position.x, tov.position.z, tov.position.y - 0.003, 0.168, misto(0.12, 0.156, k), casa.g.y * 2 * (1 - k), 1 - zona.value[5]!);
       },
     };
   })();
@@ -235,26 +235,14 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     } as Voce;
   })();
 
-  // ---- Cassa ----------------------------------------------------------------------------------------------------------
-  const musica = ((): Voce => {
-    const fronte = 15 * G, bande = { value: new Array<number>(8).fill(0) }, acceso = { value: 0 }, avanti = 0.0773;
-    const luci = palco.piano(palco.programma(glsl.spie, { uBande: bande, uAcceso: acceso }, { trasparente: true }), 0.056, 0.042, palco.scena, 2);
-    luci.position.set(-0.56 + Math.sin(fronte) * avanti, 0.081, -0.265 + Math.cos(fronte) * avanti); luci.quaternion.copy(verso(fronte, 0));
-    return {
-      ...base, id: 'musica', vista: { mira: [-0.55, 0.088, -0.23], angolo: fronte, alto: 14 * G, largo: 0.44, alta: 0.25 }, scatole: scatola('cassa'), posa() {},
-      sempre(dt) {
-        const b = dati.bande(), suona = b.some((x) => x > 0.02) ? 1 : 0;
-        acceso.value += (suona - acceso.value) * (1 - Math.exp(-4 * dt)); luci.visible = acceso.value > 0.01;
-        bande.value = bande.value.map((x, i) => Math.max(b[i] ?? 0, x - dt * 1.6));
-      },
-    };
-  })();
+  // ---- Stereo: con la musica i coni si muovono (vedi `spinta` in palco.ts) -----------------------------------------------
+  const musica: Voce = { ...base, id: 'musica', vista: { mira: [-0.545, 0.086, -0.21], angolo: 15 * G, alto: 14 * G, largo: 0.46, alta: 0.25 }, scatole: scatola('stereo'), posa() {} };
 
-  // ---- Bacchette: battono sul pad il ritmo scritto nel pannello ---------------------------------------------------------
+  // ---- Bacchette: battono sul rullante il ritmo scritto nel pannello ---------------------------------------------------------
   const batteria = ((): Voce => {
-    const punti = [new Vec3(-0.655, 0.0262, 0.132), new Vec3(-0.712, 0.0262, 0.13)], manici = [new Vec3(0.41, 0.36, 0.84), new Vec3(-0.4, 0.36, 0.84)];
+    const punti = [new Vec3(-0.659, 0.0905, 0.108), new Vec3(-0.711, 0.0905, 0.106)], manici = [new Vec3(0.41, 0.4, 0.84), new Vec3(-0.4, 0.4, 0.84)];
     const b = [pezzi.bacchetta_1!, pezzi.bacchetta_2!].map((m, i) => ({ m, casa: riposo(m), colpi: [] as number[], manico: manici[i]!.normalize().multiply(0.4046).add(punti[i]!) }));
-    const anelli = [0, 1].map(() => { const p = palco.programma(glsl.anello, { uTempo: { value: 1 }, uForza: { value: 0 } }, { trasparente: true }), m = palco.piano(p, 0.15, 0.15, palco.scena, 2); m.position.set(-0.68, 0.0225, 0.115); return p; });
+    const anelli = [0, 1].map(() => { const p = palco.programma(glsl.anello, { uTempo: { value: 1 }, uForza: { value: 0 } }, { trasparente: true }), m = palco.piano(p, 0.2, 0.2, palco.scena, 2); m.position.set(-0.685, 0.0874, 0.095); return p; });
     let partita = false;
     const alza = (colpi: number[], ora: number) => {
       let h = 0.5 + Math.sin(ora * 1.7) * 0.03;
@@ -262,7 +250,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       return h;
     };
     const voce: Voce = {
-      ...base, id: 'batteria', vista: { mira: [-0.68, 0.07, 0.17], angolo: -8 * G, alto: 34 * G, largo: 0.42, alta: 0.33 }, scatole: scatola('pad', 'bacchetta_1', 'bacchetta_2'), corpi: b.map((s) => corpo(s.m)),
+      ...base, id: 'batteria', vista: { mira: [-0.685, 0.13, 0.16], angolo: -8 * G, alto: 33 * G, largo: 0.43, alta: 0.36 }, scatole: scatola('rullante', 'bacchetta_1', 'bacchetta_2'), corpi: b.map((s) => corpo(s.m)),
       posa(q, t, ora) {
         const k = morbida(limita(q));
         if (q <= 0) partita = false; else if (!partita && t > 0.8) { partita = true; [0.25, 0.45, 0.65, 0.75, 0.85, 1.05].forEach((s, i) => b[i % 2]!.colpi.push(ora + s)); }
@@ -293,7 +281,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     dorso.position.copy(parti[0]!.casa.p); dorso.quaternion.copy(parti[0]!.casa.g); dorso.setParent(palco.scena);
     const N = 20, L = 0.137, A = 0.203, ULTIMA = 2, PIENA = 177.5 * G, SPESSO = 0.0003;
     // Quattro fogli: tre si girano, l'ultimo resta fermo. Il dietro di uno e il davanti del successivo fanno un'apertura.
-    const uv = new Float32Array((N + 1) * 4), idx: number[] = [], comune = { uMisura: { value: [L, A] }, uVela: { value: [1, 0] }, uTinta: palco.tinta, uPenna: { value: [0.055, 0.215, 0.46] }, uCorallo: { value: [0.88, 0.3, 0.21] }, uOmbra: { value: [0, 0, 1, 0] }, uPeso: { value: [0, 0] } };
+    const uv = new Float32Array((N + 1) * 4), idx: number[] = [], comune = { uMisura: { value: [L, A] }, uVele: { value: [[1, 0], [1, 0], [1, 0]] }, uTinta: palco.tinta, uPenna: { value: [0.055, 0.215, 0.46] }, uCorallo: { value: [0.88, 0.3, 0.21] }, uOmbra: { value: [0, 0, 1, 0] }, uPeso: { value: [0, 0] } };
     for (let i = 0; i <= N; i++) { uv.set([i / N, 0, i / N, 1], i * 4); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }
     const risma = [0, 1, 2, 3].map(() => {
       const pos = new Float32Array((N + 1) * 6), ang = new Float32Array((N + 1) * 2), u = { ...comune, uDavanti: { value: palco.vuota }, uDietro: { value: palco.vuota }, uTempo: { value: [0, 0] } };
@@ -301,15 +289,19 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       const m = new Mesh(palco.gl, { geometry: geo, program: palco.programma(glsl.foglio, u, { vertex: glsl.verticeFoglio, trasparente: true, scrivi: true }), frustumCulled: false, renderOrder: 3 }); m.setParent(dorso); m.visible = false;
       return { m, pos, ang, geo, u };
     });
-    const giri = new Inseguitore([0, 0, 0]); let dove = 0, lato = 0, alza = 0, presa: { k: number; x0: number; x: number; v: number } | null = null;
-    // Quanto è disegnata ogni apertura, e quanta parte tocca alla pagina di sinistra.
+    const giri = new Inseguitore([0, 0, 0]); let dove = 0, lato = 0, quieto = true, presa: { k: number; x0: number; x: number; v: number } | null = null;
+    // Di quanto il foglio sotto il puntatore si solleva, foglio per foglio.
+    const lembo = [0, 0, 0], inclina = (k: number) => limita(giri.x[k]! + lembo[k]!);
+    /** Il foglio che si sta per girare parte da dov'è, già sollevato: da qui in poi conta solo il giro. */
+    const stacca = (k: number) => { giri.sposta(k, inclina(k)); lembo[k] = 0; };
+    // Quanto è disegnata ogni apertura, e quanta parte tocca alla pagina di sinistra. Un disegno lasciato a metà resta così finché non si torna.
     const fatto = [0, 0, 0], parte = [0.5, 0.5, 0.5], lungo = [1, 1, 1]; const tratti: { punta(k: number): { x: number; y: number; su: number }; lunghezza: number }[] = []; let passo = 0; const pronta = () => tratti.length > dove * 2 + 1;
     const penna = pezzi.penna!, posto = riposo(penna), mano = new Inseguitore([0, 0, 0]); let lavoro = 0, arrivata = false;
 
     /** Dove il raggio incontra le pagine aperte: x dalla cucitura, z dal centro. */
     const sullaPagina = (r: Raggio) => { const inv = new Mat4().inverse(dorso.worldMatrix), o = new Vec3().copy(r.o).applyMatrix4(inv), d = new Vec3().copy(r.o).add(r.d).applyMatrix4(inv).sub(o), t = (0.002 - o.y) / d.y; return [o.x + d.x * t, o.z + d.z * t] as const; };
     const dentro = ([x, z]: readonly [number, number]) => Math.abs(x) < L * 1.03 && Math.abs(z) < A * 0.52;
-    const vai = (i: number) => { if (i < 0 || i > ULTIMA || i === dove) return; dove = i; void import('@/suoni/musica').then((m) => m.tac(0.7)); dati.sfoglia(i); };
+    const vai = (i: number) => { if (i < 0 || i > ULTIMA || i === dove) return; stacca(i > dove ? dove + 1 : dove); dove = i; void import('@/suoni/musica').then((m) => m.tac(0.7)); dati.sfoglia(i); };
     const gira = (verso: number) => verso !== 0 && dove + verso >= 0 && dove + verso <= ULTIMA;
     /** Il bordo del foglio segue il dito: da lì si ricava di quanto è girato. */
     const tenuto = () => { const p = presa!, orlo = p.x0 > 0 ? L + (p.x - p.x0) * 1.3 : -L + (p.x - p.x0) * 1.3; return Math.acos(limita(orlo / L, -1, 1)) / Math.PI; };
@@ -361,32 +353,36 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       },
       punta(r) { const p = r && voce.q > 0.9 ? sullaPagina(r) : null; lato = !p || !dentro(p) ? 0 : Math.sign(p[0]); return gira(lato); },
       tocca(r) { const p = sullaPagina(r); if (voce.q < 0.6 || !dentro(p)) return false; vai(dove + (p[0] > 0 ? 1 : -1)); return true; },
-      prende(r) { const p = sullaPagina(r); if (voce.q < 0.9 || !dentro(p) || !gira(Math.sign(p[0]))) return false; presa = { k: p[0] > 0 ? dove + 1 : dove, x0: p[0], x: p[0], v: 0 }; return true; },
+      prende(r) { const p = sullaPagina(r); if (voce.q < 0.9 || !dentro(p) || !gira(Math.sign(p[0]))) return false; presa = { k: p[0] > 0 ? dove + 1 : dove, x0: p[0], x: p[0], v: 0 }; stacca(presa.k); return true; },
       muove(r, dt) { if (!presa) return; const x = limita(sullaPagina(r)[0], -2 * L, 2 * L); presa.v = misto(presa.v, (x - presa.x) / dt, 0.5); presa.x = x; },
       lascia(annulla) { if (!presa) return; const p = presa, g = tenuto(); presa = null; if (annulla) return; if (p.x0 > 0 ? g > 0.5 || (p.v < -0.25 && g > 0.08) : g < 0.5 || (p.v > 0.25 && g < 0.92)) vai(p.x0 > 0 ? p.k : p.k - 1); },
       sempre(dt) {
-        const { q, t } = voce; if (q <= 0 && lavoro <= 0) { if (giri.x[0]) { giri.metti([0, 0, 0]); presa = null; lato = 0; } return; }
+        const { q, t } = voce; if (q <= 0 && lavoro <= 0) { if (giri.x[0]) { giri.metti([0, 0, 0]); lembo.fill(0); presa = null; lato = 0; } return; }
         // I fogli partono uno dopo l'altro, anche quando se ne girano due.
         const g = giri.x, meta = [t > 0.55 ? 1 : 0, dove >= 1 && g[0]! > 0.35 ? 1 : dove < 1 && g[2]! > 0.65 ? 1 : 0, dove >= 2 && g[1]! > 0.35 ? 1 : 0]; if (presa) meta[presa.k] = tenuto();
-        giri.passo(meta, presa ? 22 : 6.4, dt); alza += ((presa || !gira(lato) ? 0 : lato) - alza) * (1 - Math.exp(-9 * dt));
-        // Si disegna quando i fogli sono arrivati; un'apertura lasciata a metà si completa da sola.
+        giri.passo(meta, presa ? 22 : 6.4, dt);
+        // Il lembo si solleva solo a fogli fermi, altrimenti il foglio di sotto passerebbe attraverso quello che gira.
+        quieto = !presa && meta.every((m, i) => Math.abs(m - g[i]!) < 0.004);
+        for (let i = 0; i <= ULTIMA; i++) lembo[i] = lembo[i]! + ((quieto && gira(lato) && i === (lato > 0 ? dove + 1 : dove) ? lato * 0.035 : 0) - lembo[i]!) * (1 - Math.exp(-9 * dt));
+        // Si disegna quando i fogli sono arrivati.
         const ferma = q > 0.9 && t > 1.5 && !presa && pronta() && meta.every((m, i) => Math.abs(m - g[i]!) < 0.03) && meta[dove] === 1;
         passo += ((ferma && arrivata && fatto[dove]! < 1 ? 4300 / lungo[dove]! : 0) - passo) * (1 - Math.exp(-5 * dt)); if (!ferma) passo = 0;
-        for (let i = 0; i <= ULTIMA; i++) if (i === dove) fatto[i] = limita(fatto[i]! + passo * dt); else if (fatto[i]! > 0) fatto[i] = limita(fatto[i]! + dt / 0.5);
+        fatto[dove] = limita(fatto[dove]! + passo * dt);
         for (let i = 0; i <= ULTIMA; i++) { risma[i]!.u.uTempo.value[1] = tratto(fatto[i]!, 0, parte[i]!); risma[i + 1]!.u.uTempo.value[0] = tratto(fatto[i]!, parte[i]!, 1); }
         muoviPenna(dt, q > 0.7 && t > 0.9, ferma);
       },
       posa(q, t) {
-        const apre = morbida(tratto(t, 0.05, 1.05)) * morbida(limita(q)), aperto = apre > 0.02, g = [...giri.x, 0];
+        const apre = morbida(tratto(t, 0.05, 1.05)) * morbida(limita(q)), aperto = apre > 0.02, g = [inclina(0), inclina(1), inclina(2), 0];
         for (const p of parti) p.m.quaternion.copy(per(p.casa.g, giraZ(apre * PIENA)));
-        if (alza > 0) g[dove + 1]! += alza * 0.035; else if (alza < 0) g[dove]! += alza * 0.035;
-        // Si disegnano solo i fogli che si vedono: quelli in movimento e il primo di ogni parte.
+        // Un foglio non supera mai quello che ha davanti, anche quando ne girano due insieme.
+        for (let i = ULTIMA - 1; i >= 0; i--) g[i] = limita(Math.max(g[i]!, g[i + 1]! + 0.03 * Math.sin(g[i + 1]! * Math.PI)));
+        // Si disegnano solo i fogli che si vedono: quelli in movimento e il primo di ogni parte. Dal basso verso l'alto, così i bordi sfumano su ciò che hanno sotto.
         const via = g.map((x) => x > 0.002 && x < 0.998), sx = g.findLastIndex((x) => x >= 0.998), dx = g.findIndex((x) => x <= 0.002);
-        let vela = 0, dv = 1; risma.forEach((r, i) => {
+        risma.forEach((r, i) => {
+          const th = Math.min(g[i]! * Math.PI, apre * PIENA); if (i <= ULTIMA) comune.uVele.value[i] = [Math.cos(th), aperto ? Math.max(0, Math.sin(th) - 0.05) / 0.95 : 0];
           r.m.visible = aperto && (via[i]! || i === sx || i === dx); if (!r.m.visible) return;
-          const th = Math.min(limita(g[i]!) * Math.PI, apre * PIENA); piega(i, th); if (via[i] && Math.sin(th) > vela) { vela = Math.sin(th); dv = Math.cos(th); }
+          r.m.renderOrder = 3 + (g[i]! > 0.5 ? i : 3 - i) * 0.01; piega(i, th);
         });
-        comune.uVela.value = [dv, vela];
         if (apre > 0.5) ombre.sotto(0.531 - 0.071 * Math.cos(14 * G), 0.066, 0.002, 0.142, 0.21, -14 * G, tratto(apre, 0.7, 1) * 0.9);
       },
     };
@@ -418,8 +414,78 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     };
   })();
 
-  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, contatti];
+  // ---- Ramen: le bacchette tirano su gli spaghetti, oppure si solleva l'ingrediente scelto nel pannello ------------------------
+  const giappone = ((): Voce & { scelta: number } => {
+    const { ciotola } = B, C = new Vec3((ciotola![0][0] + ciotola![1][0]) / 2, 0, (ciotola![0][2] + ciotola![1][2]) / 2), PIANO = 0.0505, alto = 42 * G;
+    // I pezzi di ogni scheda, dopo gli spaghetti. `lato`: di quanto si spostano dal centro quando si sollevano.
+    const parti = [['uovo_1', 1], ['uovo_2', 1], ['chashu_1', 2], ['chashu_2', 2], ['naruto_1', 3], ['naruto_2', 3], ['nori_1', 4], ['nori_2', 4], ['negi', 5]].map(([n, di], _i, tutti) => {
+      const m = pezzi[n as string]!, c = corpo(m), soli = tutti.filter((x) => x[1] === di), k = soli.findIndex((x) => x[0] === n), largo = c.a[0] - c.da[0];
+      return { m, di: di as number, casa: riposo(m), r: Math.max(largo, c.a[2] - c.da[2]) / 2, su: 0, lato: (k - (soli.length - 1) / 2) * (largo * 1.1 + 0.006), dopo: k, raggio: Math.hypot(...c.a.map((x, j) => x - c.da[j]!)) / 2 };
+    });
+    const aste = [pezzi.hashi_1!, pezzi.hashi_2!].map((m) => ({ m, casa: riposo(m) })), LUNGA = 0.206;
+    const N = glsl.FILI, M = 52, K = 8, pos = new Float32Array(N * (M + 1) * (K + 1) * 3), idx: number[] = [];
+    for (let n = 0, v = 0; n < N; n++) for (let i = 0; i <= M; i++) for (let k = 0; k <= K; k++, v++) { pos.set([lungoFilo(i / M), (k / K) * Math.PI * 2, n], v * 3); if (i && k) { const q = v, p = v - K - 1; idx.push(p - 1, q - 1, q, p - 1, q, p); } }
+    const u = { uPresa: { value: [0, 0, 0] as number[] }, uAsta: { value: [1, 0, 0] as number[] }, uPiede: { value: [C.x - 0.02, PIANO, C.z + 0.034] }, uTempo: { value: 0 }, uTeso: { value: 0 }, uLampada: { value: LAMPADINA }, uOcchio: { value: [0, 0, 0] as number[] } };
+    const fili = new Mesh(palco.gl, { geometry: new Geometry(palco.gl, { position: { size: 3, data: pos }, index: { data: new Uint16Array(idx) } }), program: palco.programma(glsl.spaghetti, u, { vertex: glsl.verticeSpaghetti }), frustumCulled: false });
+    fili.setParent(palco.scena); fili.visible = false;
+    let scelta = 0, fase = 0;
+    /** Le bacchette in funzione del tempo: si alzano, scendono nel brodo, stringono e risalgono con gli spaghetti. */
+    const pose = (ora: number) => {
+      const giu = morbida(tratto(fase, 0.85, 1.4)), tira = morbida(tratto(fase, 1.6, 2.7)), y = PIANO + misto(misto(0.05, 0.0025, giu), 0.074 + Math.sin(ora * 1.3) * 0.0022, tira);
+      const punta = v3([C.x + misto(-0.02, -0.012, tira), y, C.z + misto(0.034, 0.03, tira)]), d = v3([0.66, 0.4 + Math.sin(ora * 1.3 + 0.6) * 0.008 * tira, 0.6]).normalize(), w = new Vec3().cross(new Vec3(0, 1, 0), d).normalize();
+      const apre = misto(0.0125, 0.0042, morbida(tratto(fase, 1.3, 1.6)));
+      return { tira, giu, punta, d, bacchette: [-1, 1].map((l) => { const da = new Vec3().copy(punta).add(new Vec3().copy(w).multiply(l * apre)).sub(new Vec3().copy(d).multiply(0.02)), a = new Vec3().copy(punta).add(new Vec3().copy(d).multiply(LUNGA - 0.02)).add(new Vec3().copy(w).multiply(l * 0.0115)); return { da, d: a.sub(da) }; }) };
+    };
+    const ombreggia = () => {
+      // Ogni ingrediente fa ombra sul brodo: netta quando è appoggiato, larga e leggera quando è in alto.
+      parti.forEach((p, i) => { const su = Math.max(0, p.m.position.y - p.casa.p.y), q = palco.macchie.value[i]!; q[0] = p.m.position.x; q[1] = p.m.position.z; q[2] = p.r * (1.02 + su * 4); q[3] = 0.42 * Math.exp(-su * 16); });
+      aste.forEach((s, i) => { const d = new Vec3(LUNGA, 0, 0).applyQuaternion(s.m.quaternion), p = s.m.position; palco.aste.value[i] = [p.x, p.z, p.x + d.x, p.z + d.z]; palco.alte.value[i] = 0.34 * Math.exp(-Math.max(0, p.y - s.casa.p.y) * 26); });
+    };
+    ombreggia();
+    return {
+      ...base, id: 'giappone', vista: { mira: [C.x - 0.004, 0.092, C.z + 0.012], angolo: 0, alto, largo: 0.232, alta: 0.205 }, scatole: scatola('ciotola', 'hashi_1', 'hashi_2'),
+      get scelta() { return scelta; }, set scelta(i) { scelta = i; },
+      punta(g) { return !!g && this.q > 0.8 && this.colpita(g) >= 0; },
+      tocca(g) { const i = this.colpita(g); if (this.q < 0.6 || i < 0) return false; dati.assaggia(i); return true; },
+      /** La scheda dell'ingrediente sotto il raggio, 0 per gli spaghetti e le bacchette, -1 se non c'è niente. */
+      colpita(g: Raggio) {
+        let chi = -1, vicino = 9; const prova = (c: Vec3, r: number, i: number) => { const v = new Vec3().copy(c).sub(g.o), t = v.dot(g.d), d = v.sub(new Vec3().copy(g.d).multiply(t)).len(); if (d < r && t < vicino) { vicino = t; chi = i; } };
+        for (const p of parti) prova(p.m.position, p.raggio * 0.8, p.di);
+        if (chi < 0) { prova(v3([C.x, PIANO, C.z]), 0.066, 0); }
+        return chi;
+      },
+      posa(q, _t, ora) {
+        if (q <= 0) fase = 0; const k = morbida(limita(q)), { tira, bacchette, punta, d } = pose(ora), prende = morbida(tratto(fase, 0.15, 0.85)) * k;
+        aste.forEach((s, i) => {
+          const b = bacchette[i]!, da = new Vec3().copy(s.casa.p).lerp(b.da, prende); da.y += Math.sin(prende * Math.PI) * 0.03;
+          s.m.position.copy(da); s.m.quaternion.copy(s.casa.g).slerp(lungoX(b.d), prende).normalize();
+          const dir = new Vec3(LUNGA, 0, 0).applyQuaternion(s.m.quaternion); ombre.sotto(da.x + dir.x * 0.78, da.z + dir.z * 0.78, da.y + dir.y * 0.7, 0.07, 0.007, Math.atan2(-dir.z, dir.x), (1 - zona.value[7]!) * 0.7);
+        });
+        zona.value[7] = 1 - tratto(prende, 0, 0.1);
+        // Gli spaghetti seguono la punta delle bacchette; sotto il pelo del brodo non si vedono.
+        fili.visible = fase > 1.35 && prende > 0.02; u.uPresa.value = [punta.x, misto(PIANO - 0.012, punta.y, k), punta.z]; u.uAsta.value = [d.x, d.y, d.z]; u.uTeso.value = tira; u.uTempo.value = ora; u.uOcchio.value = [...palco.camera.position];
+        u.uPiede.value = [C.x - 0.018, PIANO, C.z + 0.033];
+        const piede = palco.macchie.value[9]!; piede[0] = u.uPiede.value[0]!; piede[1] = u.uPiede.value[2]!; piede[2] = 0.021; piede[3] = 0.3 * tira * k;
+        for (const p of parti) {
+          const s = morbida(p.su) * k, su = v3([C.x + p.lato, 0.128 + Math.sin(ora * 1.2 + p.dopo) * 0.0018 * s, C.z + 0.03]), gira = per(verso(Math.sin(ora * 0.7 + p.dopo) * 0.10, alto + 0.06 + Math.sin(ora * 0.9 + p.dopo) * 0.05), DRITTI[p.di]!);
+          porta(p.m, p.casa.p, p.casa.g, su, gira, s, 0.012); const z = misto(1, INGRANDITI[p.di]!, s); p.m.scale.set(z, z, z);
+        }
+        ombreggia();
+      },
+      sempre(dt) {
+        if (this.q <= 0) return;
+        const mangia = scelta === 0 && this.t > 0.35; fase = limita(fase + (mangia ? dt : -dt * 2.1), 0, 2.8);
+        for (const p of parti) { const meta = scelta === p.di && this.t > 0.5 ? 1 : 0; p.su = limita(p.su + (meta ? dt / 0.75 : -dt / 0.55)); }
+      },
+    } as Voce & { scelta: number; colpita(g: Raggio): number };
+  })();
+
+  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, giappone, contatti];
 }
+/** Dove cadono i giri di un filo: un terzo sta nella curva sopra le bacchette, che ne occupa solo un ottavo. */
+const lungoFilo = (x: number) => { const a = x - 0.5, b = Math.abs(a); return 0.5 + Math.sign(a) * (b < 1 / 6 ? b * 0.36 : 0.06 + (b - 1 / 6) * 1.32); };
+/** Come si gira ogni ingrediente per farsi vedere, e quanto si ingrandisce. Il primo posto è degli spaghetti. */
+const DRITTI = [0, 0, 0, 0, -78, 0].map((x) => giraX(x * G)), INGRANDITI = [1, 1.35, 1.35, 1.5, 1.15, 1.7];
 /** Quanto sono luminosi gli schermi a riposo: di sera meno. */
 export const luceSchermo = { value: 1 };
 /** Quanta luce prende la carta bianca del biglietto: la aggiorna il ciclo insieme all'ora. */

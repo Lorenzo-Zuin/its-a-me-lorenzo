@@ -1,12 +1,14 @@
 ---
 import Batteria from '@/componenti/Batteria.astro';
 import Spotify from '@/componenti/Spotify.astro';
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l);
 ---
 
 <section class="sezione chi" id="chi-sono" data-scena="chi-sono" aria-labelledby="t-chi">
   <div class="dentro">
-    <h2 id="t-chi"><span class="sale"><span>Chi sono</span></span></h2>
-    <p class="grande">Software engineer a Venezia. Mi appassionano astronomia, fisica e chimica. Suono la batteria da un paio d’anni. Gioco da tavolo e al computer, e colleziono monete, carte da gioco e carte Pokémon.</p>
+    <h2 id="t-chi"><span class="sale"><span>{t('Chi sono', 'About me')}</span></span></h2>
+    <p class="grande">{t('Software engineer a Venezia. Mi appassionano astronomia, fisica e chimica. Suono la batteria da un paio d’anni. Gioco da tavolo e al computer, e colleziono monete, carte da gioco e carte Pokémon. Mi piacciono il Giappone, la sua cultura e la sua cucina.', 'Software engineer in Venice. I am into astronomy, physics and chemistry. I have been playing the drums for a couple of years. I play board games and PC games, and I collect coins, playing cards and Pokémon cards. I like Japan, its culture and its food.')}</p>
     <div class="suoni"><Batteria /><Spotify /></div>
   </div>
 </section>

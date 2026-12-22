@@ -7,6 +7,7 @@ import orchestra from '@phosphor-icons/core/assets/fill/tree-structure-fill.svg?
 import plancia from '@phosphor-icons/core/assets/fill/gauge-fill.svg?raw';
 import recap from '@phosphor-icons/core/assets/fill/list-checks-fill.svg?raw';
 import scrittura from '@phosphor-icons/core/assets/fill/pencil-line-fill.svg?raw';
+import { regione } from '@/testi/lingua';
 import { Tracciato, type P } from './tracciato';
 const NERO = '600', TESTO = '450';
 const tela = (l: number, a: number) => { const c = document.createElement('canvas'); c.width = l; c.height = a; return [c, c.getContext('2d')!] as const; };
@@ -22,8 +23,8 @@ export function marchio(c: CanvasRenderingContext2D, x: number, y: number, k: nu
 export function blocco(su: HTMLCanvasElement | null) {
   const l = 512, a = 1106, c = su ?? tela(l, a)[0], x = c.getContext('2d')!, ora = new Date();
   const f = x.createLinearGradient(0, 0, l * 0.4, a); f.addColorStop(0, '#17558f'); f.addColorStop(1, colori.notte); x.fillStyle = f; x.fillRect(0, 0, l, a);
-  x.fillStyle = '#f2f8fc'; x.textAlign = 'center'; x.font = `500 172px Outfit`; x.fillText(ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), l / 2, 300);
-  x.font = `450 40px Outfit`; x.fillText(ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }), l / 2, 128);
+  x.fillStyle = '#f2f8fc'; x.textAlign = 'center'; x.font = `500 172px Outfit`; x.fillText(ora.toLocaleTimeString(regione(document.documentElement.lang), { hour: '2-digit', minute: '2-digit' }), l / 2, 300);
+  x.font = `450 40px Outfit`; x.fillText(ora.toLocaleDateString(regione(document.documentElement.lang), { weekday: 'long', day: 'numeric', month: 'long' }), l / 2, 128);
   marchio(x, l / 2, a * 0.66, 0.98, colori.tessera);
   return c;
 }

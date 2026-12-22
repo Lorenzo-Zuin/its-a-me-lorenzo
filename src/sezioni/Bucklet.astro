@@ -1,24 +1,25 @@
 ---
 import Carta from '@/componenti/Carta.astro';
 import { progetto } from '@/data/progetti';
-const p = progetto('bucklet');
-const esempi = ['Cena 40 euro a metà con Francesca', 'Caffè 3 franchi a Zurigo', 'Spesa 62,30 con Marco e Giulia'];
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l), p = progetto('bucklet', l);
+const esempi = t(['Cena 40 euro a metà con Francesca', 'Caffè 3 franchi a Zurigo', 'Spesa 62,30 con Marco e Giulia'], ['Dinner 40 euros split with Francesca', 'Coffee 3 francs in Zurich', 'Groceries 62.30 with Marco and Giulia']);
 ---
 
 <section class="sezione ferma bucklet" id="bucklet" data-scena="bucklet" data-con-mano aria-labelledby="t-bucklet">
   <div class="dentro">
     <Carta p={p} lato={0.2} />
     <div class="testo">
-      <h2 id="t-bucklet"><span class="sale"><span>Una frase,</span></span><span class="sale" style="--r:1"><span>e la spesa è segnata</span></span></h2>
-      <p class="corpo">Bucklet tiene i conti di casa, di coppia e di gruppo. Legge uno scontrino, una email inoltrata o una frase scritta a Backy, il secchiello.</p>
+      <h2 id="t-bucklet"><span class="sale"><span>{t('Una frase,', 'One sentence,')}</span></span><span class="sale" style="--r:1"><span>{t('e la spesa è segnata', 'and it is recorded')}</span></span></h2>
+      <p class="corpo">{t('Bucklet tiene i conti di casa, di coppia e di gruppo. Legge uno scontrino, una email inoltrata o una frase scritta a Backy, il secchiello.', 'Bucklet keeps household, couple and group accounts. It reads a receipt, a forwarded email or a sentence written to Backy, the little bucket.')}</p>
       <div class="prova" data-detto>
-        <label for="detto">Una frase per Backy</label>
+        <label for="detto">{t('Una frase per Backy', 'A sentence for Backy')}</label>
         <input id="detto" type="text" value={esempi[0]} autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="90" />
-        <div class="esempi" role="group" aria-label="Frasi di esempio">
+        <div class="esempi" role="group" aria-label={t('Frasi di esempio', 'Example sentences')}>
           {esempi.map((e) => <button type="button">{e}</button>)}
         </div>
         <output for="detto" class="esito" data-esito></output>
-        <p class="nota">Versione ridotta: riconosce importo, categoria e persone, e non esce dal browser.</p>
+        <p class="nota">{t('Versione ridotta: riconosce importo, categoria e persone, e non esce dal browser.', 'Cut-down version: it recognises amount, category and people, and never leaves the browser.')}</p>
       </div>
       <a class="tasto" href={p.link!.href}>{p.link!.testo}</a>
     </div>

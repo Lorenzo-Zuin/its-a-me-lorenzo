@@ -16,10 +16,11 @@ export class Palco {
   modello!: Modello; pezzi: Record<string, Mesh> = {};
   /** Valori comuni a più programmi: cambiarli qui li cambia ovunque. */
   ora = { value: [1, 0] }; tinta = { value: [1, 1, 1] };
-  zone = { value: [[0.15, 0.075, 0.285, 0.255], [0.303, 0.219, 0.392, 0.306], [-0.425, 0.03, -0.111, 0.285], [-0.9, 0.222, -0.4305, 0.42], [0.53, 0.27, 0.68, 0.4], [0.372, -0.18, 0.5345, -0.047], [0.5345, -0.2, 0.605, -0.028]] };
+  /** Dove cade l'ombra di ciò che si muove: telefono, monete, tablet, bacchette, biglietto, tovagliolo, penna, bacchette del ramen. */
+  zone = { value: [[0.145, 0.075, 0.277, 0.255], [0.292, 0.21, 0.386, 0.3], [-0.425, 0.03, -0.111, 0.285], [-0.9, 0.205, -0.4305, 0.42], [0.53, 0.27, 0.68, 0.4], [0.277, -0.09, 0.4995, 0.095], [0.4995, -0.125, 0.56, 0.03], [-0.44, -0.3, -0.15, 0.028]] };
   /** Finestra stretta e alta, come un telefono in verticale: il tablet si tiene in piedi. */
   stretta = false;
-  zona = { value: [1, 1, 1, 1, 1, 1, 1] };
+  zona = { value: [1, 1, 1, 1, 1, 1, 1, 1] };
   luce = { giorno: null as unknown as Record<string, { value: Texture }>, sera: null as unknown as Record<string, { value: Texture }> };
   carica: Record<Ora, Promise<void> | null> = { giorno: null, sera: null };
   insegna!: Insegna; fine: boolean; private piana: Geometry; readonly vuota: Texture;
@@ -107,7 +108,7 @@ export class Palco {
     const { tessera } = colori, stampato = { ...fermo, uTinte: { value: [tessera.dietro, tessera.centro, tessera.davanti, colori.muro].map(lineare) } };
     const rapporto = (a: string, b: string) => { const q = lineare(b); return lineare(a).map((x, i) => x / q[i]!); };
     const speciali: Record<string, Program> = {
-      muro, piano: piano(0), tappeto: piano(1), coni,
+      muro, piano: piano(0), tappeto: piano(1), coni, brodo: this.programma(glsl.brodo, { ...scatola, uMacchie: this.macchie, uAste: this.aste, uAlte: this.alte }, { vertex: glsl.verticeTimbro }),
       tazza: this.programma(glsl.tazza, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }), quaderno_copertina: this.programma(glsl.copertina, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }),
       biglietto: this.programma(glsl.biglietto, { ...scatola, ...stampato }, { vertex: glsl.verticeTimbro }),
       tovagliolo: this.programma(glsl.tovagliolo, { ...scatola, ...fermo, uPenna: this.penna, uInchiostro: { value: rapporto(NAPKIN.penna, NAPKIN.carta) } }, { vertex: glsl.verticeTimbro }),
@@ -123,9 +124,7 @@ export class Palco {
     }
     insegna.pezzi = ['dietro', 'centro', 'davanti', 'nome'].map((n) => this.pezzi[`segno_${n}`]!);
     this.completaPenna();
-    // Questa moneta sta sotto un'altra: la sua faccia è al buio, quindi in volo usa quella della vicina.
-    this.pezzi.moneta_1!.geometry = this.pezzi.moneta_3!.geometry;
-    // I due coni: metà sinistra e metà destra dei vertici, misurate lungo il fronte della cassa.
+    // I due coni: metà sinistra e metà destra dei vertici, misurate lungo il fronte dello stereo.
     const q = modello.pezzi.coni!.posizioni, lungo: Terna = [Math.cos(0.2618), 0, -Math.sin(0.2618)], lati = [[], []] as Terna[][];
     let medio = 0; for (let i = 0; i < q.length; i += 3) medio += q[i]! * lungo[0] + q[i + 2]! * lungo[2]; medio /= q.length / 3;
     for (let i = 0; i < q.length; i += 3) lati[q[i]! * lungo[0] + q[i + 2]! * lungo[2] < medio ? 0 : 1]!.push([q[i]!, q[i + 1]!, q[i + 2]!]);
@@ -133,6 +132,8 @@ export class Palco {
   }
   /** Il segno di Napkin, che sta sul tovagliolo piegato e su quello aperto. */
   penna = { value: null as unknown as Texture };
+  /** Le ombre sul brodo: x, z, raggio e forza di ogni ingrediente; poi le due bacchette, da punto a punto, con la loro forza. */
+  macchie = { value: Array.from({ length: 10 }, () => [0, 0, 1, 0]) }; aste = { value: [[0, 0, 1, 0], [0, 0, 1, 0]] as number[][] }; alte = { value: [0, 0] };
   scatola = { da: { value: [9, 9, 9] as number[] }, a: { value: [9, 9, 9] as number[] }, forza: { value: 0 } };
   cono = { value: [[0, 0, 0, 1], [0, 0, 0, 1]] as number[][] }; spinta = { value: 0 };
 }

@@ -1,7 +1,9 @@
 /** Le sei pagine del taccuino, disegnate e scritte a tratti. Le lettere vengono da EMS Tech, un carattere a tratto singolo (scripts/scrivania/lettere.mjs). */
 import lettere from './lettere.json';
+import { dice, regione } from '@/testi/lingua';
 import { Tracciato, arco, dentro, fitti, gira, morbida, riquadro, sposta, type P } from './tracciato';
 
+const lingua = document.documentElement.lang, t_ = dice(lingua);
 export const PAGINA: P = [640, 948];
 const lunga = (testo: string, corpo: number) => [...testo].reduce((s, c) => s + (c === ' ' ? 300 : (lettere as unknown as Record<string, [number]>)[c]?.[0] ?? 378), 0) * (corpo / 1000);
 
@@ -76,7 +78,7 @@ function venezia(nome: string, mestiere: string) {
 /** App e siti: gli oggetti della scrivania prima di diventare veri. */
 function schizzi() {
   const t = new Mano();
-  t.scrivi('app e siti', 52, 122, 72);
+  t.scrivi(t_('app e siti', 'apps and sites'), 52, 122, 72);
   // Telefono con il salvadanaio
   t.scatola(70, 192, 164, 316, 26); t.fine(() => t.scatola(128, 206, 48, 12, 6));
   t.linea([[108, 360], [114, 440], [124, 468], [180, 468], [190, 440], [196, 360]]).giro(152, 360, 44, 11); t.corallo(() => { t.giro(140, 314, 17, 17, 0).giro(172, 280, 17, 17, 0.2).giro(136, 252, 13, 13, 0.4); t.campo(arco(140, 314, 17, 17, 0, 1), 0.3).campo(arco(172, 280, 17, 17, 0, 1), 0.3).campo(arco(136, 252, 13, 13, 0, 1), 0.3); });
@@ -113,14 +115,14 @@ export const fase = (d: Date) => { const k = (giorni(d) - 5.26) / 29.530588853; 
 
 /** I pianeti dove sono oggi, visti da nord, e la luna di stasera. */
 function cielo(oggi: Date) {
-  const t = new Mano(), cx = 320, cy = 408, raggi = [60, 98, 140, 184, 232, 280], corpi = [6, 9, 11, 8, 21, 16];
-  t.scrivi(oggi.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }), 52, 104, 54);
+  const t = new Mano(), terra = t_('Terra', 'Earth'), cx = 320, cy = 408, raggi = [60, 98, 140, 184, 232, 280], corpi = [6, 9, 11, 8, 21, 16];
+  t.scrivi(oggi.toLocaleDateString(regione(lingua), { day: 'numeric', month: 'long', year: 'numeric' }), 52, 104, 54);
   t.corallo(() => { t.giro(cx, cy, 21, 21); t.campo(arco(cx, cy, 21, 21, 0, 1), 0.45); t.fine(() => { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2; t.spezzata([[cx + Math.cos(a) * 28, cy + Math.sin(a) * 28], [cx + Math.cos(a) * 38, cy + Math.sin(a) * 38]], 0.2); } }); });
   const posti = raggi.map((r, i) => { const a = -dove(i, oggi); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, a] as const; });
-  // «Terra» si scrive dalla parte libera del pianeta, e le orbite si interrompono sotto la parola.
-  const [tx, ty] = posti[2]!, destra = tx < cx + 120, sx = destra ? tx + 20 : tx - 20 - lunga('Terra', 44);
+  // Il nome della Terra si scrive dalla parte libera del pianeta, e le orbite si interrompono sotto la parola.
+  const [tx, ty] = posti[2]!, destra = tx < cx + 120, sx = destra ? tx + 20 : tx - 20 - lunga(terra, 44);
   raggi.forEach((r, i) => {
-    const [x, y, a] = posti[i]!, q = corpi[i]!; t.scopri().copri(arco(x, y, q + 3, q + 3, 0, 1)); if (i > 0 && i < 5) t.copri(riquadro(sx - 5, ty - 26, lunga('Terra', 44) + 10, 38, 8));
+    const [x, y, a] = posti[i]!, q = corpi[i]!; t.scopri().copri(arco(x, y, q + 3, q + 3, 0, 1)); if (i > 0 && i < 5) t.copri(riquadro(sx - 5, ty - 26, lunga(terra, 44) + 10, 38, 8));
     t.fine(() => t.giro(cx, cy, r, r, a / Math.PI / 2 + 0.01, 0.98), 2.2); t.scopri();
     const corpo = () => {
       t.giro(x, y, q, q, 0); const b = arco(x, y, q, q, 0, 1);
@@ -129,14 +131,14 @@ function cielo(oggi: Date) {
     };
     if (i === 2) t.corallo(corpo); else corpo();
   });
-  t.corallo(() => t.scrivi('Terra', sx, ty + 11, 44));
+  t.corallo(() => t.scrivi(terra, sx, ty + 11, 44));
   // Luna: il bordo della luce è mezza ellisse, a destra finché cresce.
   const f = fase(oggi), x = 132, y = 820, r = 74, cresce = f < 0.5, m = Math.cos(f * Math.PI * 2) * r * (cresce ? 1 : -1); t.giro(x, y, r);
   const buio: P[] = cresce ? [...arco(x, y, r, r, 0.25, 0.5), ...arco(x, y, Math.abs(m), r, -0.25, m > 0 ? 0.5 : -0.5)] : [...arco(x, y, r, r, 0.25, -0.5), ...arco(x, y, Math.abs(m), r, -0.25, m > 0 ? 0.5 : -0.5)];
   if (f > 0.03 && f < 0.47 || f > 0.53 && f < 0.97) t.fine(() => t.ombreggia(buio, 9)); if (f <= 0.47 || f >= 0.53) t.campo(buio, 0.2);
   t.fine(() => { for (const [a, b, c] of [[24, -26, 13], [-14, 8, 9], [30, 22, 7], [2, -46, 6]] as const) if (!dentro([x + a, y + b], buio)) t.giro(x + a, y + b, c, c * 0.8); });
-  const nome = f < 0.035 || f > 0.965 ? 'nuova' : Math.abs(f - 0.5) < 0.035 ? 'piena' : cresce ? 'crescente' : 'calante';
-  t.scrivi('luna', 250, 812, 56).scrivi(nome, 250, 868, 56);
+  const nome = f < 0.035 || f > 0.965 ? t_('nuova', 'new') : Math.abs(f - 0.5) < 0.035 ? t_('piena', 'full') : cresce ? t_('crescente', 'waxing') : t_('calante', 'waning');
+  t.scrivi(t_('luna', 'moon'), 250, 812, 56).scrivi(nome, 250, 868, 56);
   return t;
 }
 
@@ -148,7 +150,7 @@ function materia() {
   const ventaglio = Array.from({ length: 7 }, (_, i) => [[348 + i * 4.6, 204 + i * 8] as P, [606, 214 + i * 27] as P] as const);
   t.corallo(() => t.campo([ventaglio[0]![0], ventaglio[0]![1], ventaglio[3]![1], ventaglio[3]![0]], 0.3, [1, 0])); t.campo([ventaglio[3]![0], ventaglio[3]![1], ventaglio[6]![1], ventaglio[6]![0]], 0.26, [1, 0]);
   ventaglio.forEach(([p, q], i) => { const f = () => t.spezzata([e, p, q], 0.3); t.fine(() => (i < 3 ? t.corallo(f) : f())); });
-  t.scrivi('luce', 48, 232, 46);
+  t.scrivi(t_('luce', 'light'), 48, 232, 46);
 
   // Caffeina. Anello a sei: 0 in basso a destra, poi in senso orario. Gli atomi con la lettera lasciano spazio al segno.
   const R = 82, cx = 236, cy = 612, v = (i: number, k = R): P => [cx + k * Math.cos(Math.PI / 6 + (i * Math.PI) / 3), cy + k * Math.sin(Math.PI / 6 + (i * Math.PI) / 3)];
@@ -166,7 +168,7 @@ function materia() {
   t.corallo(() => { for (const p of [o6, o2]) { t.giro(p[0], p[1], 13, 14, -0.25); t.campo(arco(p[0], p[1], 13, 14, 0, 1), 0.3); } });
   const metile = (p: P, posto: number) => { const l = lunga('CH', 40); t.scrivi('CH', p[0] - l * posto, p[1] + 14, 40).scrivi('3', p[0] - l * posto + l + 1, p[1] + 22, 26); };
   metile(m1, 0.8); metile(m3, 0.3); metile(m7, 0.3);
-  t.scrivi('caffeina', 52, 884, 66);
+  t.scrivi(t_('caffeina', 'caffeine'), 52, 884, 66);
   let q = 352; t.corallo(() => { for (const [a, n] of [['C', '8'], ['H', '10'], ['N', '4'], ['O', '2']] as const) { t.scrivi(a, q, 882, 44); q += lunga(a, 44) + 1; t.scrivi(n, q, 892, 28); q += lunga(n, 28) + 5; } });
   return t;
 }
@@ -174,7 +176,7 @@ function materia() {
 // ---- Tempo libero ----------------------------------------------------------------------------------------------------------------
 /** La batteria di fronte e una battuta da suonare. */
 function tamburi() {
-  const t = new Mano().scrivi('batteria', 52, 122, 72), suolo = 624, G = 58; // G: quanto scende tutto il disegno
+  const t = new Mano().scrivi(t_('batteria', 'drums'), 52, 122, 72), suolo = 624, G = 58; // G: quanto scende tutto il disegno
   // Un tamburo visto un po' dall'alto: pelle, fianchi, fondo, tiranti.
   const tamburo = (x: number, y: number, rx: number, ry: number, h: number, tiranti = 4) => {
     const sotto = arco(x, y + h, rx, ry, 0, 0.5), forma: P[] = [[x - rx, y], ...arco(x, y, rx, ry, 0.5, 0.5), ...sotto];
@@ -199,13 +201,15 @@ function tamburi() {
     t.spezzata([[x - 9, y0 - 19], [x + 9, y0 - 1]]).spezzata([[x + 9, y0 - 19], [x - 9, y0 - 1]]).spezzata([[x + 9, y0 - 14], [x + 9, y0 - 66]]); if (i % 2) t.fine(() => t.spezzata([[x + 9 - passo, y0 - 66], [x + 9, y0 - 66]]), 6);
     if (i === 2 || i === 6) nota(x, y0 + 30); if (i === 0 || i === 4 || i === 5) nota(x, y0 + 70);
   }
-  t.corallo(() => { for (let i = 0; i < 8; i++) t.scrivi(i % 2 ? 'e' : String(i / 2 + 1), x0 + 44 + i * passo, y0 + 142, i % 2 ? 44 : 56, 0.5); });
+  // In inglese il mezzo tempo si segna con un più.
+  const mezzo = (x: number) => { if (lingua === 'en') t.spezzata([[x - 9, y0 + 130], [x + 9, y0 + 130]]).spezzata([[x, y0 + 121], [x, y0 + 139]]); else t.scrivi('e', x, y0 + 142, 44, 0.5); };
+  t.corallo(() => { for (let i = 0; i < 8; i++) if (i % 2) mezzo(x0 + 44 + i * passo); else t.scrivi(String(i / 2 + 1), x0 + 44 + i * passo, y0 + 142, 56, 0.5); });
   return t;
 }
 
-/** Quattro carte in mano, un dado, una pedina, le monete e un gamepad. */
+/** Quattro carte in mano, un dado, una pedina, le monete, tastiera e mouse. */
 function giochi() {
-  const t = new Mano().scrivi('giochi', 52, 122, 72), seme = (n: string, x: number, y: number, k: number, r: number) => { const f = () => { for (const p of SEMI[n]!) { const q = gira(sposta(p, x, y, k), x, y, r); if (n === 'quadri') t.spezzata(q, 0.2); else t.linea(q, 0.2); t.campo(q, n === 'picche' || n === 'fiori' ? 0.72 : 0.62, [0, 1], 240); } }; if (n === 'cuori' || n === 'quadri') t.corallo(f); else f(); };
+  const t = new Mano().scrivi(t_('giochi', 'games'), 52, 122, 72), seme = (n: string, x: number, y: number, k: number, r: number) => { const f = () => { for (const p of SEMI[n]!) { const q = gira(sposta(p, x, y, k), x, y, r); if (n === 'quadri') t.spezzata(q, 0.2); else t.linea(q, 0.2); t.campo(q, n === 'picche' || n === 'fiori' ? 0.72 : 0.62, [0, 1], 240); } }; if (n === 'cuori' || n === 'quadri') t.corallo(f); else f(); };
   // La mano: la carta più a destra sta sopra le altre.
   const px = 316, py = 940, l = 184, a = 262, lontano = 612, mano: [string, string][] = [['A', 'picche'], ['K', 'cuori'], ['7', 'fiori'], ['10', 'quadri']];
   for (let i = 3; i >= 0; i--) {
@@ -228,10 +232,16 @@ function giochi() {
   // Monete
   const mx = 486; for (let i = 0; i < 4; i++) { const y = 660 + i * 17, x = mx + [0, 5, -3, 2][i]!; if (!i) { t.giro(x, y, 60, 19, 0); t.fine(() => t.giro(x, y, 47, 14, 0.2)); t.copri(arco(x, y, 60, 19, 0, 1)); } t.metti([[x - 60, y], [x - 60, y + 15], ...arco(x, y + 15, 60, 19, 0.5, -0.5), [x + 60, y]]); t.fine(() => { for (let k = 0; k < 9; k++) { const g = 0.06 + k * 0.0475, c = Math.cos(g * Math.PI * 2) * 60, s = Math.sin(g * Math.PI * 2) * 19; t.spezzata([[x + c, y + s + 3], [x + c, y + s + 12]], 0.1); } }, 1.6); t.copri([[x - 60, y], ...arco(x, y + 15, 60, 19, 0.5, -0.5), [x + 60, y]]); }
   t.scopri(); t.corallo(() => t.campo([[mx - 60, 660], ...arco(mx, 726, 60, 19, 0.5, -0.5), [mx + 60, 660], ...arco(mx, 660, 60, 19, 1, -0.5)], 0.22));
-  // Gamepad
-  const pad = sposta([[-62, -46], [-112, -44], [-138, 4], [-146, 58], [-120, 68], [-88, 38], [-40, 28], [40, 28], [88, 38], [120, 68], [146, 58], [138, 4], [112, -44], [62, -46], [0, -42], [-62, -46]], 320, 838);
-  t.linea(pad, 0.4); t.campo(pad, 0.12); t.spezzata(sposta([[-94, -20], [-80, -20], [-80, -8], [-68, -8], [-68, 6], [-80, 6], [-80, 18], [-94, 18], [-94, 6], [-106, 6], [-106, -8], [-94, -8], [-94, -20]], 320, 838)); t.fine(() => t.giro(286, 850, 15).giro(354, 850, 15));
-  t.corallo(() => { for (const [x, y] of [[84, -22], [84, 14], [66, -4], [102, -4]] as const) { t.giro(320 + x, 838 + y, 8, 8, 0); t.campo(arco(320 + x, 838 + y, 8, 8, 0, 1), 0.5, [1, 0], 60); } });
+  // Tastiera e mouse: i quattro tasti per muoversi sono corallo.
+  const kx = 52, ky = 776, file = [[0, ...Array<number>(11).fill(1), 1.5], [1.5, ...Array<number>(10).fill(1), 1], [1.8, ...Array<number>(9).fill(1), 1.7], [1.25, 1.25, 6.4, 1.25, 1.25, 1.1]]; file[0]!.shift();
+  t.scatola(kx, ky, 398, 140, 15); t.fine(() => {
+    file.forEach((f, i) => { const u = (374 - (f.length - 1) * 5) / f.reduce((c, x) => c + x, 0); let x = kx + 12; f.forEach((largo, j) => {
+      const tasto = riquadro(x, ky + 12 + i * 30, largo * u, 25, 5), muove = (i === 1 && j === 2) || (i === 2 && j > 0 && j < 4); x += largo * u + 5;
+      if (muove) t.corallo(() => { t.metti(tasto); t.campo(tasto, 0.55, [1, 0], 60); }); else t.metti(tasto);
+    }); });
+  }, 1.9);
+  const topo = arco(528, 852, 38, 60, -0.25, 1); t.metti(topo); t.campo(topo, 0.12, [0, 1]); t.linea([[528, 792], [526, 774], [540, 762], [562, 764], [588, 752]]);
+  t.fine(() => t.linea([[491, 842], [528, 850], [565, 842]]).spezzata([[528, 792], [528, 806]])); const rotella = riquadro(521, 808, 14, 28, 7); t.corallo(() => { t.metti(rotella); t.campo(rotella, 0.6, [0, 1], 60); });
   return t;
 }
 

@@ -1,8 +1,9 @@
 ---
 /** Le cinque carte aperte a ventaglio. Ogni carta è un link alla sua sezione. */
-import { progetti } from '@/data/progetti';
+import { progetti as tutti } from '@/data/progetti';
 interface Props { gradi?: number }
 const { gradi = 7 } = Astro.props;
+const progetti = tutti(Astro.currentLocale);
 ---
 
 <ul class="ventaglio" data-ventaglio role="list">

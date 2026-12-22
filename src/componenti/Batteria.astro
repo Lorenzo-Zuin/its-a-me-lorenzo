@@ -1,32 +1,34 @@
 ---
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l);
 /** Una batteria di otto colpi. Il suono e il tempo stanno in src/giochi/batteria.ts. */
 const voci = [
-  { id: 'piatto', nome: 'Charleston' },
+  { id: 'piatto', nome: t('Charleston', 'Hi-hat') },
   { id: 'tom', nome: 'Tom' },
-  { id: 'rullante', nome: 'Rullante' },
-  { id: 'cassa', nome: 'Cassa' },
+  { id: 'rullante', nome: t('Rullante', 'Snare') },
+  { id: 'cassa', nome: t('Cassa', 'Kick') },
 ];
 // Il tempo di rock più semplice: cassa su uno e tre, rullante su due e quattro.
 const partenza: Record<string, number[]> = { piatto: [0, 1, 2, 3, 4, 5, 6, 7], tom: [], rullante: [2, 6], cassa: [0, 4, 5] };
 ---
 
 <article class="batteria" data-batteria>
-  <h3>Otto colpi di batteria</h3>
-  <div class="griglia" role="group" aria-label="Colpi della batteria">
+  <h3>{t('Otto colpi di batteria', 'Eight drum hits')}</h3>
+  <div class="griglia" role="group" aria-label={t('Colpi della batteria', 'Drum hits')}>
     {voci.map((v) => (
       <Fragment>
         <span class="voce" id={`voce-${v.id}`}>{v.nome}</span>
         <div class="colpi" data-voce={v.id} role="group" aria-labelledby={`voce-${v.id}`}>
           {Array.from({ length: 8 }, (_, i) => (
-            <button type="button" aria-pressed={partenza[v.id]!.includes(i) ? 'true' : 'false'} aria-label={`${v.nome}, colpo ${i + 1}`}></button>
+            <button type="button" aria-pressed={partenza[v.id]!.includes(i) ? 'true' : 'false'} aria-label={`${v.nome}, ${t('colpo', 'hit')} ${i + 1}`}></button>
           ))}
         </div>
       </Fragment>
     ))}
   </div>
   <div class="comandi">
-    <button type="button" class="tasto" data-suona aria-pressed="false">Suona</button>
-    <button type="button" class="tasto piano" data-vuota>Svuota</button>
+    <button type="button" class="tasto" data-suona aria-pressed="false">{t('Suona', 'Play')}</button>
+    <button type="button" class="tasto piano" data-vuota>{t('Svuota', 'Clear')}</button>
     <label class="tempo">Tempo <input type="range" min="60" max="180" value="104" data-tempo /> <output data-battiti>104</output></label>
   </div>
 </article>

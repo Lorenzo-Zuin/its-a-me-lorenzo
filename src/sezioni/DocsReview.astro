@@ -1,28 +1,29 @@
 ---
 import Carta from '@/componenti/Carta.astro';
 import { progetto } from '@/data/progetti';
-const p = progetto('docs');
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l), p = progetto('docs', l);
 /** Il documento di prova: ogni riga è una frase che si può annotare. */
 const righe = [
-  { t: 'Il caffè con la moka', titolo: true },
-  { t: 'Si riempie la caldaia fino alla valvola.' },
-  { t: 'Il caffè va pressato bene, con forza.' },
-  { t: 'La fiamma è bassa e il coperchio resta aperto.' },
-  { t: 'La moka si lava sempre con il detersivo.' },
+  { t: t('Il caffè con la moka', 'Coffee with a moka pot'), titolo: true },
+  { t: t('Si riempie la caldaia fino alla valvola.', 'Fill the boiler up to the valve.') },
+  { t: t('Il caffè va pressato bene, con forza.', 'Press the coffee down hard.') },
+  { t: t('La fiamma è bassa e il coperchio resta aperto.', 'Keep the flame low and the lid open.') },
+  { t: t('La moka si lava sempre con il detersivo.', 'Always wash the pot with detergent.') },
 ];
-const giudizi = ['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'];
+const giudizi = t(['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'], ['Good', 'Not convinced', 'Important', 'Cut it']);
 ---
 
 <section class="sezione ferma docs" id="docs" data-scena="docs" data-con-mano aria-labelledby="t-docs">
   <div class="dentro">
     <div class="testo">
-      <h2 id="t-docs"><span class="sale"><span>Il documento annotato</span></span><span class="sale" style="--r:1"><span>diventa un brief</span></span></h2>
-      <p class="corpo">Si seleziona il testo, si sceglie un giudizio e si copia il brief con i numeri di riga, pronto per un’AI. Il documento resta nel browser.</p>
+      <h2 id="t-docs"><span class="sale"><span>{t('Il documento annotato', 'Mark up a document')}</span></span><span class="sale" style="--r:1"><span>{t('diventa un brief', 'and get a brief')}</span></span></h2>
+      <p class="corpo">{t('Si seleziona il testo, si sceglie un giudizio e si copia il brief con i numeri di riga, pronto per un’AI. Il documento resta nel browser.', 'Select some text, pick a verdict and copy the brief with line numbers, ready for an AI. The document stays in the browser.')}</p>
       <a class="tasto" href={p.link!.href}>{p.link!.testo}</a>
     </div>
     <Carta p={p} lato={-0.2} />
     <div class="prova" data-note-prova>
-      <div class="foglio" role="group" aria-label="Documento di prova: una frase per riga">
+      <div class="foglio" role="group" aria-label={t('Documento di prova: una frase per riga', 'Sample document: one sentence per line')}>
         {righe.map((r, i) => (
           <div class="riga" data-titolo={r.titolo}>
             <span class="numero" aria-hidden="true">{i + 1}</span>
@@ -30,12 +31,12 @@ const giudizi = ['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'];
           </div>
         ))}
       </div>
-      <div class="giudizi" role="group" aria-label="Giudizio sulla frase scelta">
+      <div class="giudizi" role="group" aria-label={t('Giudizio sulla frase scelta', 'Verdict on the chosen sentence')}>
         {giudizi.map((g, i) => <button type="button" data-giudizio={i} disabled>{g}</button>)}
       </div>
       <div class="brief">
         <pre data-brief tabindex="0" aria-live="polite"></pre>
-        <button type="button" class="tasto" data-copia disabled>Copia il brief</button>
+        <button type="button" class="tasto" data-copia disabled>{t('Copia il brief', 'Copy the brief')}</button>
       </div>
     </div>
   </div>

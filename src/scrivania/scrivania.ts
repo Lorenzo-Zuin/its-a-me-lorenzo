@@ -6,8 +6,9 @@ import colori from '@/marchio/colori.json';
 import { Inseguitore, limita, liscia, misto } from './moto';
 import * as fogli from './fogli';
 import type { Terna } from './geometria';
+import { dice } from '@/testi/lingua';
 
-const radice = document.documentElement, G = Math.PI / 180;
+const radice = document.documentElement, G = Math.PI / 180, t = dice(radice.lang);
 const $ = <T extends Element>(s: string, da: ParentNode = document) => da.querySelector<T>(s)!;
 const tela = $<HTMLCanvasElement>('#scena'), cartello = $<HTMLElement>('.cartello'), tastoLuce = $<HTMLButtonElement>('[data-luce]');
 const pannelli = new Map([...document.querySelectorAll<HTMLElement>('main > section')].map((p) => [p.id, p]));
@@ -25,14 +26,18 @@ async function avvia() {
   let suono: typeof import('@/suoni/musica') | null = null; void import('@/suoni/musica').then((m) => { suono = m; });
   const aperture = [...document.querySelectorAll<HTMLButtonElement>('[data-taccuino] [role=tab]')];
   const schede = [...document.querySelectorAll<HTMLButtonElement>('[data-plugin] [role=tab]')];
+  const ciotola = [...document.querySelectorAll<HTMLButtonElement>('[data-ciotola] [role=tab]')];
   const leggiDati = JSON.parse($<HTMLScriptElement>('#dati').textContent!) as { plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; siti: Record<IdSito, Sito> };
   const { insegna } = palco, schermi = new Schermi(palco, $('.schermi'), () => { contati = somma = 0; sveglia(); }), { siti } = leggiDati;
-  const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, legami: $('.legami'), bande: () => suono?.bande() ?? [], scegli: (i) => schede[i]?.click(), sfoglia: (i) => aperture[i]?.click() });
+  // Un sito che accetta solo alcuni domini, da un altro indirizzo mostrerebbe l'errore del browser: lì resta la sua fotografia.
+  for (const s of Object.values(siti)) if (s.accetta && !s.accetta.includes(location.hostname)) { s.dentro = false; document.getElementById(s.id)?.setAttribute('data-foto', ''); }
+  const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, legami: $('.legami'), scegli: (i) => schede[i]?.click(), assaggia: (i) => ciotola[i]?.click(), sfoglia: (i) => aperture[i]?.click() });
   const voce = (id: string | null) => voci.find((v) => v.id === id) ?? null;
   const pronte = new Map<string, Promise<void>>();
   const LAMPADA: [Terna, Terna][] = [[[0.52, 0.375, -0.32], [0.65, 0.505, -0.19]], [[0.57, 0.02, -0.27], [0.6, 0.38, -0.24]], [[0.53, 0, -0.355], [0.705, 0.02, -0.18]]];
   aperture.forEach((s, i) => s.addEventListener('click', () => { (voce('chi-sono') as Voce & { apertura: number }).apertura = i; sveglia(); }));
   schede.forEach((s, i) => s.addEventListener('click', () => { (voce('plugin') as Voce & { scelta: number }).scelta = i; }));
+  ciotola.forEach((s, i) => s.addEventListener('click', () => { (voce('giappone') as Voce & { scelta: number }).scelta = i; sveglia(); }));
 
   await voce('docs')!.prepara!(); pronte.set('docs', Promise.resolve()); // l'app è già sullo schermo del tablet
 
@@ -111,11 +116,15 @@ async function avvia() {
     const x = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]'); if (!viva || !x || e.metaKey || e.ctrlKey) return;
     e.preventDefault(); const id = x.hash.slice(1); if (id) daFuoco = x; vai(voce(id) ? id : null);
   });
+  // L'elenco delle voci si vede solo a chi usa la tastiera: il fuoco che torna indietro dopo un clic o la rotella non lo apre.
+  const tasti = (si: boolean) => radice.classList.toggle('tasti', si);
+  addEventListener('keydown', (e) => { if (e.key === 'Tab') tasti(true); }, true);
+  for (const x of ['pointerdown', 'wheel'] as const) addEventListener(x, () => tasti(false), { capture: true, passive: true });
   addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !attiva) return; if (schermi.grande) riduci(); else vai(null); });
 
   // ---- Giorno e sera ---------------------------------------------------------------------------------------------------------
   let sera = ora === 'sera' ? 1 : 0, cambio = -9, inCambio = false;
-  const scriviOra = () => { radice.dataset.ora = ora; tastoLuce.setAttribute('aria-pressed', String(ora === 'sera')); $<HTMLElement>('span', tastoLuce).textContent = ora === 'sera' ? 'Giorno' : 'Sera'; $<HTMLMetaElement>('meta[name=theme-color]').content = ora === 'sera' ? colori.notte : colori.muro; };
+  const scriviOra = () => { radice.dataset.ora = ora; tastoLuce.setAttribute('aria-pressed', String(ora === 'sera')); $<HTMLElement>('span', tastoLuce).textContent = ora === 'sera' ? t('Giorno', 'Day') : t('Sera', 'Evening'); try { sessionStorage.setItem('ora', ora); } catch { /* senza memoria vale il tema del sistema */ } $<HTMLMetaElement>('meta[name=theme-color]').content = ora === 'sera' ? colori.notte : colori.muro; };
   const cambiaOra = async () => {
     if (inCambio) return; const nuova: Ora = ora === 'sera' ? 'giorno' : 'sera'; inCambio = true;
     try { await palco.accendi(nuova); ora = nuova; cambio = adesso(); scriviOra(); void import('@/suoni/musica').then((m) => m.tac(0.6)); } catch (e) { console.warn(e); } finally { inCambio = false; }
@@ -161,7 +170,7 @@ async function avvia() {
     tela.style.cursor = v ? 'pointer' : ''; cartello.classList.toggle('su', !!v && !attiva);
     if (!v) return;
     const s = v === 'luce' ? LAMPADA : v.scatole; illumina(s);
-    cartello.textContent = v === 'luce' ? (ora === 'sera' ? 'Spegni la lampada' : 'Accendi la lampada') : legami.find((x) => x.hash === `#${v.id}`)!.textContent!.trim();
+    cartello.textContent = v === 'luce' ? (ora === 'sera' ? t('Spegni la lampada', 'Turn the lamp off') : t('Accendi la lampada', 'Turn the lamp on')) : legami.find((x) => x.hash === `#${v.id}`)!.textContent!.trim();
   };
   const illumina = (s: [Terna, Terna][]) => { const k = palco.scatola; k.da.value = [0, 1, 2].map((i) => Math.min(...s.map((x) => x[0][i]!)) - 0.006); k.a.value = [0, 1, 2].map((i) => Math.max(...s.map((x) => x[1][i]!)) + 0.006); };
   legami.forEach((x) => { const v = voce(x.hash.slice(1)); for (const t of ['pointerenter', 'focus']) x.addEventListener(t, () => { if (!attiva) indica(v); if (v) { scalda(v.id); void prepara(v); } }); for (const t of ['pointerleave', 'blur']) x.addEventListener(t, () => indica(null)); });
@@ -193,11 +202,33 @@ async function avvia() {
   };
   tela.addEventListener('pointerup', (e) => lascia(e)); tela.addEventListener('pointercancel', (e) => lascia(e, true));
   tela.addEventListener('pointerleave', () => { indica(null); attiva?.punta?.(null); insegna.sopra = false; if (!premuto) mx = my = 0; });
-  tela.addEventListener('wheel', (e) => { if (attiva?.trascina) { attiva.trascina(limita(e.deltaY, -160, 160) / a); sveglia(); } }, { passive: true });
 
-  // ---- Vapore --------------------------------------------------------------------------------------------------------------------
-  const { vapore } = await import('./ombreggiatori'), fumo = palco.programma(vapore, { uT: { value: 0 }, uForza: { value: 0 } }, { trasparente: true }), nube = palco.piano(fumo, 0.075, 0.17, palco.scena, 5);
-  nube.position.set(0.315, 0.163, -0.105); nube.rotation.x = Math.PI / 2;
+  // ---- Rotella: in avanti si entra, prima nell'oggetto e poi nel sito a tutto schermo; all'indietro si esce ------------------------
+  // Chi entra con la rotella può continuare a usarla per salire o tornare indietro. Appena il puntatore si sposta, la rotella è del sito.
+  let conto = 0, scatto = 0, mosso = 0, verso = 0, guida: { x: number; y: number } | null = null;
+  const guidata = (p: typeof guida) => { guida = p; radice.classList.toggle('rotella', !!p); };
+  addEventListener('pointermove', (e) => { if (guida && Math.hypot(e.clientX - guida.x, e.clientY - guida.y) > 8) guidata(null); }, { passive: true });
+  /** Vero se sotto il puntatore c'è un testo che può ancora scorrere in quella direzione: la rotella è sua. */
+  const scorreDi = (e: Element | null, dy: number) => { for (; e && e !== document.body; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY) && (dy < 0 ? e.scrollTop > 0 : e.scrollTop + e.clientHeight < e.scrollHeight - 1)) return true; return false; };
+  addEventListener('wheel', (e) => {
+    if (!viva || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? a : 1), ferma = e.timeStamp - scatto > 110, da = e.timeStamp - mosso, g = raggio(e); scatto = e.timeStamp;
+    if (!guida && attiva?.trascina && !schermi.grande && !schermi.fermo && suAttiva(g, 0.004)) { attiva.trascina(limita(dy, -160, 160) / a); conto = 0; sveglia(); return; }
+    // Un secondo passo nello stesso verso vuole la rotella ferma e l'oggetto arrivato: lo slancio di un trackpad non ne fa due. Ripensarci è subito.
+    if (mosso && !(dy * verso < 0 ? da > 200 : ferma && da > 900)) return; mosso = 0;
+    if (!guida && scorreDi(e.target as Element, dy)) { conto = 0; return; }
+    conto = (ferma || conto * dy < 0 ? 0 : conto) + dy; if (Math.abs(conto) < 40) return;
+    const avanti = conto < 0; verso = conto; conto = 0;
+    if (!avanti) { if (schermi.grande) riduci(); else if (attiva) vai(null); else return; }
+    else if (attiva) { const b = $<HTMLButtonElement>('[data-tutto]', pannelli.get(attiva.id)!); if (schermi.grande || !b || !b.offsetParent) return; b.click(); }
+    else { if (e.target !== tela) return; const v = [0.004, 0.03].map((m) => sotto(g, m)).find((x) => x && x !== 'luce') as Voce | undefined; if (!v) return; daFuoco = legami.find((x) => x.hash === `#${v.id}`) ?? null; vai(v.id); }
+    mosso = e.timeStamp; guidata(attiva ? { x: e.clientX, y: e.clientY } : null);
+  }, { passive: true });
+
+  // ---- Vapore: la tazza e la ciotola di ramen --------------------------------------------------------------------------------------------------------------------
+  const { vapore } = await import('./ombreggiatori'), fumi = ([[0.245, 0.163, -0.135, 0.075, 0.17], [-0.29, 0.168, -0.145, 0.14, 0.21]] as const).map(([x, y, z, largo, alto], i) => {
+    const p = palco.programma(vapore, { uT: { value: 0 }, uForza: { value: 0 } }, { trasparente: true }), n = palco.piano(p, largo, alto, palco.scena, 5); n.position.set(x, y, z); n.rotation.x = Math.PI / 2; return { u: p.uniforms, da: i * 37, i };
+  });
 
   // Il globo acceso: la luce attorno, solo di sera.
   const { alone } = await import('./ombreggiatori'), brillio = palco.programma(alone, { uForza: { value: 1 } }, { trasparente: true }), luceAccesa = palco.piano(brillio, 0.496, 0.496, palco.scena, 6);
@@ -207,7 +238,7 @@ async function avvia() {
   let ultimo = 0, giro = 0, sveglioFino = 0, nata = adesso(), lente = 0, contati = 0, somma = 0;
   const sveglia = () => { sveglioFino = adesso() + 40; if (viva && !giro && !document.hidden && !schermi.coperto) { ultimo = 0; giro = requestAnimationFrame(disegna); } };
   const dritto = giraX(Math.PI / 2);
-  const FILA = ['musica', 'batteria', 'docs', 'zenit', 'plugin', 'bucklet', 'napkin', 'chi-sono', 'contatti'];
+  const FILA = ['musica', 'batteria', 'giappone', 'docs', 'zenit', 'plugin', 'bucklet', 'napkin', 'chi-sono', 'contatti'];
 
   /** Un passo di tutta la scena: luce, camera, oggetti. Dice quanto manca alla camera per arrivare. */
   function muovi(dt: number, o: number) {
@@ -238,7 +269,7 @@ async function avvia() {
     const onda = (o - nata - 1.5) / 0.2, n = Math.floor(onda);
     if (!attiva && !sopra && n >= 0 && n < FILA.length) { illumina(voce(FILA[n]!)!.scatole); brilla = Math.sin((onda - n) * Math.PI) * 0.75; } else brilla += ((sopra && !attiva ? 0.42 : 0) - brilla) * (1 - Math.exp(-12 * dt));
     palco.scatola.forza.value = brilla;
-    fumo.uniforms.uT!.value = o; fumo.uniforms.uForza!.value = 0.32 * nasce;
+    for (const f of fumi) { f.u.uT!.value = o + f.da; f.u.uForza!.value = (f.i ? misto(0.24, 0.4, voce('giappone')!.q) : 0.32) * nasce; }
     luceAccesa.quaternion.copy(camera.quaternion).multiply(dritto); luceAccesa.visible = palco.ora.value[1]! > 0.01;
     return resta;
   }

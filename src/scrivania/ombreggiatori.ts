@@ -87,7 +87,7 @@ uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
 centroid out vec2 vUv; centroid out vec3 vMondo; centroid out vec3 vLocale;
 void main() { vUv = uv; vLocale = position; vec4 m = modelMatrix * vec4(position, 1.); vMondo = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }`;
 
-/** Come `verticeTimbro`, ma i coni delle casse escono con la musica. uCono: centro x, y, z e raggio dei due coni. */
+/** Come `verticeTimbro`, ma i coni dello stereo escono con la musica. uCono: centro x, y, z e raggio dei due coni. */
 export const verticeConi = `${testa}
 in vec3 position; in vec2 uv;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec4 uCono[2]; uniform vec3 uAvanti; uniform float uSpinta;
@@ -123,9 +123,9 @@ void main() {
   vec3 d = step(uDa, vMondo) * step(vMondo, uA); float su = uScatola * d.x * d.y * d.z;
   colore = fuori(schermo(c * (1. + su) + .012 * su), 1.);
 }`;
-/** Centro della tazza (.315, -.105), raggio 40,5 mm: il logo guarda la camera, a sinistra del manico. */
+/** Centro della tazza (.245, -.135), raggio 40,5 mm: il logo guarda la camera, a sinistra del manico. */
 export const tazza = timbro(
-  'vec2 r = vMondo.xz - vec2(.315, -.105); float raggio = length(r); vec2 p = vec2((atan(r.x, r.y) + .22) * .0405, .049 - vMondo.y) / .000165;',
+  'vec2 r = vMondo.xz - vec2(.245, -.135); float raggio = length(r); vec2 p = vec2((atan(r.x, r.y) + .22) * .0405, .049 - vMondo.y) / .000165;',
   'vec3 s = strati(p) * smoothstep(.0399, .0403, raggio) * step(raggio, .0410); c = mix(mix(mix(c, c * uTinte[0], s.r), c * uTinte[1], s.g), c * uTinte[2], s.b);');
 export const copertina = timbro(
   'vec2 p = vec2(vLocale.x - .066, vLocale.z) / .00017;',
@@ -138,12 +138,12 @@ export const biglietto = timbro(
 
 /** Il tovagliolo piegato di Napkin: la carta è già cotta, qui arriva il segno a penna. uPenna: vedi `napkin` in fogli.ts. */
 export const tovagliolo = timbro(
-  'vec2 p = vLocale.xz / .066 + .5;',
+  'vec2 p = vLocale.xz / .0792 + .5;',
   'vec2 dentro = step(abs(p - .5), vec2(.5)); c *= vec3(1.04, .84, .93); c = mix(c, c * uInchiostro, texture(uPenna, p).b * dentro.x * dentro.y * step(.0012, vLocale.y));',
   'uniform sampler2D uPenna; uniform vec3 uInchiostro;');
 
 /**
- * Lo stesso tovagliolo mentre si apre: 14 x 20 cm, orlo smerlato e goffrato, il segno sul lato esterno e su quello interno. Il
+ * Lo stesso tovagliolo mentre si apre: 17 x 24 cm, disegnati come 14 x 20. Orlo smerlato e goffrato, il segno sul lato esterno e su quello interno. Il
  * colore è quello della pagina di Napkin, così il sito che ci si posa sopra non ha bordi. uTempo: a che punto è la penna.
  */
 export const velina = `${testa}
@@ -168,7 +168,7 @@ void main() {
 /** Il piano di legno e il tappetino: venatura per luce, poi la curva di Blender. Le zone tolgono l'ombra degli oggetti che si alzano. */
 export const banco = `${testa}
 in vec2 vUv; in vec3 vMondo; out vec4 colore;
-uniform sampler2D uLegno, uLuceGiorno, uLuceSera, uOmbre; uniform vec4 uZone[7]; uniform float uZona[7]; uniform float uTappeto, uMassima;
+uniform sampler2D uLegno, uLuceGiorno, uLuceSera, uOmbre; uniform vec4 uZone[8]; uniform float uZona[8]; uniform float uTappeto, uMassima;
 ${comune}
 ${tono}
 float caso(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -182,7 +182,7 @@ void main() {
     fondo = vec3(.021, .034, .056) * (1. + (n - .5) * .75 * vicino);
   } else { vec2 q = vec2(vMondo.z - .1 + vMondo.y, -vMondo.x) / .95; fondo = mix(lineare(texture(uLegno, q).rgb), lineare(textureLod(uLegno, q, 7.).rgb), .32); }
   vec3 g = texture(uLuceGiorno, vUv).rgb, s = texture(uLuceSera, vUv).rgb; vec2 o = texture(uOmbre, vUv).rg; float k = 1.;
-  for (int i = 0; i < 7; i++) { vec2 d = step(uZone[i].xy, vMondo.xz) * step(vMondo.xz, uZone[i].zw); k = mix(k, uZona[i], d.x * d.y); }
+  for (int i = 0; i < 8; i++) { vec2 d = step(uZone[i].xy, vMondo.xz) * step(vMondo.xz, uZone[i].zw); k = mix(k, uZona[i], d.x * d.y); }
   vec2 om = mix(vec2(1.), min(o * 1.25, 1.), k);
   vec3 luce = g * g * uMassima * om.x * uOra.x + s * s * uMassima * om.y * uOra.y;
   colore = fuori(curva(fondo * luce), 1.);
@@ -253,12 +253,12 @@ void main() { vUv = uv; vAngolo = angolo; gl_Position = projectionMatrix * viewM
 
 /**
  * Le due facce di un foglio. Disegni: blu quanto inchiostro c'è, rosso il momento in cui la penna ci passa, verde quanto è corallo.
- * uTempo: fin dove è arrivata la penna sul davanti e sul dietro. uVela: il foglio che si alza fa ombra (dove arriva, quanto).
+ * uTempo: fin dove è arrivata la penna sul davanti e sul dietro. uVele: ogni foglio che si alza fa ombra (dove arriva, quanto).
  * uOmbra: l'ombra della penna, dalla punta alla coda, in metri dalla cucitura; uPeso: quanto è scura e quanto la punta è alta.
  */
 export const foglio = `${testa}
 in vec2 vUv; in float vAngolo; out vec4 colore;
-uniform sampler2D uDavanti, uDietro; uniform vec2 uTempo, uMisura, uVela; uniform vec4 uOmbra; uniform vec2 uPeso; uniform vec3 uPenna, uCorallo, uTinta;
+uniform sampler2D uDavanti, uDietro; uniform vec2 uTempo, uMisura, uVele[3]; uniform vec4 uOmbra; uniform vec2 uPeso; uniform vec3 uPenna, uCorallo, uTinta;
 ${comune}
 void main() {
   bool fronte = gl_FrontFacing; vec2 q = fronte ? vUv : vec2(1. - vUv.x, vUv.y);
@@ -271,8 +271,9 @@ void main() {
   // Luce: piena sul foglio disteso, meno su quello in piedi; una valle scura lungo la cucitura.
   float x = vUv.x, luce = fronte ? sin(vAngolo) * .30 + cos(vAngolo) : -sin(vAngolo) * .30 - cos(vAngolo), disteso = pow(abs(cos(vAngolo)), 6.);
   c *= .77 + .23 * clamp(luce, 0., 1.); c *= 1. - .30 * exp(-x * 13.) - .07 * exp(-x * 3.);
-  float vela = fronte ? 1. - smoothstep(uVela.x - .04, uVela.x + .30, x) : 1. - smoothstep(-uVela.x - .04, -uVela.x + .30, x);
-  c *= 1. - uVela.y * .34 * vela * disteso;
+  float vela = 0.;
+  for (int i = 0; i < 3; i++) { float arriva = fronte ? uVele[i].x : -uVele[i].x; vela = max(vela, uVele[i].y * (1. - smoothstep(arriva - .04, arriva + .30, x))); }
+  c *= 1. - .34 * vela * disteso;
   // La penna: ombra netta alla punta, larga e leggera dove la penna è alta.
   vec2 o = vec2(fronte ? x : -x, vUv.y - .5) * uMisura - uOmbra.xy, v = uOmbra.zw - uOmbra.xy; float t = dot(o, v) / max(dot(v, v), 1e-6), sf = mix(.0016, .012, clamp(t, 0., 1.)) + uPeso.y * .3;
   c *= 1. - uPeso.x * disteso * mix(1., .25, clamp(t, 0., 1.)) * smoothstep(-.03, .02, t) * (1. - smoothstep(.75, 1., t)) * (1. - smoothstep(max(0., .0034 - sf), .0034 + sf, length(o - v * t)));
@@ -328,14 +329,58 @@ in vec2 vUv; out vec4 colore;
 uniform vec2 uOra; uniform float uForza;
 void main() { float r = length(vUv - .5) * 2.; vec3 c = vec3(1., .78, .52) * exp(-max(r - .25, 0.) * 6.) * .19 * smoothstep(1., .45, r); colore = vec4(c * uOra.y * uForza, 0.); }`;
 
-/** Le luci della cassa: otto bande della musica che suona, in punti tondi sotto la tela. */
-export const spie = `${testa}
-in vec2 vUv; out vec4 colore;
-uniform float uBande[8]; uniform float uAcceso;
+/** Il brodo con gli spaghetti: come `oggetto`, più le ombre morbide di ciò che ci sta sopra e si può sollevare. */
+export const brodo = `${testa}
+centroid in vec2 vUv; centroid in vec3 vMondo; out vec4 colore;
+uniform sampler2D uGiorno, uSera; uniform vec3 uDa, uA; uniform float uScatola; uniform vec4 uMacchie[10], uAste[2]; uniform vec2 uAlte;
+${comune}
 void main() {
-  vec2 g = vec2(vUv.x * 8., (1. - vUv.y) * 6.), f = fract(g) - .5, i = floor(g); float r = length(f), w = fwidth(g.x);
-  float punto = smoothstep(.30 + w, .30 - w, r), alone = exp(-r * r * 9.) * .35;
-  float su = smoothstep(i.y - .1, i.y + .5, uBande[int(clamp(i.x, 0., 7.))] * 6.);
-  vec3 c = i.y > 4.5 ? vec3(1., .435, .349) : vec3(.86, .95, .98);
-  float a = uAcceso * mix(punto * .09, min(punto * 1.1 + alone * (1. - punto), 1.), su); colore = vec4(c * a, a * .8);
+  vec3 c = lineare(texture(uGiorno, vUv).rgb) * uOra.x + lineare(texture(uSera, vUv).rgb) * uOra.y; vec2 p = vMondo.xz; float o = 1.;
+  for (int i = 0; i < 10; i++) { vec4 m = uMacchie[i]; o *= 1. - m.w * (1. - smoothstep(m.z * .62, m.z * 1.22, length(p - m.xy))); }
+  for (int i = 0; i < 2; i++) { vec2 a = p - uAste[i].xy, d = uAste[i].zw - uAste[i].xy; o *= 1. - uAlte[i] * (1. - smoothstep(.0, .0075, length(a - d * clamp(dot(a, d) / dot(d, d), 0., 1.)))); }
+  vec3 d = step(uDa, vMondo) * step(vMondo, uA); float su = uScatola * d.x * d.y * d.z;
+  colore = fuori(schermo(c * o * (1. + su) + .012 * su), 1.);
+}`;
+
+/** Quanti fili tengono le bacchette. */
+export const FILI = 16;
+/**
+ * Gli spaghetti tenuti dalle bacchette. Ogni filo sale dal brodo, passa sopra le due bacchette e riscende: la forma si calcola qui
+ * a ogni fotogramma. `position`: quanto si è avanti lungo il filo (0-1), l'angolo attorno al filo, il numero del filo.
+ * uPresa: dove tengono le bacchette; uAsta: la loro direzione; uPiede: dove i fili escono dal brodo; uTeso: quanto sono tirati su.
+ */
+export const verticeSpaghetti = `${testa}
+in vec3 position;
+uniform mat4 viewMatrix, projectionMatrix; uniform vec3 uPresa, uAsta, uPiede; uniform float uTempo, uTeso;
+out vec3 vMondo, vNorma; out float vDentro, vSu;
+float caso(float n) { return fract(sin(n * 78.233) * 43758.5453); }
+vec3 filo(float s, float n) {
+  float k = (n + .5) / ${FILI}., strato = mod(n, 3.), o = (k - .5) * .024 + (caso(n) - .5) * .0016, r = .0062 + strato * .0019; vec3 w = normalize(cross(vec3(0., 1., 0.), uAsta));
+  vec3 cima = uPresa + uAsta * o + vec3(0., .0012, 0.);
+  float lato = s < .5 ? -1. : 1., v = min(abs(s - .5) < .06 ? 1. : (.5 - abs(s - .5)) / .44, 1.);
+  if (v >= 1.) { float a = (s - .5) / .06 * 1.5707963; return cima + w * sin(a) * r + vec3(0., cos(a) * r, 0.); }
+  // Il lato che pende: dritto in alto, si allarga verso il brodo.
+  vec3 su = cima + w * lato * r, giu = uPiede + vec3(uAsta.x, 0., uAsta.z) * (o * 1.7 + (caso(n + 7.) - .5) * .010) + w * lato * (.0075 + .010 * caso(n + 3. + lato)) - vec3(0., .011, 0.);
+  float h = 1. - pow(1. - v, 2.4); vec3 p = mix(giu, su, h); p.y = mix(giu.y, su.y, v);
+  float molle = v * (1. - v) * 4.; p += (w * sin(uTempo * 1.6 + n * .9 + v * 3.) * .0011 + uAsta * sin(uTempo * 1.1 + n * 1.7 + v * 9.) * .0010) * molle; p += uAsta * sin(v * 17. + n * 2.3) * .0011 * molle * (1. - .55 * uTeso);
+  return p;
+}
+void main() {
+  float s = position.x, n = position.z; vec3 p = filo(s, n), t = normalize(filo(min(s + .008, 1.), n) - filo(max(s - .008, 0.), n));
+  vec3 a = normalize(cross(t, uAsta)), b = cross(a, t); vNorma = a * cos(position.y) + b * sin(position.y); vMondo = p + vNorma * .0014;
+  vDentro = mod(n, 3.) / 2.; vSu = p.y - uPiede.y; gl_Position = projectionMatrix * viewMatrix * vec4(vMondo, 1.);
+}`;
+export const spaghetti = `${testa}
+in vec3 vMondo, vNorma; in float vDentro, vSu; out vec4 colore;
+uniform vec3 uLampada, uOcchio;
+${comune}
+void main() {
+  vec3 n = normalize(vNorma), o = normalize(uOcchio - vMondo), sole = normalize(vec3(-2.2, 2.3, 1.)), lampo = normalize(uLampada - vMondo), pasta = vec3(.93, .78, .52); // la stessa tinta degli spaghetti nella ciotola
+  float bordo = .62 + .38 * max(dot(n, o), 0.), chiuso = mix(.78, 1., vDentro);
+  float g = .42 + .78 * max(dot(n, sole), 0.) + .10 * n.y, s = .20 + .80 * max(dot(n, lampo) * .85 + .15, 0.);
+  vec3 c = pasta * bordo * chiuso * (g * uOra.x * vec3(1., .985, .95) + s * uOra.y * vec3(1.05, .80, .52));
+  float lg = pow(max(dot(n, normalize(sole + o)), 0.), 46.), ls = pow(max(dot(n, normalize(lampo + o)), 0.), 46.); c += .34 * lg * uOra.x + vec3(.42, .30, .17) * ls * uOra.y;
+  // Vicino al brodo i fili prendono il suo colore.
+  c = mix(c, c * vec3(.80, .60, .36), .7 * (1. - smoothstep(.0, .016, vSu)));
+  colore = fuori(schermo(c), 1.);
 }`;

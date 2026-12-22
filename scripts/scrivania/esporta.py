@@ -1,11 +1,11 @@
 """Terza fase: la geometria per la pagina. Posizioni a 16 bit, indici in differenze, tutto dentro un gzip che il browser apre da sé.
 Coordinate nel verso del web: x a destra, y in alto, z verso chi guarda."""
 import bpy, sys, os, json, gzip, struct, math; import numpy as np; from mathutils import Matrix, Vector
-QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; sys.path.insert(0, QUI); import mod
+QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; sys.path.insert(0, QUI); import mod; from scena import INGREDIENTI
 SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
 bpy.ops.wm.open_mainfile(filepath=QUI+'/scena.blend'); O = {o.name: o for o in bpy.data.objects if 'pezzo' in o}
 W = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # da Blender al web
-MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'biglietto', 'tovagliolo', 'penna']
+MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'tavoletta', 'biglietto', 'tovagliolo', 'penna']+INGREDIENTI
 pezzi, dati, scatole = [], [], {}
 def triangoli(o, M):
     me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['atlante'].data if 'atlante' in me.uv_layers else None; P, U = [], []; gira = M.determinant() < 0
@@ -29,7 +29,7 @@ def aggiungi(nome, P, U, dove=None, rot=None):
 P, U = [], []
 for k, o in O.items():
     c = [W @ (o.matrix_world @ Vector(b)) for b in o.bound_box]; scatole[k] = [[round(min(q[i] for q in c), 4) for i in range(3)], [round(max(q[i] for q in c), 4) for i in range(3)]]
-    if k in MOBILI+['piano', 'tappeto', 'muro', 'tazza', 'coni']: continue
+    if k in MOBILI+['piano', 'tappeto', 'muro', 'tazza', 'coni', 'brodo']: continue
     p, u = triangoli(o, W @ o.matrix_world); P += p; U += u
 aggiungi('fissi', P, U); 
 for k in MOBILI:
@@ -40,7 +40,7 @@ for k in MOBILI:
         for i in range(0, len(p), 3):
             if (p[i+1]-p[i]).cross(p[i+2]-p[i]).normalized().y > .9: p += [p2[i], p2[i+2], p2[i+1]]; u += [u[i], u[i+2], u[i+1]]
     aggiungi(k, p, u, W @ loc, (q.x, q.y, q.z, q.w))
-for k in ('coni', 'piano', 'tappeto', 'muro', 'tazza'): aggiungi(k, *triangoli(O[k], W @ O[k].matrix_world))
+for k in ('coni', 'brodo', 'piano', 'tappeto', 'muro', 'tazza'): aggiungi(k, *triangoli(O[k], W @ O[k].matrix_world))
 # L'insegna: nelle unità del logo, la pagina la mette sul muro e la muove.
 for k, o in mod.insegna(json.load(open(SITO+'/src/marchio/segno.json'))).items(): aggiungi(k, *triangoli(o, W), (0, 0, 0), (0, 0, 0, 1))
 testa = json.dumps(dict(pezzi=pezzi, scatole=scatole), separators=(',', ':')).encode(); testa += b' '*(-len(testa) % 4)

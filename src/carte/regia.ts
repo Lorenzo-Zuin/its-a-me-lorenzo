@@ -5,6 +5,7 @@
  * nella mano in basso. Il CSS li dispone, la regia li legge a ogni fotogramma e sposta la carta con le molle. Il DOM non
  * viene mai scritto dentro il ciclo, così non si ricalcola niente mentre si scorre.
  */
+import { cartella } from '../testi/lingua';
 import { Motore, type Corpo, type Faccia } from './motore';
 import { Molla, limita, tratto } from './molla';
 
@@ -64,7 +65,7 @@ export class Regia {
 
   async carica() {
     const m = this.motore;
-    const t = (n: string) => m.texture(`/carte/${n}.webp`);
+    const c = cartella(document.documentElement.lang), t = (n: string) => m.texture(`${n.startsWith('dorso') ? '/carte' : c}/${n}.webp`);
     const [dorso, dorsoM, ...resto] = await Promise.all([
       t('dorso-fronte'), t('dorso-maschera'),
       ...ORDINE.slice(0, 4).flatMap((n) => [t(`${n}-fronte`), t(`${n}-maschera`)]),
@@ -81,7 +82,7 @@ export class Regia {
   /** I retri si vedono solo girando una carta: arrivano uno alla volta, ad apertura finita. Fino ad allora c'è il dorso. */
   private async caricaRetri() {
     for (const c of this.carte) if (c.nome !== 'coperta' && !this.chiusa) {
-      try { c.faccia.retro = await this.motore.texture(`/carte/${c.nome}-retro.webp`); } catch { /* resta il dorso */ }
+      try { c.faccia.retro = await this.motore.texture(`${cartella(document.documentElement.lang)}/${c.nome}-retro.webp`); } catch { /* resta il dorso */ }
       await new Promise((f) => window.setTimeout(f, 60));
     }
     this.sveglia();

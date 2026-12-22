@@ -1,0 +1,15 @@
+---
+/** La scelta della lingua: due collegamenti veri, uno per pagina. Chi cambia lingua resta sullo stesso oggetto o progetto. */
+import { LINGUE, PAGINE, dice, lingua, type Pagina } from '@/testi/lingua';
+interface Props { pagina: Pagina }
+const { pagina } = Astro.props;
+const l = lingua(Astro.currentLocale), t = dice(l);
+---
+
+<div class="lingue" role="group" aria-label={t('Lingua', 'Language')}>
+  {LINGUE.map((x) => <a href={PAGINE[pagina][x.id]} hreflang={x.id} lang={x.id} aria-label={x.nome} aria-current={x.id === l ? 'true' : undefined} data-lingua>{x.sigla}</a>)}
+</div>
+
+<script>
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-lingua]')) a.addEventListener('click', () => { a.hash = location.hash; });
+</script>

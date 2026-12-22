@@ -1,14 +1,15 @@
 ---
 import Carta from '@/componenti/Carta.astro';
-import { progetto, plugin } from '@/data/progetti';
-const p = progetto('plugin');
+import { progetto, plugin as tutti } from '@/data/progetti';
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l), p = progetto('plugin', l), plugin = tutti(l);
 ---
 
 <section class="sezione ferma plugin" id="plugin" data-scena="plugin" data-con-mano aria-labelledby="t-plugin">
   <div class="dentro">
     <div class="testa">
-      <h2 id="t-plugin" class="solo-voce">Sei plugin per Claude Code</h2>
-      <div class="nomi" role="tablist" aria-label="Plugin" aria-orientation="vertical" data-plugin>
+      <h2 id="t-plugin" class="solo-voce">{t('Sei plugin per Claude Code', 'Six plugins for Claude Code')}</h2>
+      <div class="nomi" role="tablist" aria-label={t('Plugin', 'Plugins')} aria-orientation="vertical" data-plugin>
         {plugin.map((g, i) => (
           <button type="button" role="tab" id={`tab-${g.nome}`} aria-controls="scheda-plugin" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-fa={g.fa} data-nome={g.nome}>
             <span>/{g.nome}</span>
@@ -18,13 +19,13 @@ const p = progetto('plugin');
     </div>
     <Carta p={p} lato={-0.18} />
     <div class="scheda">
-      <p class="corpo">Sei plugin per Claude Code, pubblici e con licenza MIT.</p>
+      <p class="corpo">{t('Sei plugin per Claude Code, pubblici e con licenza MIT.', 'Six plugins for Claude Code, public and under the MIT licence.')}</p>
       <div role="tabpanel" id="scheda-plugin" aria-labelledby={`tab-${plugin[0]!.nome}`} class="descrizione" data-descrizione>
         <p>{plugin[0]!.fa}</p>
       </div>
       <div class="comando">
         <code data-comando>claude plugin install {plugin[0]!.nome}@lorenzo-plugins</code>
-        <button type="button" class="tasto" data-copia-comando>Copia</button>
+        <button type="button" class="tasto" data-copia-comando>{t('Copia', 'Copy')}</button>
       </div>
       <a class="tasto" href={p.link!.href}>{p.link!.testo}</a>
     </div>
