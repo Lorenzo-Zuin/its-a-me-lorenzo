@@ -58,12 +58,23 @@ export class Palco {
     return m;
   }
 
-  /** La punta di metallo della penna: un cono di pochi giri, che segue la penna. */
-  private puntale() {
-    const PROFILO: [number, number][] = [[0, 0.0002], [0.0004, 0.0004], [0.0032, 0.0011], [0.0125, 0.0031], [0.0138, 0.0034]], M = 20, pos: number[] = [], uv: number[] = [], idx: number[] = [];
-    PROFILO.forEach(([x, r], i) => { for (let k = 0; k <= M; k++) { const a = (k / M) * Math.PI * 2; pos.push(x, Math.cos(a) * r, Math.sin(a) * r); uv.push(k / M, x / 0.0138); if (i && k) { const q = i * (M + 1) + k; idx.push(q, q - 1, q - M - 2, q, q - M - 2, q - M - 1); } } });
-    const g = new Geometry(this.gl, { position: { size: 3, data: new Float32Array(pos) }, uv: { size: 2, data: new Float32Array(uv) }, index: { data: new Uint16Array(idx) } });
-    new Mesh(this.gl, { geometry: g, program: this.programma(glsl.metallo, {}), frustumCulled: false }).setParent(this.pezzi.penna!);
+  /**
+   * Le parti della penna che nel modello mancano, perché a riposo nessuno le vede: la punta, il fondo del fusto e il pulsante.
+   * Sono profili girati attorno all'asse, appena più stretti del modello, che resta sopra dove c'è.
+   */
+  private completaPenna() {
+    const M = 24, blu = [0.12, 0.33, 0.8], metallo = [0.6, 0.615, 0.63];
+    const parti: [number[], [number, number][]][] = [
+      [metallo, [[0, 0.0002], [0.0004, 0.0004], [0.0032, 0.0011], [0.0125, 0.0031], [0.0138, 0.0034]]],
+      [blu, [[0.0138, 0.0032], [0.015, 0.0042], [0.023, 0.0046], [0.1289, 0.0046], [0.1308, 0.0043], [0.1309, 0]]],
+      [metallo, [[0.13, 0.0023], [0.1384, 0.0023], [0.1394, 0.0018], [0.1394, 0]]],
+    ];
+    for (const [tinta, profilo] of parti) {
+      const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+      profilo.forEach(([x, r], i) => { for (let k = 0; k <= M; k++) { const a = (k / M) * Math.PI * 2; pos.push(x, Math.cos(a) * r, Math.sin(a) * r); uv.push(k / M, i); if (i && k) { const q = i * (M + 1) + k; idx.push(q, q - 1, q - M - 2, q, q - M - 2, q - M - 1); } } });
+      const g = new Geometry(this.gl, { position: { size: 3, data: new Float32Array(pos) }, uv: { size: 2, data: new Float32Array(uv) }, index: { data: new Uint16Array(idx) } });
+      new Mesh(this.gl, { geometry: g, program: this.programma(glsl.metallo, { uTinta: { value: tinta } }), frustumCulled: false }).setParent(this.pezzi.penna!);
+    }
   }
 
   /** Le tre immagini di una luce: oggetti, piano, muro. */
@@ -111,7 +122,7 @@ export class Palco {
       m.setParent(this.scena);
     }
     insegna.pezzi = ['dietro', 'centro', 'davanti', 'nome'].map((n) => this.pezzi[`segno_${n}`]!);
-    this.puntale();
+    this.completaPenna();
     // Questa moneta sta sotto un'altra: la sua faccia è al buio, quindi in volo usa quella della vicina.
     this.pezzi.moneta_1!.geometry = this.pezzi.moneta_3!.geometry;
     // I due coni: metà sinistra e metà destra dei vertici, misurate lungo il fronte della cassa.

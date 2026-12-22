@@ -236,12 +236,12 @@ void main() {
 
 /** Alluminio con la luce calcolata qui: la finestra di giorno, la lampada di sera. */
 export const metallo = `${testa}
-in vec2 vUv; in vec3 vMondo; out vec4 colore;
+in vec2 vUv; in vec3 vMondo; out vec4 colore; uniform vec3 uTinta;
 ${comune}
 void main() {
   vec3 n = normalize(cross(dFdx(vMondo), dFdy(vMondo))), l = mix(normalize(vec3(-.6, .75, .3)), normalize(vec3(.585, .4385, -.255) - vMondo), clamp(uOra.y, 0., 1.));
   float d = max(dot(n, l), 0.), riga = pow(d, 14.);
-  colore = fuori(vec3(.60, .615, .63) * (.42 + .5 * d) * (uOra.x + uOra.y * .8) + riga * .35 * (uOra.x + uOra.y), 1.);
+  colore = fuori(uTinta * (.42 + .5 * d) * (uOra.x + uOra.y * .8) + riga * .35 * (uOra.x + uOra.y), 1.);
 }`;
 
 /** Un foglio del taccuino che si piega: `angolo` è l'inclinazione della carta in quel punto, 0 a destra e π a sinistra. */
