@@ -207,7 +207,7 @@ function tamburi() {
   return t;
 }
 
-/** Quattro carte in mano, un dado, una pedina, le monete, tastiera e mouse. */
+/** Quattro carte in mano, un dado, un mattoncino, le monete, tastiera e mouse. */
 function giochi() {
   const t = new Mano().scrivi(t_('giochi', 'games'), 52, 122, 72), seme = (n: string, x: number, y: number, k: number, r: number) => { const f = () => { for (const p of SEMI[n]!) { const q = gira(sposta(p, x, y, k), x, y, r); if (n === 'quadri') t.spezzata(q, 0.2); else t.linea(q, 0.2); t.campo(q, n === 'picche' || n === 'fiori' ? 0.72 : 0.62, [0, 1], 240); } }; if (n === 'cuori' || n === 'quadri') t.corallo(f); else f(); };
   // La mano: la carta più a destra sta sopra le altre.
@@ -226,9 +226,15 @@ function giochi() {
   const punto = (c: P, e1: P, e2: P) => { const p: P[] = Array.from({ length: 14 }, (_, i) => { const g = (i / 13) * Math.PI * 2; return [c[0] + (e1[0] * Math.cos(g) + e2[0] * Math.sin(g)) * 0.1, c[1] + (e1[1] * Math.cos(g) + e2[1] * Math.sin(g)) * 0.1]; }); t.metti(p); t.campo(p, 0.9, [1, 0], 60); };
   const sopra: P[] = [[dx, dy - q], [q * 0.87, q * 0.5], [-q * 0.87, q * 0.5]], sin: P[] = [[dx + w[0], dy - w[1]], [q * 0.87, q * 0.5], [0, q]], des: P[] = [O, [q * 0.87, -q * 0.5], [0, q]];
   t.fine(() => { for (const [f, m] of [[sopra, [[0.5, 0.5]]], [sin, [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]]], [des, [[0.27, 0.27], [0.73, 0.27], [0.27, 0.73], [0.73, 0.73]]]] as [P[], P[]][]) for (const [s, n] of m) punto(su(f[0]!, f[1]!, f[2]!, s, n), f[1]!, f[2]!); });
-  // Pedina
-  const ped = sposta([[0, -64], [-17, -58], [-20, -40], [-13, -28], [-46, -10], [-52, 6], [-42, 14], [-22, 10], [-26, 34], [-40, 58], [-34, 64], [-10, 64], [0, 46], [10, 64], [34, 64], [40, 58], [26, 34], [22, 10], [42, 14], [52, 6], [46, -10], [13, -28], [20, -40], [17, -58], [0, -64]], 296, 654);
-  t.linea(ped, 0.3); t.campo(ped, 0.34, [0, 1]);
+  // Mattoncino: due per due, con lo stesso scorcio del dado. I bottoni davanti coprono quelli dietro.
+  const m = 34, alto = 41, bot = 8, rx = m * 0.38, ry = m * 0.22, mat = (i: number, j: number, h = 0): P => [298 + (i - j) * 0.87 * m, 590 + (i + j) * 0.5 * m - h];
+  for (const [i, j] of [[1.5, 1.5], [1.5, 0.5], [0.5, 1.5], [0.5, 0.5]] as P[]) {
+    const [x, y] = mat(i, j, bot), fianco: P[] = [[x - rx, y], [x - rx, y + bot], ...arco(x, y + bot, rx, ry, 0.5, -0.5), [x + rx, y]];
+    t.giro(x, y, rx, ry, 0).metti(fianco); t.copri(arco(x, y, rx, ry, 0, 1)); t.copri(fianco);
+  }
+  const giuL = mat(0, 2, -alto), giuC = mat(2, 2, -alto), giuR = mat(2, 0, -alto);
+  t.spezzata([mat(0, 0), mat(2, 0), mat(2, 2), mat(0, 2), mat(0, 0)]).spezzata([mat(0, 2), giuL, giuC, giuR, mat(2, 0)]).spezzata([mat(2, 2), giuC]);
+  t.corallo(() => { t.campo([mat(0, 0), mat(2, 0), mat(2, 2), mat(0, 2)], 0.2); t.campo([mat(0, 2), mat(2, 2), giuC, giuL], 0.36); t.campo([mat(2, 2), mat(2, 0), giuR, giuC], 0.62); }); t.scopri();
   // Monete
   const mx = 486; for (let i = 0; i < 4; i++) { const y = 660 + i * 17, x = mx + [0, 5, -3, 2][i]!; if (!i) { t.giro(x, y, 60, 19, 0); t.fine(() => t.giro(x, y, 47, 14, 0.2)); t.copri(arco(x, y, 60, 19, 0, 1)); } t.metti([[x - 60, y], [x - 60, y + 15], ...arco(x, y + 15, 60, 19, 0.5, -0.5), [x + 60, y]]); t.fine(() => { for (let k = 0; k < 9; k++) { const g = 0.06 + k * 0.0475, c = Math.cos(g * Math.PI * 2) * 60, s = Math.sin(g * Math.PI * 2) * 19; t.spezzata([[x + c, y + s + 3], [x + c, y + s + 12]], 0.1); } }, 1.6); t.copri([[x - 60, y], ...arco(x, y + 15, 60, 19, 0.5, -0.5), [x + 60, y]]); }
   t.scopri(); t.corallo(() => t.campo([[mx - 60, 660], ...arco(mx, 726, 60, 19, 0.5, -0.5), [mx + 60, 660], ...arco(mx, 660, 60, 19, 1, -0.5)], 0.22));

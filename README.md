@@ -46,7 +46,7 @@ src/
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
   marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
   suoni/         musica.ts (la musica generata), tasto.ts (accende e spegne), spotify.ts (il riquadro del brano)
-  data/          progetti.ts e persona.ts: i contenuti; moka.ts: il documento aperto in Docs Review
+  data/          progetti.ts e persona.ts: i contenuti
 scripts/carte/      il disegno delle carte e lo script che lo trasforma in WebP
 scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
 ```
@@ -67,8 +67,8 @@ La scena è modellata e illuminata in Blender. Gli script calcolano la luce una 
 browser disegna oggetti già illuminati, senza luci né ombre da calcolare. Ci sono due luci, giorno e sera, e la lampada
 passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del sistema.
 
-Gli oggetti da aprire sono dieci: telefono, tablet, portatile, tovagliolo, mazzo, cassa, rullante, taccuino, ciotola di
-ramen e biglietto da visita. Tazza, pianta, monete, dadi e stilo sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
+Gli oggetti da aprire sono undici: telefono, tablet, portatile, tovagliolo, mazzo, cassa, rullante, taccuino, ciotola di
+ramen, mensola con i Lego e biglietto da visita. Tazza, pianta, monete, dadi e stilo sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
 `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto. Così la chiusura può partire anche a metà strada.
 
 ### Movimenti
@@ -77,6 +77,21 @@ All'arrivo ogni oggetto mostra per un attimo il suo nome. Un clic o un tocco apr
 nell'oggetto sotto il puntatore, e ancora in avanti nel suo sito a tutto schermo; all'indietro esce. Quando il puntatore è sopra un
 sito, dopo il primo movimento la rotella lo scorre. Con la tastiera, Tab mostra l'elenco delle voci sopra la barra: è lo stesso
 elenco della pagina senza 3D.
+
+Sul telefono la scrivania ha tre tappe, elencate in `TAPPE` di `scrivania.ts`: a riposo la vista è sempre in una delle tre, dove
+gli oggetti stanno interi. Il segno sopra la barra indica quale. I gesti sono gli stessi sulla scena e sul pannello:
+
+- di lato si va lungo la scrivania: da una tappa all'altra, oppure, con un oggetto aperto, a quello vicino;
+- giù il pannello si chiude, e la camera lo segue;
+- un tocco apre.
+
+Il punto toccato resta sotto il dito. Al rilascio la vista continua con la velocità del dito fino alla tappa.
+
+### La mensola
+
+Il razzo e il torii sono fatti di mattoni separati, in `scripts/scrivania/mensola.py`. Ogni mattone ha la sua luce anche per le
+facce che gli altri coprono, così resta corretto quando il modello è smontato. La mensola usa immagini proprie, `mensola-*.webp`:
+per cambiarla sono sufficienti `prepara_mensola.py` e le cotture `mensola`, `smontata`, `libera` e `muro`.
 
 ### I siti negli schermi
 
@@ -134,7 +149,7 @@ python3 scarica.py     # la pianta e i legni da Poly Haven
 Per rifare le due foto `ferma`: `npm run build` e poi `npm run ferma`.
 
 La pianta e i legni sono di [Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in
-`scripts/scrivania/mod.py`. Le icone, e la corona sulla sterlina, sono di [Phosphor](https://phosphoricons.com), con licenza MIT.
+`scripts/scrivania/mod.py` e `mensola.py`. Le icone, e la corona sulla sterlina, sono di [Phosphor](https://phosphoricons.com), con licenza MIT.
 I caratteri Archivo, Outfit ed EMS Tech hanno licenza OFL: i testi sono in `public/font`.
 
 ## Come funziona il movimento delle carte

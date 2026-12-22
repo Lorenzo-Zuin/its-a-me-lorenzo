@@ -162,7 +162,7 @@ export class Regia {
     let x0 = 0, giro0 = 0, mossa = 0, xPrima = 0, tPrima = 0, vel = 0;
     el.addEventListener('pointerdown', (e) => {
       if (e.button) return;
-      x0 = xPrima = e.clientX; tPrima = e.timeStamp; giro0 = c.giro.x; mossa = 0; vel = 0;
+      x0 = xPrima = e.clientX; tPrima = e.timeStamp; giro0 = c.verso; mossa = 0; vel = 0; // la faccia scelta, anche se il giro di prima non è ancora finito
       el.setPointerCapture(e.pointerId);
       c.presa = true;
     });
@@ -184,7 +184,7 @@ export class Regia {
       if (mossa < 6) return;
       const pari = (n: number) => Math.round(n / PI);
       if (c.nome === 'coperta') { c.verso = pari(giro0) * PI; el.dispatchEvent(new CustomEvent('rifiuta')); return; }
-      let n = pari(c.giro.x + vel * 1.1);
+      let n = pari(c.verso + vel * 1.1); // dov'è il dito, non dov'è arrivato il disegno: vale anche se il telefono è lento
       n = limita(n, pari(giro0) - 1, pari(giro0) + 1);
       c.verso = n * PI;
       c.giro.v += vel * 5;

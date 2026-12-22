@@ -25,5 +25,7 @@ export class Inseguitore {
   }
   /** Porta un solo valore in un altro punto, senza cambiargli la velocità. */
   sposta(i: number, x: number) { this.x[i] = this.m[i] = x; }
+  /** Gli dà una velocità: al rilascio del dito il movimento continua da dov'era. */
+  lancia(i: number, v: number) { this.v[i] = this.w[i] = v; }
   metti(meta: number[]) { this.x.set(meta); this.m.set(meta); this.v.fill(0); this.w.fill(0); }
 }

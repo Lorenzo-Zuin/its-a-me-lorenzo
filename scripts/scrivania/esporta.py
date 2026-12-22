@@ -1,11 +1,11 @@
 """Terza fase: la geometria per la pagina. Posizioni a 16 bit, indici in differenze, tutto dentro un gzip che il browser apre da sé.
 Coordinate nel verso del web: x a destra, y in alto, z verso chi guarda."""
 import bpy, sys, os, json, gzip, struct, math; import numpy as np; from mathutils import Matrix, Vector
-QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; sys.path.insert(0, QUI); import mod; from scena import INGREDIENTI
+QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; sys.path.insert(0, QUI); import mod; from scena import INGREDIENTI; from mensola import MATTONI, FERMI
 SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
 bpy.ops.wm.open_mainfile(filepath=QUI+'/scena.blend'); O = {o.name: o for o in bpy.data.objects if 'pezzo' in o}
 W = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # da Blender al web
-MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'tavoletta', 'biglietto', 'tovagliolo', 'penna']+INGREDIENTI
+MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'tavoletta', 'biglietto', 'tovagliolo', 'penna']+INGREDIENTI+MATTONI
 pezzi, dati, scatole = [], [], {}
 def triangoli(o, M):
     me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['atlante'].data if 'atlante' in me.uv_layers else None; P, U = [], []; gira = M.determinant() < 0
@@ -26,12 +26,14 @@ def aggiungi(nome, P, U, dove=None, rot=None):
     pezzi.append(d); a = np.array(cod, 'u2')
     for col in range(5): c = dv[:, col].astype('u2'); dati.append((c & 255).astype('u1').tobytes()); dati.append((c >> 8).astype('u1').tobytes())
     dati.append((a & 255).astype('u1').tobytes()); dati.append((a >> 8).astype('u1').tobytes())
-P, U = [], []
+P, U, PM, UM = [], [], [], []
 for k, o in O.items():
     c = [W @ (o.matrix_world @ Vector(b)) for b in o.bound_box]; scatole[k] = [[round(min(q[i] for q in c), 4) for i in range(3)], [round(max(q[i] for q in c), 4) for i in range(3)]]
     if k in MOBILI+['piano', 'tappeto', 'muro', 'tazza', 'coni', 'brodo']: continue
-    p, u = triangoli(o, W @ o.matrix_world); P += p; U += u
-aggiungi('fissi', P, U); 
+    p, u = triangoli(o, W @ o.matrix_world)
+    if k in FERMI: PM += p; UM += u
+    else: P += p; U += u
+aggiungi('fissi', P, U); aggiungi('mensola', PM, UM)  # la mensola legge un'altra immagine
 for k in MOBILI:
     o = O[k]; M = o.matrix_world; loc, rot, sca = M.decompose(); S = Matrix.Diagonal((*sca, 1)); L = W @ S  # la mesh ruotata nel verso del web, il giro resta fuori
     q = (W.to_quaternion() @ rot @ W.to_quaternion().inverted()); p, u = triangoli(o, L)

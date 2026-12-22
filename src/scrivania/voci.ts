@@ -72,8 +72,10 @@ function corpo(m: Mesh): Corpo {
   return { m, da, a };
 }
 
+/** La mensola: `cambia` smonta o rimonta uno dei due modelli, `smontati` dice come sono. */
+export type Lego = Voce & { cambia(i: number): void; smontati(): boolean[]; colpita(g: Raggio): number };
 export type IdSito = 'bucklet' | 'docs' | 'zenit' | 'napkin';
-export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; scegli(i: number): void; sfoglia(i: number): void; assaggia(i: number): void }): Voce[] {
+export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; scegli(i: number): void; sfoglia(i: number): void; assaggia(i: number): void; smonta(i: number): void; scatta(alto: number): void }): Voce[] {
   const { pezzi, modello, zona } = palco, B = modello.scatole;
   const scatola = (...n: string[]): [Terna, Terna][] => n.map((x) => B[x]!);
   const base = { q: 0, t: 0 }, INTERO = [0, 0, 1, 1];
@@ -480,7 +482,57 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     } as Voce & { scelta: number; colpita(g: Raggio): number };
   })();
 
-  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, giappone, contatti];
+  // ---- Mensola: il razzo e il torii vanno in pezzi e tornano interi, un mattone alla volta ---------------------------------------
+  const lego = ((): Lego => {
+    /** Di quanto si allontana ogni pezzo, dal basso in alto: a destra, in su, verso chi guarda, e il giro attorno all'asse verticale. */
+    const gruppo = (nome: string, via: number[][]) => {
+      const parti = via.map(([x, y, z, giro], i) => {
+        const m = pezzi[`${nome}_${i + 1}`]!, c = corpo(m), casa = riposo(m);
+        return { m, casa, via: v3([x!, y!, z!]), giro: giro!, x: 0, raggio: Math.min(0.03, Math.hypot(...c.a.map((v, j) => v - c.da[j]!)) / 2) };
+      });
+      return { parti, smontato: false, da: 9 };
+    };
+    const razzo = gruppo('razzo', Array.from({ length: 9 }, (_, i) => [Math.sin(i * 1.9) * 0.004, 0.012 + i * 0.0092, 0.006 + Math.cos(i * 1.9) * 0.004, (i % 2 ? -1 : 1) * (0.5 + i * 0.12)]));
+    const torii = gruppo('torii', [[-0.010, 0.014, 0.008, -0.5], [0.010, 0.017, 0.008, 0.5], [0, 0.030, 0.012, 0.35], [0, 0.044, 0.006, -0.3], [0, 0.060, 0.010, 0.25]]);
+    const gruppi = [razzo, torii]; let mano = false;
+    const cambia = (g: (typeof gruppi)[number], smontato: boolean) => { if (g.smontato === smontato) return; g.smontato = smontato; g.da = 0; };
+    const insieme = (n: string, quanti: number): [Terna, Terna] => { const s = scatola(...Array.from({ length: quanti }, (_, i) => `${n}_${i + 1}`)); return [[0, 1, 2].map((i) => Math.min(...s.map((x) => x[0][i]!))) as Terna, [0, 1, 2].map((i) => Math.max(...s.map((x) => x[1][i]!))) as Terna]; };
+    return {
+      ...base, id: 'lego', vista: { mira: [0.172, 0.428, -0.425], angolo: -9 * G, alto: 9 * G, largo: 0.31, alta: 0.252 }, scatole: [...scatola('mensola', 'sciolti'), insieme('razzo', 9), insieme('torii', 5)],
+      smontati: () => gruppi.map((g) => g.smontato),
+      cambia(i) { mano = true; cambia(gruppi[i]!, !gruppi[i]!.smontato); },
+      /** Quale dei due sta sotto il raggio: 0 il razzo, 1 il torii, -1 niente. */
+      colpita(g) {
+        let chi = -1, vicino = 9;
+        gruppi.forEach(({ parti }, i) => { for (const p of parti) { const v = new Vec3().copy(p.m.position).sub(g.o), t = v.dot(g.d); if (t < vicino && v.sub(new Vec3().copy(g.d).multiply(t)).len() < p.raggio * 0.85) { vicino = t; chi = i; } } });
+        return chi;
+      },
+      punta(g) { return !!g && this.q > 0.8 && this.colpita(g) >= 0; },
+      tocca(g) { const i = this.colpita(g); if (this.q < 0.6 || i < 0) return false; dati.smonta(i); return true; },
+      posa(q, _t, ora) {
+        const k = morbida(limita(q * 1.15));
+        for (const { parti } of gruppi) parti.forEach((p, i) => {
+          // Parte veloce e rallenta; al ritorno parte piano e arriva con uno scatto.
+          const s = (1 - (1 - p.x) ** 2.4) * k, su = new Vec3().copy(p.casa.p).add(p.via); su.y += Math.sin(ora * 1.5 + i * 0.9) * 0.0011;
+          p.m.position.copy(p.casa.p).lerp(su, s); p.m.quaternion.copy(per(giraY((p.giro + Math.sin(ora * 0.6 + i) * 0.12) * s), p.casa.g));
+        });
+      },
+      sempre(dt) {
+        if (this.q <= 0) { mano = false; for (const g of gruppi) { g.smontato = false; g.da = 9; for (const p of g.parti) p.x = 0; } return; }
+        // All'apertura vanno in pezzi e tornano interi da soli, il razzo e poi il torii; poi decide chi guarda.
+        if (!mano) { cambia(razzo, this.t > 0.25 && this.t < 2.1); cambia(torii, this.t > 0.45 && this.t < 3.5); }
+        for (const g of gruppi) {
+          g.da += dt; const n = g.parti.length;
+          g.parti.forEach((p, i) => {
+            if (g.da < (g.smontato ? (n - 1 - i) * 0.05 : i * 0.15)) return;
+            const prima = p.x; p.x = limita(p.x + (g.smontato ? dt / 0.6 : -dt / 0.42)); if (prima > 0 && p.x === 0 && this.q >= 1) dati.scatta(0.8 + (i / n) * 0.7);
+          });
+        }
+      },
+    } as Lego;
+  })();
+
+  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, giappone, lego, contatti];
 }
 /** Dove cadono i giri di un filo: un terzo sta nella curva sopra le bacchette, che ne occupa solo un ottavo. */
 const lungoFilo = (x: number) => { const a = x - 0.5, b = Math.abs(a); return 0.5 + Math.sign(a) * (b < 1 / 6 ? b * 0.36 : 0.06 + (b - 1 / 6) * 1.32); };

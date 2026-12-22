@@ -1,6 +1,7 @@
-"""Seconda fase: cuoce la luce. uso: cuoci.py <giorno|sera> <chiuso|aperto|sollevati|con|senza|muro> <lato> <campioni>"""
+"""Seconda fase: cuoce la luce. uso: cuoci.py <giorno|sera> <chiuso|aperto|sollevati|con|senza|muro|mensola|smontata|libera> <lato> <campioni>"""
 import sys, os, math, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scena import *
+from mensola import MATTONI, FERMI
 modo, cosa, lato, camp = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]); t0 = time.time()
 bpy.ops.wm.open_mainfile(filepath=QUI+'/scena.blend'); O = {o.name: o for o in bpy.data.objects if 'pezzo' in o}
 luce(modo, O); motore(camp); s = bpy.context.scene; s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; s.render.use_persistent_data = True; s.cycles.sample_clamp_indirect = 4
@@ -25,7 +26,7 @@ def cuoci(gruppi, W, H, file, prima=lambda n: None):
     im.filepath_raw = f'{os.environ.get('COTTO', QUI+'/cotto')}/{file}.exr'; im.file_format = 'OPEN_EXR'; im.save(); print(file, W, H, round(time.time()-t0), 's', flush=True)
 if cosa in ('chiuso', 'aperto'):
     if cosa == 'aperto': O['quaderno_copertina'].rotation_euler.y = math.radians(-177); bpy.context.view_layer.update(); nomi = ['quaderno', 'quaderno_interno', 'brodo', 'ciotola']
-    else: nomi = [k for k in O if k not in FONDO+['quaderno', 'quaderno_interno', 'brodo', 'ciotola']]
+    else: nomi = [k for k in O if k not in FONDO+['quaderno', 'quaderno_interno', 'brodo', 'ciotola']+MATTONI+FERMI]
     if cosa == 'aperto':  # il brodo e la ciotola si cuociono senza ciò che ci sta sopra: quando si solleva non resta un'ombra vuota
         for k in INGREDIENTI: O[k].hide_render = True
     cuoci([nomi], lato, lato, f'{modo}-{cosa}')
@@ -33,6 +34,14 @@ elif cosa == 'sollevati':  # ogni ingrediente da solo: la parte che gli altri co
     def solo(k):
         for i in INGREDIENTI+['ciotola', 'brodo']: O[i].hide_render = i != k
     cuoci([[i] for i in INGREDIENTI], lato, lato, f'{modo}-{cosa}', lambda n: solo(n[0]))
+elif cosa == 'mensola': cuoci([MATTONI+FERMI], lato, lato, f'{modo}-mensola')
+elif cosa == 'smontata':  # ogni mattone da solo, per le facce che gli altri coprono
+    def solo(k):
+        for i in MATTONI: O[i].hide_render = i != k
+    cuoci([[i] for i in MATTONI], lato, lato, f'{modo}-smontata', lambda n: solo(n[0]))
+elif cosa == 'libera':  # la mensola senza razzo e torii
+    for i in MATTONI: O[i].hide_render = True
+    cuoci([FERMI], lato, lato, f'{modo}-libera')
 elif cosa in ('con', 'senza'):
     # Colore uniforme: la venatura la rimette la pagina, qui interessa solo la luce che arriva.
     for k, (c, r) in {'piano': (LEGNO, .42), 'tappeto': (FELTRO, .95)}.items(): O[k].data.materials[0] = mat('uniforme_'+k, c, r)

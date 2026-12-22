@@ -22,7 +22,7 @@ const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin
 const chi = [
   { nome: t('Lavoro', 'Work'), testo: t('Software engineer a Venezia. Sviluppo app, siti e plugin per Claude Code.', 'Software engineer in Venice. I build apps, sites and plugins for Claude Code.'), nota: t('Il taccuino cambia pagina anche trascinando un foglio.', 'Drag a page of the notebook to turn it.') },
   { nome: t('Scienza', 'Science'), testo: t('Le mie materie preferite sono astronomia, fisica e chimica.', 'My favourite subjects are astronomy, physics and chemistry.'), nota: t('Nel taccuino i pianeti sono nella posizione di oggi e la luna è nella fase di oggi.', 'In the notebook the planets are where they are today, and the moon is in today’s phase.') },
-  { nome: t('Hobby', 'Hobbies'), testo: t('Suono la batteria da un paio d’anni. Gioco da tavolo e su PC, e colleziono monete, carte da gioco e carte Pokémon.', 'I have been playing the drums for a couple of years. I play board games and PC games, and I collect coins, playing cards and Pokémon cards.'), nota: t('Il rullante sulla scrivania suona la battuta scritta nel taccuino.', 'The snare drum on the desk plays the bar written in the notebook.') },
+  { nome: t('Hobby', 'Hobbies'), testo: t('Suono la batteria da un paio d’anni. Gioco da tavolo e su PC, costruisco con i Lego e colleziono monete, carte da gioco e carte Pokémon.', 'I have been playing the drums for a couple of years. I play board games and PC games, build with Lego, and collect coins, playing cards and Pokémon cards.'), nota: t('Il rullante sulla scrivania suona la battuta scritta nel taccuino.', 'The snare drum on the desk plays the bar written in the notebook.') },
 ];
 /** Gli ingredienti della ciotola, nell'ordine di `voci.ts`. */
 const ramen = [
@@ -33,7 +33,7 @@ const ramen = [
   { nome: 'Nori', scritto: '海苔', testo: t('Alga essiccata in fogli sottili.', 'Seaweed dried in thin sheets.') },
   { nome: 'Negi', scritto: 'ねぎ', testo: t('Cipollotto tagliato fine.', 'Finely sliced spring onion.') },
 ];
-const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
+const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
 const icone: Record<string, string> = { GitHub: github, LinkedIn: linkedin, Email: email };
 const link = (id: 'bucklet' | 'docs' | 'zenit' | 'plugin') => progetto(id, l).link!;
 const sito = (id: 'bucklet' | 'docs' | 'zenit') => ({ id, nome: progetto(id, l).nome, pubblico: link(id).href, ...progetto(id, l).sito! });
@@ -55,7 +55,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
         r.classList.add('viva');
         // I file della scena partono subito, senza aspettare il programma che li usa.
         var o = r.dataset.ora, larga = matchMedia('(min-width: 1000px)').matches;
-        ['geometria.bin', r.lang === 'en' ? 'docs-en.webp' : 'docs.webp', 'legno.webp', 'ombre.webp', 'curva.png', 'luce-' + o + '.webp', 'muro-' + o + '.webp', 'oggetti-' + o + (larga ? '-4' : '-2') + '.webp'].forEach(function (f) {
+        ['geometria.bin', r.lang === 'en' ? 'docs-en.webp' : 'docs.webp', 'legno.webp', 'ombre.webp', 'curva.png', 'luce-' + o + '.webp', 'muro-' + o + '.webp', 'oggetti-' + o + (larga ? '-4' : '-2') + '.webp', 'mensola-' + o + (larga ? '-2' : '-1') + '.webp'].forEach(function (f) {
           var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '/scrivania/' + f; document.head.append(l);
         });
         r.riserva = setTimeout(function () { if (!r.classList.contains('pronta')) r.classList.remove('viva'); }, 20000);
@@ -68,12 +68,13 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   <header class="scena">
     <picture>
       <source media="(max-width: 999px) and (orientation: portrait)" srcset="/scrivania/ferma-alta.webp" width="1080" height="1080" />
-      <img class="ferma" src="/scrivania/ferma.webp" width="1920" height="1200" alt={t('La scrivania vista dall’alto: portatile, telefono, tablet, stereo, rullante, una ciotola di ramen, taccuino, mazzo di carte, un tovagliolo di carta e biglietti da visita.', 'The desk from above: laptop, phone, tablet, stereo, snare drum, a bowl of ramen, notebook, deck of cards, a paper napkin and business cards.')} loading="lazy" />
+      <img class="ferma" src="/scrivania/ferma.webp" width="1920" height="1200" alt={t('La scrivania vista dall’alto: portatile, telefono, tablet, stereo, rullante, una ciotola di ramen, taccuino, mazzo di carte, un tovagliolo di carta e biglietti da visita. Sul muro, una mensola con un razzo e un torii di Lego.', 'The desk from above: laptop, phone, tablet, stereo, snare drum, a bowl of ramen, notebook, deck of cards, a paper napkin and business cards. On the wall, a shelf with a Lego rocket and a Lego torii.')} loading="lazy" />
     </picture>
     <canvas id="scena" aria-hidden="true"></canvas>
     <h1>{persona.nome}</h1>
     <p class="attesa" role="status"><span class="solo-voce">{t('Caricamento della scrivania', 'Loading the desk')}</span><Marchio class="gira" /></p>
     <p class="cartello" aria-hidden="true"></p>
+    <p class="tappe" aria-hidden="true"><i></i><i></i><i></i></p>
   </header>
 
   <div class="schermi">
@@ -206,6 +207,16 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
 
+    <section id="lego" aria-labelledby="t-lego">
+      <h2 id="t-lego" tabindex="-1">Lego</h2>
+      <p>{t('I Lego sono un altro mio hobby. Sulla mensola ci sono un razzo e un torii, il portale dei santuari giapponesi.', 'Lego is another hobby of mine. On the shelf there are a rocket and a torii, the gate of a Japanese shrine.')}</p>
+      <p class="solo-viva">{t('Un tocco li smonta, un altro li rimonta.', 'Tap one to take it apart, tap it again to rebuild it.')}</p>
+      <div class="azioni solo-viva-riga">
+        {[[t('Smonta il razzo', 'Take the rocket apart'), t('Rimonta il razzo', 'Rebuild the rocket')], [t('Smonta il torii', 'Take the torii apart'), t('Rimonta il torii', 'Rebuild the torii')]].map(([via, su]) => <button type="button" class="tasto sobrio doppio" data-lego><span class="se-intero">{via}</span><span class="se-smontato">{su}</span></button>)}
+      </div>
+      <a class="chiudi" href="#">{chiudi}</a>
+    </section>
+
     <section id="batteria" class="larga" aria-labelledby="t-batteria">
       <h2 id="t-batteria" tabindex="-1">{t('Batteria', 'Drums')}</h2>
       <p class="solo-viva">{t('Le bacchette suonano il ritmo scritto nella griglia.', 'The sticks play the beat written in the grid.')}</p>
@@ -284,7 +295,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .scena { position: relative; }
   .scena img { display: block; width: 100%; height: min(52svh, 100vw); object-fit: cover; object-position: 50% 62%; }
   .scena h1 { padding: 1.6rem var(--bordo) 0; font-size: clamp(3rem, min(8vw, 13svh), 7rem); }
-  #scena, .attesa, .cartello, .chiudi, .solo-viva, .solo-viva-riga, .luce, .schermi, .viva .scena picture { display: none; }
+  #scena, .attesa, .cartello, .tappe, .chiudi, .solo-viva, .solo-viva-riga, .luce, .schermi, .viva .scena picture { display: none; }
+  html:not(.viva) :is(.solo-viva, .solo-viva-riga) { display: none; }
   .barra { padding: 1.2rem var(--bordo) 0; }
   .chi { display: flex; align-items: center; gap: 0.9rem; }
   .casa { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--raggio); }
@@ -300,7 +312,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .voci a { display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color 0.2s, color 0.2s, scale 0.35s var(--molla); }
   .voci a:hover { background: var(--comando-su); }
   .voci a:active { scale: 0.95; }
-  main { display: grid; gap: 1rem; padding: 3rem var(--bordo) 5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+  main { columns: 24rem; column-gap: 1rem; padding: 3rem var(--bordo) 4rem; }
+  html:not(.viva) main > section { margin-bottom: 1rem; break-inside: avoid; }
   main > section { --testo: var(--scritto); --fondo: var(--foglio); position: relative; display: grid; gap: 1rem; justify-items: start; min-width: 0; padding: clamp(1.4rem, 2.2vw, 2rem); border-radius: var(--pannello); background: var(--foglio); color: var(--scritto); }
   main h2 { font-size: clamp(2.1rem, 2.9vw, 2.7rem); line-height: 1.04; padding-right: 5.5rem; color: var(--titolo); outline: none; }
   main h2:focus-visible { outline: none; }
@@ -336,6 +349,10 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   main .batteria .colpi button { height: clamp(34px, 3.4vw, 46px); }
   main .batteria .piano { background: var(--b-quarto); color: var(--b-testo); }
   [data-musica][aria-pressed='true'] .se-ferma, [data-musica][aria-pressed='false'] .se-suona { display: none; }
+  /* Due scritte nello stesso posto: il tasto non cambia misura. */
+  .doppio { display: grid; }
+  .doppio span { grid-area: 1 / 1; }
+  [data-lego]:not([data-smontato]) .se-smontato, [data-lego][data-smontato] .se-intero { visibility: hidden; }
   .canali { display: grid; gap: 0.5rem; width: 100%; margin: 0; padding: 0; list-style: none; }
   .canali a { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.9rem; padding: 0.8rem 1rem; border-radius: var(--raggio); background: var(--tenue); color: var(--scritto); line-height: 1.25; text-decoration: none; transition: background-color 0.2s, scale 0.35s var(--molla); }
   .canali a:hover { background: var(--tenue-su); }
@@ -440,12 +457,19 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     .viva .casa { width: 44px; height: 44px; margin-left: -4px; }
     .viva .barra p { font-size: 0.875rem; }
     .viva .barra p b { font-size: 1rem; }
-    .viva .luce { padding: 0; width: 44px; min-height: 44px; justify-content: center; }
-    .viva .luce span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .viva .comandi-barra { gap: 0; } .viva .comandi-barra .musica { min-width: 44px; min-height: 44px; padding: 0; } .viva .comandi-barra .lingue { margin: 0; }
     /* Resta solo l'altra lingua: quella da scegliere. */
     .viva .lingue a[aria-current] { display: none; }
     .aperta .barra { opacity: 0; translate: 0 100%; pointer-events: none; }
+    /* Le tre tappe della scrivania: il segno chiaro scorre insieme alla vista. */
+    .viva .tappe { position: absolute; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom) + 0.9rem); display: flex; gap: 12px; margin: 0; translate: -50% 0; pointer-events: none; transition: opacity 0.3s; }
+    .tappe i { width: 8px; height: 8px; border-radius: 999px; background: rgb(3 20 42 / 0.32); }
+    .viva[data-ora='sera'] .tappe i { background: rgb(255 255 255 / 0.28); }
+    .tappe::after { content: ''; position: absolute; inset: 0 auto 0 -6px; width: 20px; border-radius: 999px; background: var(--notte); transform: translateX(calc(var(--dove, 1) * 20px)); }
+    .viva[data-ora='sera'] .tappe::after { background: var(--comando-testo); }
+    :is(.aperta, .viva:not(.pronta)) .tappe { opacity: 0; }
+    /* Il pannello si tira giù per chiuderlo. */
+    .viva main > section::before { content: ''; position: absolute; top: 0.5rem; left: 50%; width: 36px; height: 4px; border-radius: 999px; background: currentColor; opacity: 0.28; translate: -50% 0; }
+    .viva main > section { touch-action: pan-y pinch-zoom; }
     .viva main > section.larga { width: auto; }
     .viva main > section { inset: auto 0 0; width: auto; max-height: 56svh; padding: 1.3rem 1.1rem max(1.3rem, env(safe-area-inset-bottom)); border-radius: var(--pannello) var(--pannello) 0 0; gap: 0.8rem; translate: 0 100%; }
     .viva main h2 { font-size: clamp(1.9rem, 8.6vw, 2.5rem); padding-right: 6rem; line-height: 1.1; }
@@ -453,6 +477,12 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     .cornice { padding-inline: 0.9rem 0.6rem; }
     .cornice a span { display: none; }
     .cornice i { display: inline; }
+  }
+  /* Sotto i 700 pixel anche «Musica» perde la scritta: restano tre icone uguali. */
+  @media (max-width: 699px) and (max-aspect-ratio: 5/4) {
+    .viva .luce { padding: 0; width: 44px; min-height: 44px; justify-content: center; }
+    .viva .luce span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .viva .comandi-barra { gap: 0; } .viva .comandi-barra .musica { min-width: 44px; min-height: 44px; padding: 0; } .viva .comandi-barra .lingue { margin: 0; }
   }
   @media (max-width: 999px) and (min-aspect-ratio: 5/4) { .viva .barra { min-height: 56px; padding-block: 0.25rem max(0.25rem, env(safe-area-inset-bottom)); } .viva .indice { bottom: calc(56px + 0.5rem); } .viva .barra p { font-size: 1rem; } .viva main > section { max-height: calc(100% - 56px - 1.5rem); top: 0.75rem; width: min(24rem, 46vw); padding-block: 1.1rem; gap: 0.7rem; } .viva main > section p { font-size: 1rem; line-height: 1.4; } }
   @media (prefers-reduced-motion: reduce) { .marchio use { animation: none !important; } }

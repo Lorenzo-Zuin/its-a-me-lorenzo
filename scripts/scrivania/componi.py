@@ -12,6 +12,9 @@ def curva(a, exp=0.):
     f = f'{os.environ.get('COTTO', QUI+'/cotto')}/_resa.png'; i.save_render(f, scene=s); bpy.data.images.remove(i); s.view_settings.exposure = 0
     import subprocess
     j = bpy.data.images.load(f); j.colorspace_settings.name = 'Non-Color'; c = np.empty(W*H*4, 'f'); j.pixels.foreach_get(c); bpy.data.images.remove(j); os.remove(f); return c.reshape(H, W, 4)[::-1, :, :3]
+def scopri(x, s, n):
+    """Le parti nere sono quelle coperte da un altro pezzo: lì vale la luce che il pezzo prende da solo."""
+    t = np.clip((x.sum(-1)/np.maximum(s.sum(-1), 1e-4)-.09)/.22, 0, 1); return x+(s*.85-x)*((1-t*t*(3-2*t))*n)[..., None]
 def riempi(a, m):
     """Le zone vuote prendono il colore più vicino: niente bordi scuri quando l'immagine si rimpicciolisce."""
     if min(a.shape[:2]) <= 2 or m.all(): return a
@@ -25,11 +28,13 @@ rapporti = []
 for o in ORE:
     x, m = 0, False
     for k in ('chiuso', 'aperto'): n = leggi(f'{o}-{k}')[..., 3] > .5; x = np.where(n[..., None], leggi(f'{o}-{k}-pulito')[..., :3], x); m = m | n
-    # Le parti nere degli ingredienti sono quelle coperte: lì vale la luce che prendono da soli.
-    n = leggi(f'{o}-sollevati')[..., 3] > .5; s = leggi(f'{o}-sollevati-pulito')[..., :3]; t = np.clip((x.sum(-1)/np.maximum(s.sum(-1), 1e-4)-.09)/.22, 0, 1); x = x+(s*.85-x)*((1-t*t*(3-2*t))*n)[..., None]; m = m | n
+    n = leggi(f'{o}-sollevati')[..., 3] > .5; x = scopri(x, leggi(f'{o}-sollevati-pulito')[..., :3], n); m = m | n
     x = curva(riempi(x, m), ESPOSIZIONE[o])
     if x.shape[0] >= 4096: salva(x, f'oggetti-{o}-4', 80)
     salva(x, f'oggetti-{o}-2', 84, (2048, 2048))
+    y = scopri(leggi(f'{o}-mensola-pulito')[..., :3], leggi(f'{o}-smontata-pulito')[..., :3], leggi(f'{o}-smontata')[..., 3] > .5)
+    y = np.maximum(y, leggi(f'{o}-libera-pulito')[..., :3]*(leggi(f'{o}-libera')[..., 3] > .5)[..., None]*.2); y = curva(riempi(y, leggi(f'{o}-mensola')[..., 3] > .5), ESPOSIZIONE[o])
+    salva(y, f'mensola-{o}-2', 84); salva(y, f'mensola-{o}-1', 86, (1024, 1024))
     m = leggi(f'{o}-muro-pulito')[::-1, :, :3]/np.array(ALBEDO['muro']); print(o, 'muro, luce', m.min(), np.percentile(m, 50), m.max())
     salva(np.sqrt(np.clip(m*2**ESPOSIZIONE[o]/MASSIMA, 0, 1)), f'muro-{o}', 95)
     L = {}

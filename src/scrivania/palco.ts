@@ -32,7 +32,7 @@ export class Palco {
     this.camera = new Camera(gl, { fov: 36, near: 0.05, far: 7 });
     this.vuota = new Texture(gl, { image: new Uint8Array([0, 0, 0, 255]), width: 1, height: 1, generateMipmaps: false, flipY: false });
     this.piana = new Geometry(gl, { position: { size: 3, data: new Float32Array([-0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5]) }, uv: { size: 2, data: new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]) }, index: { data: new Uint16Array([0, 1, 2, 0, 2, 3]) } });
-    for (const o of ['giorno', 'sera'] as const) this.luce[o] = Object.fromEntries(['atlante', 'luce', 'muro'].map((n) => [n, { value: this.vuota }]));
+    for (const o of ['giorno', 'sera'] as const) this.luce[o] = Object.fromEntries(['atlante', 'luce', 'muro', 'mensola'].map((n) => [n, { value: this.vuota }]));
   }
 
   /** Un nome da solo sta nella cartella della scrivania, un nome con la sua strada vale così com'è. */
@@ -78,11 +78,11 @@ export class Palco {
     }
   }
 
-  /** Le tre immagini di una luce: oggetti, piano, muro. */
+  /** Le quattro immagini di una luce: oggetti, piano, muro e mensola. */
   accendi(o: Ora) {
     return (this.carica[o] ??= (async () => {
-      const [a, l, m] = await Promise.all([this.immagine(`oggetti-${o}-${this.fine ? 4 : 2}.webp`), this.immagine(`luce-${o}.webp`), this.immagine(`muro-${o}.webp`)]);
-      this.luce[o].atlante!.value = a; this.luce[o].luce!.value = l; this.luce[o].muro!.value = m;
+      const [a, l, m, s] = await Promise.all([this.immagine(`oggetti-${o}-${this.fine ? 4 : 2}.webp`), this.immagine(`luce-${o}.webp`), this.immagine(`muro-${o}.webp`), this.immagine(`mensola-${o}-${this.fine ? 2 : 1}.webp`)]);
+      this.luce[o].atlante!.value = a; this.luce[o].luce!.value = l; this.luce[o].muro!.value = m; this.luce[o].mensola!.value = s;
     })().catch((e) => { this.carica[o] = null; throw e; }));
   }
 
@@ -97,6 +97,7 @@ export class Palco {
     const scatola = { uDa: this.scatola.da, uA: this.scatola.a, uScatola: this.scatola.forza, uGiorno: g.atlante, uSera: s.atlante };
     const oggetti = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }, { vertex: glsl.verticeTimbro });
     const due = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }, { vertex: glsl.verticeTimbro }); // monete e quaderno, visti dai due lati
+    const lego = this.programma(glsl.oggetto, { ...scatola, uGiorno: g.mensola, uSera: s.mensola, uForza: { value: 1 } }, { vertex: glsl.verticeTimbro });
     const coni = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 }, uCono: this.cono, uAvanti: { value: [Math.sin(0.2618), 0, Math.cos(0.2618)] }, uSpinta: this.spinta }, { vertex: glsl.verticeConi });
     const piano = (tappeto: number) => this.programma(glsl.banco, { uLegno: { value: legno }, uLuceGiorno: g.luce, uLuceSera: s.luce, uOmbre: { value: ombre }, uCurva: { value: curva }, uZone: this.zone, uZona: this.zona, uTappeto: { value: tappeto }, uMassima: { value: 5 } });
     this.penna.value = this.tessuto(napkin());
@@ -115,7 +116,7 @@ export class Palco {
       ...Object.fromEntries(['dietro', 'centro', 'davanti', 'nome'].map((n, i) => [`segno_${n}`, this.programma(glsl.rilievo, { ...parete, uTinta: insegna.tinte[i], uStrato: { value: i } })])),
     };
     for (const p of Object.values(modello.pezzi)) {
-      const program = speciali[p.nome] ?? (p.posto ? due : oggetti);
+      const program = speciali[p.nome] ?? (/^(mensola|razzo|torii)/.test(p.nome) ? lego : p.posto ? due : oggetti);
       const m = (this.pezzi[p.nome] = new Mesh(gl, { geometry: this.geometria(p), program, frustumCulled: false }));
       // Il piano e poi il tappetino, che non scrive la profondità: il suo bordo sottile bucava le pagine del taccuino.
       if (p.nome === 'piano') m.renderOrder = -2; else if (p.nome === 'tappeto') { m.renderOrder = -1; program.depthWrite = false; }
