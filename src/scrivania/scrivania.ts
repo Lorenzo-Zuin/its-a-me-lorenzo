@@ -6,6 +6,7 @@ import { Schermi, type Sito } from './schermi';
 import colori from '@/marchio/colori.json';
 import { Inseguitore, limita, liscia, misto, tratto } from './moto';
 import * as fogli from './fogli';
+import * as suono from '@/suoni/musica';
 import type { Terna } from './geometria';
 import { dice } from '@/testi/lingua';
 
@@ -24,7 +25,6 @@ async function avvia() {
 
   let salto = 0; const adesso = () => performance.now() / 1000 + salto; // il salto serve solo alle prove
   let viva = true;
-  let suono: typeof import('@/suoni/musica') | null = null; void import('@/suoni/musica').then((m) => { suono = m; });
   const aperture = [...document.querySelectorAll<HTMLButtonElement>('[data-taccuino] [role=tab]')];
   const schede = [...document.querySelectorAll<HTMLButtonElement>('[data-plugin] [role=tab]')];
   const ciotola = [...document.querySelectorAll<HTMLButtonElement>('[data-ciotola] [role=tab]')];
@@ -33,7 +33,7 @@ async function avvia() {
   const richiami = new Alone(palco), { insegna } = palco, schermi = new Schermi(palco, $('.schermi'), () => { contati = somma = 0; sveglia(); }), { siti } = leggiDati;
   // Un sito che accetta solo alcuni domini, da un altro indirizzo mostrerebbe l'errore del browser: lì resta la sua fotografia.
   for (const s of Object.values(siti)) if (s.accetta && !s.accetta.includes(location.hostname)) { s.dentro = false; document.getElementById(s.id)?.setAttribute('data-foto', ''); }
-  const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, legami: $('.legami'), scegli: (i) => schede[i]?.click(), assaggia: (i) => ciotola[i]?.click(), smonta: (i) => modelli[i]?.click(), scatta: (alto) => suono?.tac(alto), sfoglia: (i) => aperture[i]?.click() });
+  const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, legami: $('.legami'), scegli: (i) => schede[i]?.click(), assaggia: (i) => ciotola[i]?.click(), smonta: (i) => modelli[i]?.click(), scatta: (alto) => suono.tac(alto), sfoglia: (i) => aperture[i]?.click() });
   const voce = (id: string | null) => voci.find((v) => v.id === id) ?? null;
   const pronte = new Map<string, Promise<void>>();
   const LAMPADA: [Terna, Terna][] = [[[0.52, 0.375, -0.32], [0.65, 0.505, -0.19]], [[0.57, 0.02, -0.27], [0.6, 0.38, -0.24]], [[0.53, 0, -0.355], [0.705, 0.02, -0.18]]];
@@ -108,9 +108,9 @@ async function avvia() {
       if (v.id in siti) schermi.di(v.id).apri(siti[v.id as IdSito]);
       void prepara(v); if (gesto) { daFuoco ??= document.activeElement as HTMLElement; $<HTMLElement>('h2', p).focus({ preventScroll: true }); }
       if (da !== 'tocco') tappa = TAPPE.findIndex((x) => x.voci.includes(v.id)); // un oggetto toccato era già in vista: alla chiusura la vista torna lì
-      if (v.id === 'musica' && gesto && da !== 'lato') void import('@/suoni/musica').then((m) => { if (!m.suona()) void m.accendi(); });
+      if (v.id === 'musica' && gesto && da !== 'lato') suono.accendi(); // dentro il clic, o Safari non la fa partire
     } else { daFuoco?.focus({ preventScroll: true }); daFuoco = null; }
-    void import('@/suoni/musica').then((m) => { m.colora(({ docs: 'docs', zenit: 'zenit', bucklet: 'bucklet', plugin: 'plugin' } as Record<string, string>)[id ?? ''] ?? ''); m.tac(attiva ? 1 : 0.75); });
+    suono.tac(attiva ? 1 : 0.75);
     misura(); sveglia();
   };
   // «Riduci» torna indietro anche nella cronologia, tranne quando nel sito si è cambiata pagina: allora il passo indietro è del sito.
@@ -143,7 +143,7 @@ async function avvia() {
   const scriviOra = () => { radice.dataset.ora = ora; tastoLuce.setAttribute('aria-pressed', String(ora === 'sera')); $<HTMLElement>('span', tastoLuce).textContent = ora === 'sera' ? t('Giorno', 'Day') : t('Sera', 'Evening'); try { sessionStorage.setItem('ora', ora); } catch { /* senza memoria vale il tema del sistema */ } $<HTMLMetaElement>('meta[name=theme-color]').content = ora === 'sera' ? colori.notte : colori.muro; };
   const cambiaOra = async () => {
     if (inCambio) return; const nuova: Ora = ora === 'sera' ? 'giorno' : 'sera'; inCambio = true;
-    try { await palco.accendi(nuova); ora = nuova; cambio = adesso(); scriviOra(); void import('@/suoni/musica').then((m) => m.tac(0.6)); } catch (e) { console.warn(e); } finally { inCambio = false; }
+    try { await palco.accendi(nuova); ora = nuova; cambio = adesso(); scriviOra(); suono.tac(0.6); } catch (e) { console.warn(e); } finally { inCambio = false; }
     sveglia();
   };
   tastoLuce.addEventListener('click', () => void cambiaOra()); scriviOra();
@@ -263,7 +263,7 @@ async function avvia() {
     if (p.mosso || annulla) return;
     const g = raggio(e), largo = e.pointerType === 'mouse' ? 0.004 : 0.014; if (attiva?.tocca?.(g) || suAttiva(g, largo)) return;
     const v = sotto(g, largo);
-    if (!v && suLogo(g)) { insegna.gira(); void import('@/suoni/musica').then((m) => m.tac(0.9)); if (attiva) vai(null); return; } // il logo riporta alla scrivania
+    if (!v && suLogo(g)) { insegna.gira(); suono.tac(0.9); if (attiva) vai(null); return; } // il logo riporta alla scrivania
     if (v === 'luce') void cambiaOra(); else if (v) { daFuoco = legami.find((x) => x.hash === `#${v.id}`) ?? null; vai(v.id, attiva ? '' : 'tocco'); } else if (attiva && !attiva.scatole.some((s) => colpisce(g, s, 0.05) < 9)) vai(null);
   };
   tela.addEventListener('pointerup', (e) => lascia(e)); tela.addEventListener('pointercancel', (e) => lascia(e, true));
@@ -352,7 +352,7 @@ async function avvia() {
     }
     (voce('lego') as Lego).smontati().forEach((x, i) => modelli[i]?.toggleAttribute('data-smontato', x));
     schermi.passo(dt, resta, e);
-    ombre.finisci(); const forte = suono?.livello() ?? 0; palco.spinta.value += (forte * (0.008 + 0.005 * Math.sin(o * 61)) - palco.spinta.value) * (1 - Math.exp(-36 * dt));
+    ombre.finisci(); const forte = suono.livello(); palco.spinta.value += (forte * (0.008 + 0.005 * Math.sin(o * 61)) - palco.spinta.value) * (1 - Math.exp(-36 * dt));
 
     // Chi si presenta: prima la fila dell'arrivo, poi uno ogni tanto. Con il puntatore su un oggetto o il dito sullo schermo si aspetta.
     const occupato = !!(attiva || sopra || premuto || gesto); let nomina: Voce | null = null, quanto = 0;
@@ -390,7 +390,7 @@ async function avvia() {
     if (schermi.coperto) return; // sotto un sito a tutto schermo non c'è niente da disegnare
     immagine();
     // Senza gesti, dopo due minuti (quaranta secondi con un oggetto aperto) la scena si ferma, appena niente si muove.
-    if (!document.hidden && (o < sveglioFino || resta > 0.0005 || voci.some((v) => v.c >= 0) || suono?.suona())) giro = requestAnimationFrame(disegna);
+    if (!document.hidden && (o < sveglioFino || resta > 0.0005 || voci.some((v) => v.c >= 0) || suono.suona())) giro = requestAnimationFrame(disegna);
   }
 
   new ResizeObserver(() => { misura(); sveglia(); }).observe(tela); addEventListener('resize', () => { misura(); sveglia(); });

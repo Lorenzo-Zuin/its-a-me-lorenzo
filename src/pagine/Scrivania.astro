@@ -3,6 +3,7 @@ import Base from '@/layouts/Base.astro';
 import Batteria from '@/componenti/Batteria.astro';
 import Lingue from '@/componenti/Lingue.astro';
 import Musica from '@/componenti/Musica.astro';
+import { brani } from '@/data/brani';
 import Spotify from '@/componenti/Spotify.astro';
 import { contatti, persona as chiSono } from '@/data/persona';
 import { plugin as elencoPlugin, progetti as tutti, repositoryPlugin, type SitoVero } from '@/data/progetti';
@@ -221,8 +222,13 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
 
     <section id="musica" aria-labelledby="t-musica">
       <h2 id="t-musica" tabindex="-1">{t('Musica', 'Music')}</h2>
-      <p>{t('Il browser compone il sottofondo nota per nota, senza file audio. Ogni progetto aperto lo cambia un po’.', 'The browser composes the background music note by note, without audio files. It changes a little with each project you open.')}</p>
+      <p>{t('Quattro brani tranquilli per il sottofondo, uno dopo l’altro.', 'Four quiet tracks for the background, one after the other.')}</p>
+      <div class="brani" role="group" aria-label={t('Genere', 'Genre')}>
+        {brani.map((b) => <button type="button" data-brano={b.id} aria-pressed="false"><b>{b.genere}</b><span lang="en">{b.titolo}</span></button>)}
+      </div>
       <button type="button" class="tasto" data-musica aria-pressed="false"><span class="se-ferma">{t('Suona', 'Play')}</span><span class="se-suona">{t('Ferma', 'Stop')}</span></button>
+      <p role="status" data-guasto hidden>{t('Il brano non è disponibile. Riprovare più tardi.', 'This track is not available. Please try again later.')}</p>
+      <p class="crediti">{t('Musica di', 'Music by')} <a href="https://incompetech.com" {...fuori}>Kevin MacLeod</a>, {t('licenza', 'licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" {...fuori}>CC BY 4.0</a>. {t('Volume e formato adattati.', 'Volume and format adapted.')}</p>
       <Spotify />
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
@@ -316,6 +322,15 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   main .batteria h3 { display: none; }
   main .batteria .colpi button { height: clamp(34px, 3.4vw, 46px); }
   main .batteria .piano { background: var(--b-quarto); color: var(--b-testo); }
+  .brani { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
+  .brani button { display: grid; gap: 0.1rem; min-height: 60px; padding: 0.6rem 0.9rem; border: 0; border-radius: var(--raggio); background: var(--tenue); color: var(--scritto); text-align: left; cursor: pointer; transition: background-color 0.2s, scale 0.35s var(--molla); }
+  .brani button:hover { background: var(--tenue-su); } .brani button:active { scale: 0.97; }
+  .brani button[aria-pressed='true'] { background: var(--titolo); color: var(--foglio); }
+  .brani b { font-weight: 600; } .brani span { font-size: 0.9375rem; }
+  .brani [data-attesa] span { animation: attende 0.7s ease-in-out infinite alternate; }
+  @keyframes attende { to { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .brani [data-attesa] span { animation: none; } }
+  .crediti { font-size: 0.9375rem; }
   [data-musica][aria-pressed='true'] .se-ferma, [data-musica][aria-pressed='false'] .se-suona { display: none; }
   /* Due scritte nello stesso posto: il tasto non cambia misura. */
   .doppio { display: grid; }

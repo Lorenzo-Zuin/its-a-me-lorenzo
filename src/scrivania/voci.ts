@@ -389,7 +389,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     /** Dove il raggio incontra le pagine aperte: x dalla cucitura, z dal centro. */
     const sullaPagina = (r: Raggio) => { const inv = new Mat4().inverse(dorso.worldMatrix), o = new Vec3().copy(r.o).applyMatrix4(inv), d = new Vec3().copy(r.o).add(r.d).applyMatrix4(inv).sub(o), t = (0.002 - o.y) / d.y; return [o.x + d.x * t, o.z + d.z * t] as const; };
     const dentro = ([x, z]: readonly [number, number]) => Math.abs(x) < L * 1.03 && Math.abs(z) < A * 0.52;
-    const vai = (i: number) => { if (i < 0 || i > ULTIMA || i === dove) return; stacca(i > dove ? dove + 1 : dove); dove = i; void import('@/suoni/musica').then((m) => m.tac(0.7)); dati.sfoglia(i); };
+    const vai = (i: number) => { if (i < 0 || i > ULTIMA || i === dove) return; stacca(i > dove ? dove + 1 : dove); dove = i; dati.scatta(0.7); dati.sfoglia(i); };
     const gira = (verso: number) => verso !== 0 && dove + verso >= 0 && dove + verso <= ULTIMA;
     /** Il bordo del foglio segue il dito: da lì si ricava di quanto è girato. */
     const tenuto = () => { const p = presa!, orlo = p.x0 > 0 ? L + (p.x - p.x0) * 1.3 : -L + (p.x - p.x0) * 1.3; return Math.acos(limita(orlo / L, -1, 1)) / Math.PI; };

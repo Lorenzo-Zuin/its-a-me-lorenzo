@@ -9,3 +9,5 @@
 # Geometria, luci e immagini vanno cambiate insieme: il browser chiede sempre se sono ancora buone.
 /scrivania/*
   Cache-Control: public, max-age=0, must-revalidate
+/musica/*
+  Cache-Control: public, max-age=604800

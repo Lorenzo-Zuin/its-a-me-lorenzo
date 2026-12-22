@@ -1,141 +1,105 @@
 /**
- * La musica di sottofondo, generata nel browser: nessun file audio. Un tappeto di tre voci su quattro accordi lenti, un
- * basso e qualche nota sparsa della stessa scala. Parte solo dopo un clic, come chiedono i browser.
+ * La musica di sottofondo: quattro brani registrati, uno dopo l'altro (src/data/brani.ts). Parte solo dopo un clic, come chiedono
+ * i browser, e solo allora il brano viene chiesto: suona mentre arriva.
  */
-const ACCORDI = [
-  [146.83, 220.0, 369.99], // re maggiore
-  [123.47, 184.99, 293.66], // si minore
-  [98.0, 146.83, 246.94], // sol maggiore
-  [110.0, 164.81, 277.18], // la maggiore
-] as const;
-const NOTE = [293.66, 369.99, 440, 493.88, 587.33, 739.99]; // le note comuni ai quattro accordi
-const DURATA = 8; // secondi per accordo
+import { brani } from '@/data/brani';
 
-let ctx: AudioContext | null = null;
-let volume: GainNode, filtro: BiquadFilterNode, eco: GainNode, sala: GainNode, ascolto: AnalyserNode;
-let voci: { osc: OscillatorNode[]; gain: GainNode }[] = [];
-let accesa = false, zitta = false, passo = 0, prossimo = 0, notaA = 0, orologio = 0;
+/** Quanto è forte la musica; quanto dura la dissolvenza quando si cambia brano, in secondi. */
+const FORTE = 0.7, CAMBIO = 0.25;
+
+let ctx: AudioContext | null = null, lettore: HTMLAudioElement, volume: GainNode, ascolto: AnalyserNode;
+let accesa = false, zitta = false, attesa = false, guasto = false, quale = 0, caricato = -1, richiesta = 0, interi = false;
 let campioni = new Uint8Array(new ArrayBuffer(0));
 
-const avvisa = () => window.dispatchEvent(new CustomEvent('musica', { detail: accesa }));
+export interface Musica { accesa: boolean; attesa: boolean; guasto: boolean; brano: string }
+const avvisa = () => window.dispatchEvent(new CustomEvent<Musica>('musica', { detail: { accesa, attesa, guasto, brano: brani[quale]!.id } }));
 export const suona = () => accesa;
+
+const indirizzo = (i: number) => `/musica/${brani[i]!.id}.mp3`;
+/** Il brano scaricato per intero: Safari non suona un file se chi lo serve non sa darne una parte sola. */
+let ultimo = '';
+const scarica = async (i: number) => {
+  const r = await fetch(indirizzo(i)); if (!r.ok) throw new Error(`musica: ${r.status}`);
+  const b = await r.blob(); URL.revokeObjectURL(ultimo); return (ultimo = URL.createObjectURL(b));
+};
+
+/** Un istante di silenzio: Safari lascia suonare solo un lettore partito dentro il clic, e il brano arriva dopo. */
+function silenzio() {
+  const n = 800, d = new DataView(new ArrayBuffer(44 + n)), scrivi = (o: number, s: string) => [...s].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  scrivi(0, 'RIFF'); d.setUint32(4, 36 + n, true); scrivi(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); scrivi(36, 'data'); d.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) d.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([d.buffer], { type: 'audio/wav' }));
+}
 
 function prepara(): AudioContext {
   if (ctx) return ctx;
   const c = (ctx = new AudioContext());
   volume = new GainNode(c, { gain: 0 });
-  filtro = new BiquadFilterNode(c, { type: 'lowpass', frequency: 950, Q: 0.6 });
-  ascolto = new AnalyserNode(c, { fftSize: 128, smoothingTimeConstant: 0.75 });
+  ascolto = new AnalyserNode(c, { fftSize: 512, smoothingTimeConstant: 0.55 });
   campioni = new Uint8Array(ascolto.frequencyBinCount);
-
-  // La sala: un riverbero fatto di rumore che si spegne in tre secondi.
-  const lungo = c.sampleRate * 3, impulso = c.createBuffer(2, lungo, c.sampleRate);
-  for (let k = 0; k < 2; k++) {
-    const d = impulso.getChannelData(k);
-    for (let i = 0; i < lungo; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / lungo, 3.2);
-  }
-  sala = new GainNode(c, { gain: 0.5 });
-  const ritardo = new DelayNode(c, { delayTime: 0.42, maxDelayTime: 1 });
-  eco = new GainNode(c, { gain: 0.26 });
-  const riverbero = new ConvolverNode(c, { buffer: impulso });
-  filtro.connect(volume);
-  filtro.connect(ritardo).connect(eco).connect(ritardo);
-  eco.connect(volume);
-  filtro.connect(riverbero).connect(sala).connect(volume);
-  volume.connect(ascolto).connect(c.destination);
-
-  voci = ACCORDI[0].map((f, i) => {
-    const gain = new GainNode(c, { gain: i ? 0.075 : 0.12 }); // la più bassa è anche il basso
-    const osc = [-4, 5].map((detune) => {
-      const o = new OscillatorNode(c, { type: i ? 'sine' : 'triangle', frequency: f, detune });
-      o.connect(gain); o.start();
-      return o;
-    });
-    // Ogni voce respira con un tempo suo, così l'accordo non sta mai fermo.
-    const lento = new OscillatorNode(c, { frequency: 0.07 + i * 0.03 }), quanto = new GainNode(c, { gain: 0.035 });
-    lento.connect(quanto).connect(gain.gain); lento.start();
-    gain.connect(filtro);
-    return { osc, gain };
-  });
+  lettore = new Audio(silenzio());
+  c.createMediaElementSource(lettore).connect(volume).connect(ascolto).connect(c.destination);
+  lettore.addEventListener('ended', () => { if (accesa && caricato === quale) void metti((quale + 1) % brani.length); });
   return c;
 }
 
-function nota(f: number, t: number, forza: number) {
-  const c = ctx!, g = new GainNode(c, { gain: 0 });
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(forza, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
-  g.connect(filtro);
-  for (const [m, q] of [[1, 1], [2, 0.22]] as const) {
-    const o = new OscillatorNode(c, { frequency: f * m }), v = new GainNode(c, { gain: q });
-    o.connect(v).connect(g); o.start(t); o.stop(t + 2.3);
-  }
-}
-
-function programma() {
-  const t = ctx!.currentTime;
-  if (t >= prossimo) {
-    passo = (passo + 1) % ACCORDI.length;
-    voci.forEach((v, i) => v.osc.forEach((o) => o.frequency.setTargetAtTime(ACCORDI[passo]![i]!, t, 0.9)));
-    prossimo = t + DURATA;
-  }
-  if (t >= notaA) {
-    nota(NOTE[Math.floor(Math.random() * NOTE.length)]!, t + 0.02, 0.05 + Math.random() * 0.06);
-    notaA = t + 0.7 + Math.random() * 2.2;
-  }
-}
-
 const porta = (v: number, tempo: number) => volume.gain.setTargetAtTime(v, ctx!.currentTime, tempo);
+const dorme = (s: number) => new Promise((r) => window.setTimeout(r, s * 1000));
 
-export async function accendi() {
-  const c = prepara();
-  accesa = true;
-  avvisa();
-  await c.resume();
-  if (!accesa) return;
-  if (!zitta) porta(0.85, 0.7);
-  prossimo = c.currentTime + DURATA; notaA = c.currentTime + 0.6;
-  window.clearInterval(orologio);
-  orologio = window.setInterval(programma, 120);
+/** Mette un brano sul lettore, appena c'è. Se nel frattempo ne viene chiesto un altro, o tutto si spegne, lascia perdere. */
+async function metti(i: number) {
+  const mia = ++richiesta, cambia = caricato >= 0 && caricato !== i && !lettore.paused; quale = i; guasto = false; attesa = caricato !== i; avvisa();
+  if (cambia) porta(0, CAMBIO / 3);
+  try {
+    if (cambia) await dorme(CAMBIO);
+    if (mia !== richiesta) return;
+    if (caricato !== i) {
+      const url = interi ? await scarica(i) : indirizzo(i); if (mia !== richiesta) return;
+      lettore.src = url; caricato = i;
+    }
+    if (document.hidden) { attesa = false; return avvisa(); } // riparte al ritorno sulla pagina
+    try { await lettore.play(); } catch (e) {
+      if (mia !== richiesta || interi || (e as Error).name !== 'NotSupportedError') throw e;
+      const url = await scarica(i); if (mia !== richiesta) return;
+      interi = true; lettore.src = url; await lettore.play();
+    }
+    if (mia !== richiesta) return;
+    attesa = false; avvisa(); if (!zitta) porta(FORTE, 0.3);
+  } catch (e) {
+    if (mia !== richiesta) return;
+    console.warn(e); caricato = -1; accesa = attesa = false; guasto = true; avvisa(); lettore.pause();
+  }
+}
+
+/** Accende la musica; con un nome, quel brano. Va chiamata dentro il clic. */
+export function accendi(nome?: string) {
+  const c = prepara(), i = nome ? brani.findIndex((b) => b.id === nome) : quale; if (i < 0 || (accesa && i === quale)) return;
+  accesa = true; void c.resume();
+  if (caricato < 0) void lettore.play().catch(() => {}); // il silenzio, che sblocca il lettore
+  void metti(i);
 }
 
 export function spegni() {
   if (!accesa) return;
-  accesa = false;
-  avvisa();
-  window.clearInterval(orologio);
-  porta(0, 0.25);
-  window.setTimeout(() => { if (!accesa) void ctx?.suspend(); }, 1400);
+  accesa = attesa = false; const mia = ++richiesta; avvisa();
+  porta(0, 0.12);
+  window.setTimeout(() => { if (mia === richiesta) { lettore.pause(); void ctx?.suspend(); } }, 700);
 }
 
-export const alterna = () => (accesa ? spegni() : void accendi());
+export const alterna = () => (accesa ? spegni() : accendi());
 
 /** Quando suona la batteria la musica si abbassa, poi torna. */
 export function faiSpazio(si: boolean) {
   zitta = si;
-  if (accesa && ctx) porta(si ? 0 : 0.85, si ? 0.12 : 0.8);
+  if (accesa && ctx) porta(si ? 0 : FORTE, si ? 0.12 : 0.8);
 }
 
-/** Ogni progetto cambia il suono: più aperto, con più eco, un'ottava sopra, con più sala. */
-export function colora(nome: string) {
-  if (!ctx || !accesa) return;
-  const t = ctx.currentTime;
-  const [apre, ripete, ambiente, ottava] = ({
-    bucklet: [2600, 0.26, 0.5, 1], docs: [1500, 0.5, 0.5, 1], zenit: [1200, 0.3, 1, 2], plugin: [3200, 0.4, 0.4, 1], coperta: [420, 0.3, 0.7, 1],
-  } as Record<string, number[]>)[nome] ?? [950, 0.26, 0.5, 1];
-  filtro.frequency.setTargetAtTime(apre!, t, 0.5);
-  eco.gain.setTargetAtTime(ripete!, t, 0.4);
-  sala.gain.setTargetAtTime(ambiente!, t, 0.4);
-  voci.forEach((v, i) => { if (i) v.osc.forEach((o) => o.frequency.setTargetAtTime(ACCORDI[passo]![i]! * ottava!, t, 0.5)); });
-}
-
-/** Quanto suona adesso, da 0 a 1: serve a ciò che si muove a tempo. */
+/** Quanto spingono i bassi adesso, da 0 a 1: serve ai coni della cassa. */
 export function livello(): number {
-  if (!accesa || !ctx) return 0;
+  if (!accesa || attesa || !ctx) return 0;
   ascolto.getByteFrequencyData(campioni);
-  let s = 0;
-  for (let i = 0; i < 12; i++) s += campioni[i]!;
-  return s / (12 * 255);
+  return ((campioni[1]! + campioni[2]!) / 510) ** 2; // fra 50 e 210 Hz circa; al quadrato, così i colpi staccano dal resto
 }
 
 /** Un colpo secco e breve: carta girata, tasto premuto. Tace se la musica è spenta. */
@@ -143,11 +107,11 @@ export function tac(alto = 1) {
   if (!ctx || !accesa || ctx.state !== 'running') return;
   const t = ctx.currentTime, g = new GainNode(ctx, { gain: 0 }), o = new OscillatorNode(ctx, { type: 'triangle', frequency: 1700 * alto });
   o.frequency.exponentialRampToValueAtTime(520 * alto, t + 0.06);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.1);
 }
 
 document.addEventListener('visibilitychange', () => {
   if (!ctx || !accesa) return;
-  if (document.hidden) void ctx.suspend(); else void ctx.resume();
+  if (document.hidden) { lettore.pause(); void ctx.suspend(); } else { void ctx.resume(); void metti(quale); }
 });
