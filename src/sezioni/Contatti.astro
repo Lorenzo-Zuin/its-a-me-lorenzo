@@ -9,7 +9,7 @@ import { contatti, persona } from '@/data/persona';
     <ul class="canali" role="list">
       {contatti.map((c) => <li><a href={c.href} rel="me">{c.nome}</a><span>{c.testo}</span></li>)}
     </ul>
-    <p class="fine">{persona.nome}. Il codice di questo sito è <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo">pubblico</a>. Carte e suoni sono scritti a mano, senza librerie.</p>
+    <p class="fine">{persona.nome}. Il codice di questo sito è <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo">pubblico</a>. Carte e suoni sono scritti a mano, senza librerie. C’è anche la <a href="/scrivania">versione con la scrivania</a>.</p>
   </div>
   <div class="mazzo"><Ventaglio gradi={6} /></div>
 </footer>

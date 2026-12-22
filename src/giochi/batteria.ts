@@ -52,7 +52,10 @@ export default function batteria(el: HTMLElement) {
   const passo = () => 60 / Number(tempo.value) / 2; // ottavi
   const programma = () => {
     while (prossimo < ctx!.currentTime + 0.12) {
-      for (const [nome, b] of Object.entries(voci)) if (b[colpo]!.getAttribute('aria-pressed') === 'true') SUONI[nome]!(prossimo);
+      const ora = Object.keys(voci).filter((n) => voci[n]![colpo]!.getAttribute('aria-pressed') === 'true');
+      for (const n of ora) SUONI[n]!(prossimo);
+      // Sulla scrivania le bacchette battono insieme al suono.
+      window.dispatchEvent(new CustomEvent('colpo', { detail: { voci: ora, fra: prossimo - ctx!.currentTime } }));
       coda.push({ colpo, quando: prossimo });
       prossimo += passo();
       colpo = (colpo + 1) % 8;

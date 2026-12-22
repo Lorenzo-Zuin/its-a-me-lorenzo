@@ -1,10 +1,16 @@
 # its-a-me-lorenzo
 
-Il sito personale di Lorenzo Zuin, per lorenzozuin.com. Una pagina sola: ogni progetto è una carta olografica, le carte
-escono da una bustina, si aprono a ventaglio e fanno da menu.
+Il sito personale di Lorenzo Zuin, per lorenzozuin.com. Ci sono due versioni, con gli stessi contenuti:
 
-- **Astro** genera HTML statico. In pagina ci sono solo moduli TypeScript, senza librerie grafiche o di animazione.
-- **WebGL2** disegna le carte su un'unica tela trasparente (`src/carte`).
+- **`/`, le carte**: ogni progetto è una carta olografica. Le carte escono da una bustina, si aprono a ventaglio e fanno
+  da menu.
+- **`/scrivania`, la scrivania**: una scrivania in 3D. Ogni progetto è un oggetto che si apre con un'animazione sua.
+
+Con che cosa è fatto:
+
+- **Astro** genera HTML statico. In pagina ci sono solo moduli TypeScript.
+- **WebGL2** disegna le carte su un'unica tela trasparente (`src/carte`), senza librerie. La scrivania (`src/scrivania`) usa
+  `ogl`, una libreria piccola, caricata solo in quella pagina.
 - **Web Audio API** genera la musica di sottofondo e i suoni della batteria, senza file audio.
 - **Spotify**: una funzione di Cloudflare Pages (`functions/api/ascolto.js`) restituisce il brano in ascolto.
 
@@ -17,6 +23,7 @@ npm run build      # produce dist/
 npm run preview    # serve dist/
 npm run check      # controllo dei tipi
 npm run carte      # ridisegna le facce delle carte in public/carte (richiede Playwright con Chromium)
+npm run ferma      # rifà le foto della scrivania per chi non vede il 3D (richiede Playwright con Chromium)
 npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi cloudflare/README.md)
 ```
 
@@ -24,15 +31,18 @@ npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi 
 
 ```
 src/
-  pages/         index, 404
+  pages/         index (le carte), scrivania, 404
   layouts/       Base.astro: head, dati per i motori di ricerca, scelta fra 3D e immagini
   sezioni/       una per schermata: Apertura, Bucklet, DocsReview, Zenit, Plugin, Coperta, ChiSono, Contatti; Mano (le carte in basso)
   componenti/    Carta (il posto di una carta grande), Ventaglio, Batteria, Musica (il tasto), Spotify
   carte/         shader, motore (WebGL2), molla, regia (chi va dove), tavolo (collega la pagina alle carte)
   giochi/        le prove dei progetti e la batteria; ognuno si carica quando la sua sezione si avvicina
+  scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
+                 ombreggiatori, fogli (i disegni a penna), geometria, moto
   suoni/         musica.ts (la musica generata), tasto.ts (accende e spegne), spotify.ts (il riquadro del brano)
   data/          progetti.ts e persona.ts: i contenuti
-scripts/carte/   il disegno delle carte e lo script che lo trasforma in WebP
+scripts/carte/      il disegno delle carte e lo script che lo trasforma in WebP
+scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
 ```
 
 ## Modificare i contenuti
@@ -43,7 +53,35 @@ scripts/carte/   il disegno delle carte e lo script che lo trasforma in WebP
 - **Carta coperta**: è la quinta carta. Per scoprirla si disegna la sua faccia e si toglie il caso `coperta` da
   `regia.ts`, `tavolo.ts` e `Carta.astro`.
 
-## Come funziona il movimento
+## La scrivania
+
+La scena è modellata e illuminata in Blender. Gli script calcolano la luce una volta sola e la scrivono nelle immagini: il
+browser disegna oggetti già illuminati, senza luci né ombre da calcolare. Ci sono due luci, giorno e sera, e la lampada
+passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del sistema.
+
+Gli oggetti che si aprono sono otto: telefono, cartellina, portatile, mazzo, stereo, bacchette, taccuino e cartolina. Tazza,
+pianta, dadi, cavallo, portapenne, foglietti e gomma sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
+`posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto. Così si può chiudere a metà strada.
+
+Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, la pagina mostra una foto della scrivania e i
+testi uno sotto l'altro.
+
+Per rifare la scena servono Python con `bpy`, `numpy` e `Pillow`:
+
+```
+cd scripts/scrivania
+python3 scarica.py     # modelli da Poly Haven, circa 50 MB
+./tutto.sh             # scrive public/scrivania
+```
+
+`bucklet.webp` è una schermata dell'app e si sostituisce a mano. Le due foto `ferma` si rifanno con `npm run build` e poi
+`npm run ferma`.
+
+Stereo, lampada, pianta, cartellina, penne, foglietti, cartolina, cavallo e legno sono di
+[Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in `scripts/scrivania/mod.py`.
+Il carattere Archivo ha licenza OFL (`public/font/archivo-OFL.txt`).
+
+## Come funziona il movimento delle carte
 
 Il CSS dispone nella pagina i posti delle carte: elementi veri, con link e bottoni. `regia.ts` legge dove si trovano e
 porta le carte lì con delle molle. Lo scorrimento è quello del browser. Il ciclo di disegno si spegne da solo quando

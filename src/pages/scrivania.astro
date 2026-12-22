@@ -1,0 +1,230 @@
+---
+import Base from '@/layouts/Base.astro';
+import Batteria from '@/componenti/Batteria.astro';
+import Musica from '@/componenti/Musica.astro';
+import Spotify from '@/componenti/Spotify.astro';
+import { contatti, persona } from '@/data/persona';
+import { plugin, progetto } from '@/data/progetti';
+
+/** Il documento nella cartellina e i quattro segni della penna, nell'ordine in cui li fa. */
+const righe = ['Il caffè con la moka', 'Si riempie la caldaia fino alla valvola.', 'Il caffè va pressato bene, con forza.', 'La fiamma è bassa e il coperchio resta aperto.', 'La moka si lava sempre con il detersivo.'];
+const brief = [['Riga 2', 'va bene'], ['Riga 3, «con forza»', 'non mi convince'], ['Riga 4, «bassa»', 'importante'], ['Riga 5', 'da tagliare']];
+const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['plugin', 'Plugin'], ['chi-sono', 'Chi sono'], ['batteria', 'Batteria'], ['musica', 'Musica'], ['contatti', 'Contatti']] as const;
+const link = (id: 'bucklet' | 'docs' | 'zenit' | 'plugin') => progetto(id).link!;
+const dati = { righe, plugin: plugin.map((p) => p.nome), canali: contatti.map((c) => ({ nome: c.nome, testo: c.testo })) };
+---
+
+<Base titolo={`${persona.nome}, la scrivania`} descrizione="La scrivania di Lorenzo Zuin, software engineer a Venezia: ogni oggetto apre un progetto o una passione.">
+  <script is:inline slot="testa">
+    // Prima del primo disegno: decide se la scrivania è viva (3D) o ferma, e se è giorno o sera.
+    (function () {
+      var r = document.documentElement, scuro = matchMedia('(prefers-color-scheme: dark)').matches;
+      r.dataset.ora = scuro ? 'sera' : 'giorno';
+      if (window.WebGL2RenderingContext && window.DecompressionStream && window.createImageBitmap && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        r.classList.add('viva');
+        // I file della scena partono subito, senza aspettare il programma che li usa.
+        var o = r.dataset.ora, larga = matchMedia('(min-width: 1000px)').matches;
+        ['geometria.bin', 'legno.webp', 'ombre.webp', 'curva.png', 'luce-' + o + '.webp', 'muro-' + o + '.webp', 'oggetti-' + o + (larga ? '-4' : '-2') + '.webp'].forEach(function (f) {
+          var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '/scrivania/' + f; document.head.append(l);
+        });
+        r.riserva = setTimeout(function () { if (!r.classList.contains('pronta')) r.classList.remove('viva'); }, 20000);
+      }
+    })();
+  </script>
+
+  <header class="scena">
+    <picture>
+      <source media="(max-width: 999px) and (orientation: portrait)" srcset="/scrivania/ferma-alta.webp" width="1080" height="1080" />
+      <img class="ferma" src="/scrivania/ferma.webp" width="1920" height="1200" alt="La scrivania vista dall’alto: portatile, telefono, stereo, taccuino, cartellina, mazzo di carte, bacchette e una cartolina di Venezia." loading="lazy" />
+    </picture>
+    <canvas id="scena" aria-hidden="true"></canvas>
+    <h1>{persona.nome}</h1>
+    <p class="attesa" role="status"><span class="solo-voce">Caricamento della scrivania</span><i></i></p>
+    <p class="cartello" aria-hidden="true"></p>
+  </header>
+
+  <div class="alto">
+    <button type="button" class="luce" data-luce aria-pressed="false"><span>Sera</span></button>
+    <Musica />
+  </div>
+
+  <nav class="barra" aria-label="Oggetti della scrivania">
+    <p>{persona.mestiere} a {persona.luogo}. <span class="solo-viva">Gli oggetti sulla scrivania si aprono.</span></p>
+    <ul class="voci" role="list">
+      {voci.map(([id, nome]) => <li><a href={`#${id}`}>{nome}</a></li>)}
+    </ul>
+  </nav>
+
+  <main>
+    <section id="bucklet" aria-labelledby="t-bucklet">
+      <h2 id="t-bucklet" tabindex="-1">Bucklet</h2>
+      <p>App Android per le spese di casa, di coppia e di gruppo. Legge uno scontrino, una email inoltrata o una frase scritta a Backy, il secchiello.</p>
+      <p>È in prova chiusa su Android.</p>
+      <a class="tasto" href={link('bucklet').href}>{link('bucklet').testo}</a>
+      <a class="chiudi" href="#">Chiudi</a>
+    </section>
+
+    <section id="docs" aria-labelledby="t-docs">
+      <h2 id="t-docs" tabindex="-1">Docs Review</h2>
+      <p>Pagina web per annotare un documento. Ogni segno diventa una riga del brief da dare a un’AI. Il documento resta nel browser.</p>
+      <ol class="brief" role="list" data-brief>{brief.map(([dove, che]) => <li><b>{dove}</b> {che}</li>)}</ol>
+      <a class="tasto" href={link('docs').href}>{link('docs').testo}</a>
+      <a class="chiudi" href="#">Chiudi</a>
+    </section>
+
+    <section id="zenit" aria-labelledby="t-zenit">
+      <h2 id="t-zenit" tabindex="-1">ZENIT Lab</h2>
+      <p>Il sito di uno studio di pole dance e discipline aeree a Mestre. HTML e CSS, senza framework.</p>
+      <p class="solo-viva">La pagina sullo schermo è quella vera e si può scorrere.</p>
+      <a class="tasto" href={link('zenit').href}>{link('zenit').testo}</a>
+      <a class="chiudi" href="#">Chiudi</a>
+    </section>
+
+    <section id="plugin" aria-labelledby="t-plugin">
+      <h2 id="t-plugin" tabindex="-1">Sei plugin per Claude Code</h2>
+      <div class="schede" role="tablist" aria-label="Plugin" data-plugin>
+        {plugin.map((g, i) => <button type="button" role="tab" id={`tab-${g.nome}`} aria-controls="scheda-plugin" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-fa={g.fa} data-nome={g.nome}>{g.nome}</button>)}
+      </div>
+      <div role="tabpanel" id="scheda-plugin" class="descrizione" aria-labelledby={`tab-${plugin[0]!.nome}`} data-descrizione><p>{plugin[0]!.fa}</p></div>
+      <div class="comando"><code data-comando>claude plugin install {plugin[0]!.nome}@lorenzo-plugins</code><button type="button" class="tasto" data-copia-comando>Copia</button></div>
+      <a class="tasto" href={link('plugin').href}>{link('plugin').testo}</a>
+      <a class="chiudi" href="#">Chiudi</a>
+    </section>
+
+    <section id="chi-sono" aria-labelledby="t-chi">
+      <h2 id="t-chi" tabindex="-1">Chi sono</h2>
+      <p>Software engineer a Venezia. Mi appassionano astronomia, fisica e chimica.</p>
+      <p>Suono la batteria da un paio d’anni. Gioco da tavolo e al computer, e colleziono monete, carte da gioco e carte Pokémon.</p>
+      <a class="chiudi" href="#">Chiudi</a>
+    </section>
+
+    <section id="batteria" class="larga" aria-labelledby="t-batteria">
+      <h2 id="t-batteria" tabindex="-1">Batteria</h2>
+      <p class="solo-viva">Le bacchette suonano il ritmo scritto nella griglia.</p>
+      <Batteria />
+      <a class="chiudi" href="#">Chiudi</a>
+    </section>
+
+    <section id="musica" aria-labelledby="t-musica">
+      <h2 id="t-musica" tabindex="-1">Musica</h2>
+      <p>Il sottofondo nasce nel browser, nota per nota, senza file audio. Cambia un po’ con ogni progetto aperto.</p>
+      <button type="button" class="tasto" data-musica aria-pressed="false"><span class="se-ferma">Suona</span><span class="se-suona">Ferma</span></button>
+      <div class="suoni"><Spotify /></div>
+      <a class="chiudi" href="#">Chiudi</a>
+    </section>
+
+    <section id="contatti" aria-labelledby="t-contatti">
+      <h2 id="t-contatti" tabindex="-1">Contatti</h2>
+      <ul class="canali" role="list">{contatti.map((c) => <li><a href={c.href} rel="me">{c.nome}</a><span>{c.testo}</span></li>)}</ul>
+      <p>Il codice di questo sito è <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo">pubblico</a>. C’è anche la <a href="/">versione con le carte</a>.</p>
+      <a class="chiudi" href="#">Chiudi</a>
+    </section>
+  </main>
+
+  <script type="application/json" id="dati" set:html={JSON.stringify(dati).replace(/</g, '\\u003c')} is:inline></script>
+  <script>
+    import '@/giochi/giochi';
+    if (document.documentElement.classList.contains('viva')) void import('@/scrivania/scrivania');
+  </script>
+</Base>
+
+<style is:global>
+  /*
+   * Due pagine in una. Senza 3D: la foto della scrivania e sotto i testi, uno dopo l'altro. Con il 3D (html.viva): la scena
+   * occupa lo schermo e ogni testo è un pannello. Strati: 0 scena, 2 barra e comandi, 3 pannelli.
+   */
+  :root { --foglio: #f3f7f0; --scritto: #0b231c; --bordo-foglio: #c9d6cb; }
+  html[data-ora='sera'] { --foglio: #10241d; --scritto: #eaf3ea; --bordo-foglio: #2d463c; }
+  .scena { position: relative; }
+  .scena img { display: block; width: 100%; height: min(52svh, 100vw); object-fit: cover; object-position: 50% 62%; }
+  .scena h1 { padding: 1.6rem var(--bordo) 0; font-size: clamp(4rem, min(10vw, 15svh), 9rem); }
+  #scena, .attesa, .cartello, .chiudi, .solo-viva, .luce, .viva .scena picture { display: none; }
+  .barra { padding: 1.4rem var(--bordo) 0; }
+  .barra p { font-size: 1.25rem; font-weight: 600; }
+  .voci { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; padding: 0; list-style: none; }
+  .voci a { display: flex; align-items: center; min-height: 44px; padding: 0 0.95rem; border-radius: var(--raggio); background: #0b231c; color: #f3f7f0; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color 0.2s, color 0.2s, scale 0.35s var(--molla); }
+  .voci a:hover { background: #1c4a3c; }
+  .voci a:active { scale: 0.95; }
+  main { display: grid; gap: 1rem; padding: 3rem var(--bordo) 5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+  main > section { --testo: var(--scritto); --fondo: var(--foglio); position: relative; display: grid; gap: 1rem; justify-items: start; min-width: 0; padding: clamp(1.4rem, 2.4vw, 2.2rem); border-radius: var(--raggio); background: var(--foglio); color: var(--scritto); }
+  main h2:focus-visible { outline: none; }
+  main h2 { font-size: clamp(2.7rem, 4.6vw, 4.6rem); padding-right: 5rem; outline: none; }
+  main p a { text-underline-offset: 0.2em; }
+  .brief { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+  .brief b { font-weight: 700; }
+  .brief li { text-decoration-line: none; }
+  .schede { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .schede button { min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: var(--raggio); background: var(--bordo-foglio); color: var(--scritto); font-weight: 600; cursor: pointer; transition: background-color 0.2s, scale 0.35s var(--molla); }
+  .schede button:active { scale: 0.95; }
+  .schede button[aria-selected='true'] { background: var(--scritto); color: var(--foglio); }
+  .descrizione { min-height: 4.5em; }
+  .comando { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-width: 0; }
+  .comando code { flex: 1; min-width: 0; overflow-x: auto; padding: 0.85rem 0.9rem; border-radius: var(--raggio); background: var(--bordo-foglio); font: 500 0.9375rem/1.3 ui-monospace, 'SF Mono', Menlo, monospace; white-space: nowrap; }
+  .suoni { width: 100%; }
+  .suoni:not(:has(> aside:not([hidden]))) { display: none; }
+  main .batteria { width: 100%; padding: 1.1rem; }
+  main .batteria h3 { display: none; }
+  main .batteria .colpi button { height: clamp(34px, 3.4vw, 46px); }
+  [data-musica][aria-pressed='true'] .se-ferma, [data-musica][aria-pressed='false'] .se-suona { display: none; }
+  .canali { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+  .canali li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.8rem; }
+  .canali a { font-weight: 900; font-stretch: 62%; font-size: clamp(2rem, 3vw, 3rem); line-height: 1.05; text-decoration-thickness: 0.06em; text-underline-offset: 0.12em; }
+
+  /* ---- Con il 3D ---- */
+  .viva, .viva body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  .viva body { background: #0a3f31; }
+  .viva[data-ora='sera'] body { background: #050c0a; }
+  .viva .scena { position: fixed; inset: 0; }
+  .viva #scena { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  .pronta #scena { opacity: 1; }
+  .viva .scena h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .viva .attesa { position: absolute; display: block; inset: auto 0 50%; width: 9rem; height: 3px; margin: 0 auto; border-radius: 2px; overflow: hidden; background: rgb(243 247 240 / 0.18); transition: opacity 0.4s; }
+  .attesa i { display: block; width: 40%; height: 100%; border-radius: 2px; background: #f3f7f0; animation: attende 1.1s ease-in-out infinite alternate; }
+  @keyframes attende { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+  .pronta .attesa { display: none; }
+  .viva .cartello { position: absolute; top: 0; left: 0; display: block; padding: 0.5rem 0.85rem; border-radius: var(--raggio); background: #0b231c; color: #f3f7f0; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
+  .viva .cartello.su { opacity: 1; }
+  .viva .solo-viva { display: block; }
+  .viva span.solo-viva { display: inline; }
+
+  .viva .alto { position: fixed; z-index: 2; top: max(0.75rem, env(safe-area-inset-top)); right: max(0.75rem, env(safe-area-inset-right)); display: flex; gap: 0.5rem; }
+  .viva .alto .musica { position: static; }
+  .viva .luce { display: flex; align-items: center; min-height: 48px; padding: 0 1.05rem; border: 0; border-radius: var(--raggio); background: #0b231c; color: #f3f7f0; font-weight: 600; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.2s; }
+  .viva .luce:hover { background: #173a30; }
+  .viva .luce:active { scale: 0.95; }
+
+  .viva .barra { position: fixed; z-index: 2; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 72px; padding: 0.7rem max(1.5rem, env(safe-area-inset-right)) max(0.7rem, env(safe-area-inset-bottom)) 1.5rem; background: #0b231c; color: #f3f7f0; transition: opacity 0.35s, translate 0.5s var(--esce); }
+  /* Non del tutto opaca: sopra una tela WebGL un piano opaco in basso fa sparire la stessa fascia in alto, in alcuni Chromium. */
+  .pronta .barra { opacity: 0.999; }
+  .viva .barra p { font-size: 1.0625rem; line-height: 1.3; }
+  .viva .voci { flex-wrap: nowrap; gap: 0.2rem; margin: 0; }
+  .viva .voci a { padding: 0 0.8rem; background: transparent; }
+  .viva .voci a:hover { background: #1c4a3c; }
+  .viva .voci a[aria-current] { background: var(--oro); color: #0b231c; }
+  .viva:not(.pronta) .barra, .viva:not(.pronta) .alto { opacity: 0; }
+
+  .viva main { display: contents; }
+  .viva main > section { position: fixed; z-index: 3; top: 5rem; right: 0.75rem; bottom: calc(72px + 0.75rem); width: min(27rem, 36vw); align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; visibility: hidden; opacity: 0; translate: 2.5rem 0; transition: translate 0.5s var(--esce), opacity 0.3s, visibility 0s 0.4s; }
+  .viva main > section { bottom: auto; max-height: calc(100% - 72px - 5.75rem); }
+  .viva main > section.larga { width: min(33rem, 42vw); }
+  .viva main > section.aperto { visibility: visible; opacity: 0.999; translate: 0 0; transition: translate 0.65s var(--esce) 0.15s, opacity 0.35s 0.15s, visibility 0s; }
+  .viva .chiudi { position: absolute; top: clamp(1.1rem, 2vw, 1.9rem); right: clamp(0.9rem, 1.6vw, 1.5rem); display: flex; align-items: center; min-height: 44px; padding: 0 0.9rem; border-radius: var(--raggio); background: var(--bordo-foglio); color: var(--scritto); font-weight: 650; text-decoration: none; }
+  .viva .brief li { opacity: 0.32; transition: opacity 0.4s; }
+  .viva .brief li.fatto { opacity: 1; }
+
+  @media (max-width: 999px) and (max-aspect-ratio: 5/4) {
+    .viva .barra { flex-direction: column; align-items: stretch; gap: 0.6rem; padding: 0.9rem 0 max(0.8rem, env(safe-area-inset-bottom)); }
+    .viva .barra p { padding: 0 1rem; }
+    .viva .voci { gap: 0.4rem; overflow-x: auto; padding: 0 1rem; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 1rem; }
+    .viva .voci::-webkit-scrollbar { display: none; }
+    .viva .voci li { scroll-snap-align: start; }
+    .viva .voci a { background: #1b4034; }
+    .aperta .barra { opacity: 0; translate: 0 100%; pointer-events: none; }
+    .viva main > section.larga { width: auto; }
+    .viva main > section { inset: auto 0 0; width: auto; max-height: 56svh; padding: 1.3rem 1.1rem max(1.3rem, env(safe-area-inset-bottom)); border-radius: var(--raggio) var(--raggio) 0 0; gap: 0.8rem; translate: 0 100%; }
+    .viva main h2 { font-size: clamp(2.3rem, 11vw, 3.2rem); padding-right: 5.6rem; }
+    .viva .chiudi { top: 1.05rem; right: 0.9rem; }
+  }
+  @media (min-width: 1000px) and (max-width: 1240px) { .viva .barra p { display: none; } .viva .barra { justify-content: center; } }
+  @media (max-width: 999px) and (min-aspect-ratio: 5/4) { .viva .barra p { display: none; } .viva .barra { min-height: 56px; overflow-x: auto; justify-content: start; } .viva main > section { bottom: auto; max-height: calc(100% - 56px - 1.5rem); top: 0.75rem; z-index: 4; } }
+</style>

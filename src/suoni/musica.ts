@@ -12,7 +12,7 @@ const NOTE = [293.66, 369.99, 440, 493.88, 587.33, 739.99]; // le note comuni ai
 const DURATA = 8; // secondi per accordo
 
 let ctx: AudioContext | null = null;
-let volume: GainNode, filtro: BiquadFilterNode, eco: GainNode, sala: GainNode, ascolto: AnalyserNode;
+let volume: GainNode, filtro: BiquadFilterNode, eco: GainNode, sala: GainNode, ascolto: AnalyserNode, fine: AnalyserNode;
 let voci: { osc: OscillatorNode[]; gain: GainNode }[] = [];
 let accesa = false, zitta = false, passo = 0, prossimo = 0, notaA = 0, orologio = 0;
 let campioni = new Uint8Array(new ArrayBuffer(0));
@@ -27,6 +27,7 @@ function prepara(): AudioContext {
   filtro = new BiquadFilterNode(c, { type: 'lowpass', frequency: 950, Q: 0.6 });
   ascolto = new AnalyserNode(c, { fftSize: 128, smoothingTimeConstant: 0.75 });
   campioni = new Uint8Array(ascolto.frequencyBinCount);
+  fine = new AnalyserNode(c, { fftSize: 2048, smoothingTimeConstant: 0.7, minDecibels: -78, maxDecibels: -24 });
 
   // La sala: un riverbero fatto di rumore che si spegne in tre secondi.
   const lungo = c.sampleRate * 3, impulso = c.createBuffer(2, lungo, c.sampleRate);
@@ -43,6 +44,7 @@ function prepara(): AudioContext {
   eco.connect(volume);
   filtro.connect(riverbero).connect(sala).connect(volume);
   volume.connect(ascolto).connect(c.destination);
+  volume.connect(fine);
 
   voci = ACCORDI[0].map((f, i) => {
     const gain = new GainNode(c, { gain: i ? 0.075 : 0.12 }); // la più bassa è anche il basso
@@ -136,6 +138,19 @@ export function livello(): number {
   let s = 0;
   for (let i = 0; i < 12; i++) s += campioni[i]!;
   return s / (12 * 255);
+}
+
+/** Otto bande da 90 a 1500 Hz, da 0 a 1: le spie dello stereo sulla scrivania. */
+const spettro = new Uint8Array(1024), BANDE = Array.from({ length: 9 }, (_, i) => 90 * (1500 / 90) ** (i / 8));
+export function bande(): number[] {
+  if (!accesa || !ctx) return [];
+  fine.getByteFrequencyData(spettro);
+  const passoHz = ctx.sampleRate / 2048;
+  return BANDE.slice(0, 8).map((da, i) => {
+    let m = 0;
+    for (let k = Math.floor(da / passoHz); k <= Math.ceil(BANDE[i + 1]! / passoHz); k++) m = Math.max(m, spettro[k]!);
+    return m / 255;
+  });
 }
 
 /** Un colpo secco e breve: carta girata, tasto premuto. Tace se la musica è spenta. */

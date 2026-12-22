@@ -1,0 +1,106 @@
+import { Camera, Geometry, Mat4, Mesh, Program, Quat, Renderer, Texture, Transform, Vec3, type OGLRenderingContext } from 'ogl';
+import { leggi, type Modello, type Pezzo, type Terna } from './geometria';
+import * as glsl from './ombreggiatori';
+
+export const FILE = '/scrivania/';
+export type Ora = 'giorno' | 'sera';
+
+/** Tutto ciò che sta sulla scheda grafica: tela, immagini, programmi e pezzi della scrivania. */
+export class Palco {
+  renderer: Renderer; gl: OGLRenderingContext; scena = new Transform(); camera: Camera;
+  modello!: Modello; pezzi: Record<string, Mesh> = {};
+  /** Valori comuni a più programmi: cambiarli qui li cambia ovunque. */
+  ora = { value: [1, 0] }; tinta = { value: [1, 1, 1] };
+  zone = { value: [[0.15, 0.075, 0.285, 0.255], [0.303, 0.219, 0.392, 0.306], [-0.155, 0.07, -0.09, 0.235], [-0.9, 0.222, -0.4085, 0.42], [0.5, 0.262, 0.705, 0.42], [9, 9, 9, 9]] };
+  zona = { value: [1, 1, 1, 1, 1, 0] };
+  luce = { giorno: null as unknown as Record<string, { value: Texture }>, sera: null as unknown as Record<string, { value: Texture }> };
+  carica: Record<Ora, Promise<void> | null> = { giorno: null, sera: null };
+  private piana: Geometry; private vuota: Texture; private fine: boolean;
+
+  constructor(tela: HTMLCanvasElement, larga: boolean) {
+    this.renderer = new Renderer({ canvas: tela, dpr: 1, antialias: true, alpha: false, powerPreference: 'high-performance', webgl: 2 });
+    const gl = (this.gl = this.renderer.gl); gl.clearColor(0.02, 0.09, 0.07, 1);
+    this.fine = larga && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096;
+    this.camera = new Camera(gl, { fov: 36, near: 0.05, far: 7 });
+    this.vuota = new Texture(gl, { image: new Uint8Array([0, 0, 0, 255]), width: 1, height: 1, generateMipmaps: false, flipY: false });
+    this.piana = new Geometry(gl, { position: { size: 3, data: new Float32Array([-0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5]) }, uv: { size: 2, data: new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]) }, index: { data: new Uint16Array([0, 1, 2, 0, 2, 3]) } });
+    for (const o of ['giorno', 'sera'] as const) this.luce[o] = Object.fromEntries(['atlante', 'luce', 'muro'].map((n) => [n, { value: this.vuota }]));
+  }
+
+  async immagine(nome: string, altro: Partial<ConstructorParameters<typeof Texture>[1]> = {}) {
+    const r = await fetch(nome.startsWith('/') ? nome : FILE + nome);
+    if (!r.ok) throw new Error(`${nome}: ${r.status}`);
+    const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    return this.tessuto(b as unknown as HTMLCanvasElement, altro);
+  }
+  tessuto(image: HTMLCanvasElement, altro: Partial<ConstructorParameters<typeof Texture>[1]> = {}) {
+    const { gl } = this;
+    return new Texture(gl, { image, flipY: false, generateMipmaps: true, minFilter: gl.LINEAR_MIPMAP_LINEAR, anisotropy: 8, ...altro });
+  }
+
+  programma(fragment: string, uniforms: Record<string, unknown>, o: { trasparente?: boolean; vertex?: string; cull?: number | false; scrivi?: boolean; prova?: boolean } = {}) {
+    const p = new Program(this.gl, { vertex: o.vertex ?? glsl.vertice, fragment, uniforms: { uOra: this.ora, ...uniforms }, transparent: !!o.trasparente, cullFace: (o.cull ?? false) as never, depthWrite: o.scrivi ?? !o.trasparente, depthTest: o.prova ?? true });
+    if (o.trasparente) p.setBlendFunc(this.gl.ONE, this.gl.ONE_MINUS_SRC_ALPHA);
+    return p;
+  }
+  geometria(p: Pezzo) { return new Geometry(this.gl, { position: { size: 3, data: p.posizioni }, uv: { size: 2, data: p.uv }, index: { data: p.indici } }); }
+  /** Un rettangolo che guarda in su, col bordo alto verso il muro. */
+  piano(program: Program, l: number, a: number, padre: Transform = this.scena, ordine = 0) {
+    const m = new Mesh(this.gl, { geometry: this.piana, program, frustumCulled: false, renderOrder: ordine }); m.scale.set(l, 1, a); m.setParent(padre);
+    return m;
+  }
+
+  /** Le tre immagini di una luce: oggetti, piano, muro. */
+  accendi(o: Ora) {
+    return (this.carica[o] ??= (async () => {
+      const [a, l, m] = await Promise.all([this.immagine(`oggetti-${o}-${this.fine ? 4 : 2}.webp`), this.immagine(`luce-${o}.webp`), this.immagine(`muro-${o}.webp`)]);
+      this.luce[o].atlante!.value = a; this.luce[o].luce!.value = l; this.luce[o].muro!.value = m;
+      // Le immagini vanno sulla scheda grafica subito, non al primo cambio di luce.
+      a.update(0); l.update(0); m.update(0);
+    })().catch((e) => { this.carica[o] = null; throw e; }));
+  }
+
+  async monta(ora: Ora) {
+    const { gl } = this;
+    const [modello, legno, ombre, curva] = await Promise.all([
+      leggi(FILE + 'geometria.bin'), this.immagine('legno.webp', { wrapS: gl.REPEAT, wrapT: gl.REPEAT }), this.immagine('ombre.webp'),
+      this.immagine('curva.png', { generateMipmaps: false, minFilter: gl.LINEAR, anisotropy: 0 }), this.accendi(ora),
+    ]);
+    this.modello = modello;
+    const { giorno: g, sera: s } = this.luce;
+    const scatola = { uDa: this.scatola.da, uA: this.scatola.a, uScatola: this.scatola.forza, uGiorno: g.atlante, uSera: s.atlante };
+    const oggetti = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } });
+    const due = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }); // monete e quaderno, visti dai due lati
+    const coni = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 }, uCono: this.cono, uAvanti: { value: [Math.sin(0.2618), 0, Math.cos(0.2618)] }, uSpinta: this.spinta }, { vertex: glsl.verticeConi });
+    const piano = (tappeto: number) => this.programma(glsl.banco, { uLegno: { value: legno }, uLuceGiorno: g.luce, uLuceSera: s.luce, uOmbre: { value: ombre }, uCurva: { value: curva }, uZone: this.zone, uZona: this.zona, uTappeto: { value: tappeto }, uMassima: { value: 5 } });
+    const muro = this.programma(glsl.muro, { uGiorno: g.muro, uSera: s.muro, uNome: this.nome.tessuto, uRiquadro: this.nome.riquadro, uVernice: this.nome.vernice });
+    this.nome.tessuto.value ??= this.vuota;
+    for (const p of Object.values(modello.pezzi)) {
+      const program = p.nome === 'muro' ? muro : p.nome === 'piano' ? piano(0) : p.nome === 'tappeto' ? piano(1) : p.nome === 'coni' ? coni : p.posto ? due : oggetti;
+      const m = (this.pezzi[p.nome] = new Mesh(gl, { geometry: this.geometria(p), program, frustumCulled: false }));
+      if (p.posto) { m.position.set(...p.posto); m.quaternion.set(...p.giro!); }
+      m.setParent(this.scena);
+    }
+    // Questa moneta sta sotto un'altra: la sua faccia è al buio, quindi in volo usa quella della vicina.
+    this.pezzi.moneta_1!.geometry = this.pezzi.moneta_3!.geometry;
+    // I due coni: metà sinistra e metà destra dei vertici delle casse, misurate lungo il fronte dello stereo.
+    const q = modello.pezzi.coni!.posizioni, lungo: Terna = [Math.cos(0.2618), 0, -Math.sin(0.2618)], lati = [[], []] as Terna[][];
+    let medio = 0; for (let i = 0; i < q.length; i += 3) medio += q[i]! * lungo[0] + q[i + 2]! * lungo[2]; medio /= q.length / 3;
+    for (let i = 0; i < q.length; i += 3) lati[q[i]! * lungo[0] + q[i + 2]! * lungo[2] < medio ? 0 : 1]!.push([q[i]!, q[i + 1]!, q[i + 2]!]);
+    this.cono.value = lati.map((v) => { const c = [0, 1, 2].map((k) => (Math.min(...v.map((x) => x[k]!)) + Math.max(...v.map((x) => x[k]!))) / 2); return [...c, Math.max(...v.map((x) => Math.hypot(x[0] - c[0]!, x[1] - c[1]!, x[2] - c[2]!)))]; });
+  }
+  scatola = { da: { value: [9, 9, 9] as number[] }, a: { value: [9, 9, 9] as number[] }, forza: { value: 0 } };
+  cono = { value: [[0, 0, 0, 1], [0, 0, 0, 1]] as number[][] }; spinta = { value: 0 };
+  nome = { tessuto: { value: null as unknown as Texture }, riquadro: { value: [0, 0, 1, 1] }, vernice: { value: 0 } };
+}
+
+const X = new Vec3(1, 0, 0), Y = new Vec3(0, 1, 0), Z = new Vec3(0, 0, 1);
+export const giraX = (a: number) => new Quat().fromAxisAngle(X, a);
+export const giraY = (a: number) => new Quat().fromAxisAngle(Y, a);
+export const giraZ = (a: number) => new Quat().fromAxisAngle(Z, a);
+export const per = (...q: Quat[]) => { const r = new Quat(); for (const x of q) r.multiply(x); return r; };
+/** L'orientamento di un oggetto piatto che guarda verso chi sta a quell'angolo e a quell'altezza. */
+export const verso = (angolo: number, alto: number) => per(giraY(angolo), giraX(Math.PI / 2 - alto));
+/** Il giro che porta l'asse x sulla direzione data. */
+export function lungoX(d: Vec3) { const u = new Vec3().copy(d).normalize(), asse = new Vec3().cross(X, u), l = asse.len(); return l < 1e-6 ? new Quat() : new Quat().fromAxisAngle(asse.normalize(), Math.atan2(l, X.dot(u))); }
+export { Mat4, Mesh, Transform, Vec3, Quat, Program, Geometry, Texture };

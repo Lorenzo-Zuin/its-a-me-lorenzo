@@ -1,0 +1,173 @@
+"""Pezzi della scrivania costruiti qui: misure in metri, piano a z = 0, x a destra, y verso il muro."""
+import bpy, bmesh, math
+from mathutils import Vector, Matrix
+RIS = ''  # cartella delle risorse, impostata da scena.py
+
+def mat(nome, colore=(.8,.8,.8), rug=.5, metallo=0., **k):
+    m = bpy.data.materials.new(nome); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*colore, 1); b.inputs['Roughness'].default_value = rug; b.inputs['Metallic'].default_value = metallo
+    for a, v in k.items(): b.inputs[a.replace('_', ' ')].default_value = v
+    return m
+def hexa(h):
+    c = [int(h[i:i+2], 16)/255 for i in (1, 3, 5)]
+    return tuple(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4 for x in c)
+def rilievo(m, scala=400., forza=.1, dist=.0005, tipo='ShaderNodeTexNoise', dettaglio=4., stira=None, varia=None):
+    n, l = m.node_tree.nodes, m.node_tree.links
+    c = n.new('ShaderNodeTexCoord'); t = n.new(tipo); b = n.new('ShaderNodeBump')
+    v = c.outputs['Object']
+    if stira:
+        mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = stira; l.new(v, mp.inputs['Vector']); v = mp.outputs['Vector']
+    l.new(v, t.inputs['Vector']); t.inputs['Scale'].default_value = scala
+    if 'Detail' in t.inputs: t.inputs['Detail'].default_value = dettaglio
+    b.inputs['Strength'].default_value = forza; b.inputs['Distance'].default_value = dist
+    o = t.outputs['Fac'] if 'Fac' in t.outputs else t.outputs[0]
+    l.new(o, b.inputs['Height']); l.new(b.outputs['Normal'], n['Principled BSDF'].inputs['Normal'])
+    if varia:  # il colore oscilla fra due toni insieme al rilievo
+        r = n.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = (*varia[0], 1); r.color_ramp.elements[1].color = (*varia[1], 1)
+        r.color_ramp.elements[0].position = .3; r.color_ramp.elements[1].position = .7
+        l.new(o, r.inputs['Fac']); l.new(r.outputs['Color'], n['Principled BSDF'].inputs['Base Color'])
+    return m
+def immagine(m, percorso, uv=None, su='Base Color'):
+    n, l = m.node_tree.nodes, m.node_tree.links
+    t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(percorso, check_existing=True)
+    if uv: u = n.new('ShaderNodeUVMap'); u.uv_map = uv; l.new(u.outputs[0], t.inputs[0])
+    l.new(t.outputs['Color'], n['Principled BSDF'].inputs[su]); return m
+
+def oggetto(nome, bm, mats, liscio=30):
+    me = bpy.data.meshes.new(nome); bm.normal_update(); bm.to_mesh(me); bm.free()
+    for m in (mats if isinstance(mats, (list, tuple)) else [mats]): me.materials.append(m)
+    o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o)
+    if liscio is not None: me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(liscio))
+    return o
+def contorno(l, h, r, n=8):
+    p = []
+    for cx, cy, a in ((l/2-r, h/2-r, 0), (-l/2+r, h/2-r, 90), (-l/2+r, -h/2+r, 180), (l/2-r, -h/2+r, 270)):
+        for i in range(n+1): t = math.radians(a+90*i/n); p.append((cx+r*math.cos(t), cy+r*math.sin(t)))
+    return p
+def lastra(nome, l, h, s, r, m, smusso=0., n=8, seg=3, z=0.):
+    """Rettangolo con gli angoli tondi e i bordi smussati, appoggiato a z."""
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y, 0)) for x, y in contorno(l, h, r, n)])
+    e = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, verts=[v for v in e['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, s))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if smusso:
+        b = [x for x in bm.edges if len(x.link_faces) == 2 and abs(x.verts[0].co.z-x.verts[1].co.z) < 1e-7]
+        bmesh.ops.bevel(bm, geom=b, offset=smusso, segments=seg, profile=.5, affect='EDGES')
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, z)); return oggetto(nome, bm, m)
+def tornio(nome, profilo, m, n=48, asse='Z'):
+    """Solido di rotazione da punti (raggio, quota)."""
+    bm = bmesh.new(); giri = []
+    for r, z in profilo:
+        giri.append([bm.verts.new((r*math.cos(2*math.pi*i/n), r*math.sin(2*math.pi*i/n), z)) for i in range(n)] if r > 1e-6 else [bm.verts.new((0, 0, z))])
+    for a, b in zip(giri, giri[1:]):
+        for i in range(n):
+            j = (i+1) % n
+            q = [a[i], a[j], b[j], b[i]] if len(a) > 1 and len(b) > 1 else ([a[0], b[j], b[i]] if len(a) == 1 else [a[i], a[j], b[0]])
+            bm.faces.new(q)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if asse == 'X': bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(math.pi/2, 3, 'Y'))
+    return oggetto(nome, bm, m, 40)
+def scritta(testo, alta, m, font='archivo.ttf', dove=(0, 0, 0), allinea='CENTER', gira=0.):
+    c = bpy.data.curves.new('scritta', 'FONT'); c.body = testo; c.size = alta; c.font = bpy.data.fonts.load(RIS+'/'+font, check_existing=True)
+    c.align_x = allinea; c.align_y = 'CENTER'; c.resolution_u = 2; c.fill_mode = 'FRONT'
+    o = bpy.data.objects.new('scritta', c); bpy.context.collection.objects.link(o); o.location = dove; o.rotation_euler.z = gira
+    bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(o.matrix_world); bpy.data.objects.remove(o)
+    me.materials.clear(); me.materials.append(m); r = bpy.data.objects.new('scritta', me); bpy.context.collection.objects.link(r); return r
+def unisci(nome, pezzi):
+    bpy.ops.object.select_all(action='DESELECT')
+    for p in pezzi: p.select_set(True)
+    bpy.context.view_layer.objects.active = pezzi[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = nome; o.data.name = nome
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); return o
+def metti(o, x, y, z=0., gradi=0., scala=1.):
+    o.location = (x, y, z); o.rotation_mode = 'XYZ'; o.rotation_euler = (0, 0, math.radians(gradi)); o.scale = (scala,)*3; return o
+def importa(cartella, nome, solo=None):
+    prima = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f'{cartella}/{nome}/{nome}.gltf'); nuovi = [o for o in bpy.data.objects if o not in prima]
+    tieni = [o for o in nuovi if o.type == 'MESH' and (solo is None or any(s in o.name for s in solo))]
+    for o in tieni: w = o.matrix_world.copy(); o.parent = None; o.matrix_world = w
+    for o in nuovi:
+        if o not in tieni: bpy.data.objects.remove(o)
+    return tieni
+
+# Oggetti ---------------------------------------------------------------------------------------------------------------
+def portatile():
+    allu = rilievo(mat('allu', (.56, .57, .58), .34, 1.), 3000, .03); nero = mat('tasti', (.012, .012, .014), .55); vetro = mat('vetro', (.004, .004, .005), .06); bianco = mat('sigle', (.55, .55, .55), .6)
+    pozzo = mat('pozzo', (.02, .02, .022), .7); tocco = mat('tocco', (.50, .51, .52), .22, 1.)
+    L, P = .304, .212
+    base = lastra('b', L, P, .0112, .011, allu, .0012, 10); pezzi = [base]
+    pezzi.append(lastra('w', .268, .098, .0002, .003, pozzo, z=.0112)); pezzi[-1].location.y = .040
+    pezzi.append(lastra('t', .118, .074, .0002, .004, tocco, z=.0112)); pezzi[-1].location.y = -.058
+    file = [['esc']+['']*12+[''], list('\\1234567890\'ì')+['⌫'], ['⇥']+list('QWERTYUIOPè+'), ['⇪']+list('ASDFGHJKLòàù')+['↵'], ['⇧']+list('ZXCVBNM,.-')+['⇧'], ['fn', '⌃', '⌥', '⌘', ' ', '⌘', '⌥', '◂', '▾', '▸']]
+    y = .040+.049-.0095
+    for r, riga in enumerate(file):
+        pesi = [1.]*len(riga); h = .0148
+        if r == 0: h = .0085; y += .0028
+        if r in (1, 2): pesi[-1] = 1.55 if r == 1 else 1.; pesi[0] = 1.5 if r == 2 else 1.
+        if r == 3: pesi[0] = 1.7; pesi[-1] = 1.3
+        if r == 4: pesi[0] = 2.1; pesi[-1] = 2.2
+        if r == 5: pesi[4] = 5.2; pesi[3] = pesi[5] = 1.25
+        u = (.262-.003*(len(riga)-1))/sum(pesi); x = -.131
+        for t, p in zip(riga, pesi):
+            w = u*p; k = lastra('k', w, h, .0011, .0018, nero, .0003, 3, 1, z=.0114); k.location.x = x+w/2; k.location.y = y; pezzi.append(k)
+            if len(t) == 1 and t.isalnum(): pezzi.append(scritta(t, .0052, bianco, dove=(x+w/2, y, .01255)))
+            x += w+.003
+        y -= (h/2+.003+.0148/2) if r else (.0085/2+.003+.0148/2)
+    base = unisci('portatile', pezzi)
+    # Lo schermo sta in piedi sulla cerniera (origine), con il vetro verso chi guarda. A rotazione x = +90 gradi è chiuso.
+    lid = lastra('l', L, P, .0045, .011, allu, .0010, 10); fr = lastra('f', L-.0035, P-.0035, .0002, .0095, vetro, z=.0045)
+    for o in (lid, fr): o.location.y = P/2
+    lid = unisci('portatile_schermo', [lid, fr]); lid.data.transform(Matrix.Rotation(math.pi/2, 4, 'X'))
+    return base, lid
+def telefono():
+    nero = mat('tel_vetro', (.004, .004, .006), .05); bordo = mat('tel_bordo', (.10, .11, .12), .3, 1.)
+    c = lastra('c', .0715, .1495, .0079, .0115, bordo, .0016, 12, 4); v = lastra('v', .0688, .1468, .0003, .0102, nero, z=.0078, n=12)
+    fc = tornio('fc', [(0, 0), (.0019, 0)], mat('lente', (.01, .012, .03), .03)); fc.location = (0, .0665, .00815)
+    return unisci('telefono', [c, v, fc])
+def quaderno():
+    pelle = rilievo(mat('copertina', hexa('#a8321c'), .48), 900, .35, .0002, dettaglio=8); carta = mat('pagine', (.80, .77, .69), .9); el = mat('elastico', (.03, .012, .01), .7)
+    L, H, S = .142, .210, .015
+    rilievo(carta, 1, .5, .0002, 'ShaderNodeTexWave', stira=(0, 0, 3500))
+    sotto = lastra('q', L, H, .0022, .006, pelle, .0006); dorso = lastra('d', .004, H, S, .0015, pelle, .0008); dorso.location.x = -L/2+.002
+    blocco = lastra('p', L-.006, H-.007, S-.0044, .005, carta, .0002, z=.0022); blocco.location.x = .001
+    c = unisci('quaderno', [sotto, dorso, blocco])
+    cop = lastra('quaderno_copertina', L, H, .0022, .006, pelle, .0006, z=0); e = lastra('e', .006, H+.0012, .0009, .0004, el, .0002, 2, z=.0021); e.location.x = L/2-.016
+    cop = unisci('quaderno_copertina', [cop, e]); cop.data.transform(Matrix.Translation((L/2, 0, 0)))  # origine sul dorso
+    return c, cop, (L, H, S)
+def mazzo(dorso):
+    bianco = rilievo(mat('taglio', (.78, .77, .74), .8), 1, .9, .0004, 'ShaderNodeTexWave', stira=(0, 0, 5200)); retro = mat('dorso', rug=.32)
+    immagine(retro, dorso, 'UVMap')
+    m = lastra('m', .0630, .0879, .0125, .0034, bianco, .0001, 6, 1); bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y, .01256)) for x, y in contorno(.0630, .0879, .0034, 6)])
+    uv = bm.loops.layers.uv.new('UVMap')
+    for l in f.loops: l[uv].uv = (l.vert.co.x/.063+.5, l.vert.co.y/.0879+.5)
+    t = oggetto('t', bm, retro); return unisci('mazzo', [m, t])
+def bacchetta(nome):
+    legno = rilievo(mat('hickory', (.62, .40, .20), .42), 60, .12, .0002, stira=(.35, 6, 6), varia=(hexa('#d9ab72'), hexa('#c08d54')))
+    p = [(0, 0), (.0042, .0004), (.0066, .0028), (.0072, .008), (.0072, .29)]
+    p += [(.0072-(.0072-.0034)*t**1.25, .29+.092*t) for t in (.15, .3, .45, .6, .75, .9, 1)]
+    p += [(.0033, .3835), (.0041, .3855), (.0050, .390), (.0052, .3945), (.0045, .400), (.0028, .4035), (0, .4046)]
+    o = tornio(nome, p, legno, 24, 'X'); return o
+def pad():
+    nero = mat('pad_base', (.02, .02, .022), .6); gomma = rilievo(mat('pad_gomma', hexa('#5b6670'), .82), 1400, .25, .0002); filo = mat('pad_filo', hexa('#e0a020'), .5)
+    b = tornio('b', [(0, 0), (.098, 0), (.102, .003), (.102, .012), (.099, .015), (0, .015)], nero, 72); g = tornio('g', [(0, .021), (.080, .021), (.0835, .0195), (.0845, .015)][::-1], gomma, 72); f = tornio('f', [(.0855, .0151), (.0875, .0154), (.0895, .0151)], filo, 72)
+    return unisci('pad', [b, g, f])
+def tazza():
+    cer = mat('ceramica', hexa('#1f3a6b'), .16); cer.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .5; dentro = mat('smalto', (.80, .79, .76), .2); caffe = mat('caffe', (.018, .007, .003), .04)
+    e = tornio('e', [(0, .0), (.030, .0), (.033, .002), (.0385, .010), (.0405, .030), (.0405, .088), (.0398, .0905)], cer, 56); i = tornio('i', [(.0398, .0905), (.0378, .0900), (.0368, .086), (.0366, .03), (.032, .008), (0, .006)], dentro, 56); c = tornio('c', [(0, .0745), (.03675, .0745)], caffe, 56)
+    bm = bmesh.new(); n, k = 20, 12; giri = []
+    for a in range(n+1):
+        t = -math.pi*.52+math.pi*1.04*a/n; cx, cz = .0385+.0265*math.cos(t), .046+.0275*math.sin(t); d = Vector((math.cos(t), 0, math.sin(t)))
+        giri.append([bm.verts.new(Vector((cx, 0, cz))+d*(.0042*math.cos(q))+Vector((0, .0062*math.sin(q), 0))) for q in [2*math.pi*j/k for j in range(k)]])
+    for a, b in zip(giri, giri[1:]):
+        for j in range(k): bm.faces.new((a[j], a[(j+1) % k], b[(j+1) % k], b[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return unisci('tazza', [e, i, c, oggetto('h', bm, cer)])
+def moneta(nome, tipo, r):
+    oro, arg, rame = mat('oro', (.78, .56, .24), .3, 1.), mat('argento', (.62, .61, .58), .28, 1.), mat('rame', (.62, .30, .17), .34, 1.)
+    est, cen, s = {'2': (arg, oro, '2'), '1': (oro, arg, '1'), '50': (oro, oro, '50'), '5': (rame, rame, '5')}[tipo]; h = .0022
+    c = tornio('c', [(0, 0), (r-.0004, 0), (r, .0004), (r, h-.0004), (r-.0004, h), (r-.0014, h), (r-.0017, h-.00035), (r*.7, h-.00035)], est, 48); d = tornio('d', [(0, h-.0003), (r*.7, h-.0003)], cen, 48)
+    return unisci(nome, [c, d, scritta(s, r*1.05, cen if tipo in '12' else est, 'archivo-nero.ttf', (0, 0, h-.00012))])
+def dado(nome):
+    b = mat('dado', hexa('#efe9dc'), .25); p = mat('punti', (.02, .02, .025), .5); l = .0155; o = lastra('d', l, l, l, .0022, b, .0021, 5, 3, z=-l/2); pezzi = [o]
+    facce = {1: Matrix(), 6: Matrix.Rotation(math.pi, 4, 'X'), 2: Matrix.Rotation(math.pi/2, 4, 'X'), 5: Matrix.Rotation(-math.pi/2, 4, 'X'), 3: Matrix.Rotation(math.pi/2, 4, 'Y'), 4: Matrix.Rotation(-math.pi/2, 4, 'Y')}
+    a = .0042; dis = {1: [(0, 0)], 2: [(-a, a), (a, -a)], 3: [(-a, a), (0, 0), (a, -a)], 4: [(-a, a), (a, a), (-a, -a), (a, -a)], 5: [(-a, a), (a, a), (0, 0), (-a, -a), (a, -a)], 6: [(-a, a), (-a, 0), (-a, -a), (a, a), (a, 0), (a, -a)]}
+    for n, M in facce.items():
+        for x, y in dis[n]: q = tornio('q', [(0, 0), (.00135, 0)], p, 14); q.data.transform(M @ Matrix.Translation((x, y, l/2+.00006))); pezzi.append(q)
+    return unisci(nome, pezzi)
