@@ -1,3 +1,5 @@
+import { faiSpazio } from '../suoni/musica';
+
 /** Una batteria di otto colpi. I suoni sono sintetizzati, il tempo lo tiene l'orologio audio e non quello della pagina. */
 export default function batteria(el: HTMLElement) {
   const voci = Object.fromEntries([...el.querySelectorAll<HTMLElement>('[data-voce]')].map((v) => [v.dataset.voce!, [...v.querySelectorAll('button')]]));
@@ -67,12 +69,12 @@ export default function batteria(el: HTMLElement) {
   const ferma = () => {
     acceso = false;
     window.clearInterval(orologio); cancelAnimationFrame(disegno);
-    coda = []; segna(-1);
+    coda = []; segna(-1); faiSpazio(false);
     suona.textContent = 'Suona'; suona.setAttribute('aria-pressed', 'false');
   };
   const parti = async () => {
     const c = prepara();
-    acceso = true;
+    acceso = true; faiSpazio(true);
     suona.textContent = 'Ferma'; suona.setAttribute('aria-pressed', 'true');
     await c.resume();
     if (!acceso) return;

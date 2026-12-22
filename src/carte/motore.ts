@@ -6,6 +6,8 @@ import { vertice, carta as fCarta, ombra as fOmbra, bustina as fBustina } from '
 
 export const PROPORZIONE = 1072 / 768;
 export const PROPORZIONE_BUSTINA = 1160 / 768;
+/** Quanto è alta la tela attaccata alla pagina rispetto allo schermo. Lo stesso numero sta in global.css (160lvh). */
+const SPORGE = 1.6;
 
 export interface Corpo {
   x: number; y: number; z: number;
@@ -23,7 +25,11 @@ type Programma = { p: WebGLProgram; u: Record<string, WebGLUniformLocation> };
 export class Motore {
   readonly gl: WebGL2RenderingContext;
   larghezza = 1;
+  /** altezza dello schermo; la tela può sporgere di `margine` sopra e sotto */
   altezza = 1;
+  margine = 0;
+  /** true: la tela scorre insieme alla pagina. false: è ferma sullo schermo. */
+  attaccata = false;
   luceX = 0;
   luceY = 0;
   private densita = 1;
@@ -113,10 +119,14 @@ export class Motore {
   }
 
   misura() {
+    this.attaccata = getComputedStyle(this.tela).position === 'absolute';
+    const alta = this.tela.clientHeight;
     this.larghezza = this.tela.clientWidth;
-    this.altezza = this.tela.clientHeight;
+    this.altezza = this.attaccata ? alta / SPORGE : alta;
+    this.margine = (alta - this.altezza) / 2;
+    if (!this.attaccata) { this.tela.style.transform = ''; this.ancora = NaN; }
     this.densita = Math.min(window.devicePixelRatio || 1, this.tetto);
-    const w = Math.round(this.larghezza * this.densita), h = Math.round(this.altezza * this.densita);
+    const w = Math.round(this.larghezza * this.densita), h = Math.round(alta * this.densita);
     if (this.tela.width !== w || this.tela.height !== h) { this.tela.width = w; this.tela.height = h; }
     this.gl.viewport(0, 0, w, h);
   }
@@ -127,6 +137,14 @@ export class Motore {
     this.tetto = Math.max(1, this.densita - 0.5);
     this.misura();
     return true;
+  }
+
+  private ancora = NaN;
+  /** Riporta la tela sopra lo schermo. Fra un fotogramma e l'altro è il browser a farla scorrere con la pagina. */
+  segui(scorrimento: number) {
+    if (!this.attaccata || scorrimento === this.ancora) return;
+    this.ancora = scorrimento;
+    this.tela.style.transform = `translate3d(0, ${scorrimento - this.margine}px, 0)`;
   }
 
   pulisci() { this.gl.clear(this.gl.COLOR_BUFFER_BIT); }
@@ -140,6 +158,7 @@ export class Motore {
     m[6] = cz * sy + sz * sx * cy; m[7] = sz * sy - cz * sx * cy; m[8] = cx * cy;
     gl.useProgram(pr.p);
     gl.uniform2f(pr.u.uSchermo ?? null, this.larghezza, this.altezza);
+    gl.uniform2f(pr.u.uTela ?? null, this.larghezza, this.altezza + this.margine * 2);
     gl.uniform2f(pr.u.uDim ?? null, c.l, c.l * proporzione);
     gl.uniform2f(pr.u.uPiega ?? null, c.px, c.py);
     gl.uniform3f(pr.u.uPos ?? null, c.x, c.y, c.z);

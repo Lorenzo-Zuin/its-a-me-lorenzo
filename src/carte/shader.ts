@@ -7,7 +7,7 @@ export const PROSPETTIVA = 1500;
 export const vertice = /* glsl */ `#version 300 es
 precision highp float;
 layout(location = 0) in vec2 a;
-uniform vec2 uSchermo, uDim, uPiega;
+uniform vec2 uSchermo, uTela, uDim, uPiega;
 uniform vec3 uPos;
 uniform mat3 uRot;
 uniform float uStrappo;
@@ -29,7 +29,7 @@ void main() {
   vN = uRot * n;
   vP = w;
   float k = 1. - w.z / ${PROSPETTIVA}.;
-  gl_Position = vec4((w.xy / uSchermo * 2. - 1.) * vec2(1., -1.), 0., k);
+  gl_Position = vec4((w.xy * 2. - uSchermo) / uTela * vec2(1., -1.), 0., k); // la tela può essere più alta dello schermo, con lo stesso centro
 }`;
 
 const comuni = /* glsl */ `#version 300 es

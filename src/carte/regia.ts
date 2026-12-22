@@ -45,15 +45,16 @@ export class Regia {
   private inizio = -1; // istante di partenza dell'apertura, -1 = non in corso
   private liberate = false;
   private mouse = { x: 0, y: 0, c: false };
-  private polso = { x: 0, y: 0, c: false }; // inclinazione del telefono
+  private polso = { x: 0, y: 0, c: false, gamma: 0, beta: 0, t: 0 }; // inclinazione del telefono, rispetto a come lo si tiene
   private luce = { x: new Molla(0, 60, 14), y: new Molla(0, 60, 14) };
   private sopra: string | null = null;
   private tempi: number[] = [];
+  private durata = 0;
   private chiusa = false;
   scena = '';
   conMano = false;
   /** sezione verso cui si sta andando dopo un clic: finché non si arriva le scene di passaggio non contano */
-  meta: string | null = null;
+  private meta: string | null = null;
 
   constructor(tela: HTMLCanvasElement, private rinuncia: () => void) {
     this.motore = new Motore(tela);
@@ -131,9 +132,13 @@ export class Regia {
     document.documentElement.addEventListener('pointerleave', () => { this.mouse.c = false; this.sveglia(); });
     window.addEventListener('deviceorientation', (e) => {
       if (e.gamma == null || e.beta == null) return;
-      const x = limita(e.gamma / 35, -1, 1), y = limita((e.beta - 45) / 35, -1, 1);
-      if (Math.hypot(x - this.polso.x, y - this.polso.y) < 0.06) return; // il tremolio della mano non conta
-      this.polso.x = x; this.polso.y = y; this.polso.c = true;
+      // Il riposo è come si sta tenendo il telefono adesso: la carta si inclina mentre lo si muove, poi torna dritta.
+      const { polso } = this, passa = polso.c ? Math.min(0.2, (e.timeStamp - polso.t) / 1600) : 1;
+      polso.gamma += (e.gamma - polso.gamma) * passa; polso.beta += (e.beta - polso.beta) * passa; polso.t = e.timeStamp;
+      const x = limita((e.gamma - polso.gamma) / 30, -1, 1), y = limita((e.beta - polso.beta) / 30, -1, 1);
+      polso.c = true;
+      if (Math.hypot(x - polso.x, y - polso.y) < 0.05) return; // il tremolio della mano non conta
+      polso.x = x; polso.y = y;
       this.sveglia();
     }, { passive: true });
 
@@ -209,14 +214,13 @@ export class Regia {
   cambiaScena(nome: string, conMano: boolean) {
     this.scena = nome;
     this.conMano = conMano;
-    if (this.meta === nome) this.meta = null;
     this.sveglia();
   }
 
-  vaiVerso(nome: string) {
+  /** Partenza e arrivo dopo un clic su un link. Quando finisce il viaggio lo dice tavolo.ts, che vede lo scorrimento. */
+  vaiVerso(nome: string | null) {
     this.meta = nome;
     this.sveglia();
-    window.setTimeout(() => { if (this.meta === nome) { this.meta = null; this.sveglia(); } }, 2200);
   }
 
   parti(apertura: boolean) {
@@ -257,8 +261,11 @@ export class Regia {
   private sorveglia(ms: number) {
     if (this.inizio >= 0 || document.hidden) return;
     this.tempi.push(ms);
-    if (this.tempi.length < 45) return;
-    const mediana = this.tempi.sort((a, b) => a - b)[22]!;
+    this.durata += ms;
+    // Tre quarti di secondo quando va bene, un secondo e mezzo quando va piano: non si aspettano 45 fotogrammi lenti.
+    if (this.tempi.length < 45 && (this.durata < 1500 || this.tempi.length < 4)) return;
+    const mediana = this.tempi.sort((a, b) => a - b)[this.tempi.length >> 1]!;
+    this.durata = 0;
     this.tempi = [];
     if (mediana > 21 && !this.motore.alleggerisci() && mediana > 42) this.chiudi();
   }
@@ -269,6 +276,7 @@ export class Regia {
     const dt = this.ultimo ? Math.min(0.034, (ora - this.ultimo) / 1000) : 1 / 60;
     this.ultimo = ora;
     const M = this.motore, W = M.larghezza, H = M.altezza;
+    M.segui(window.scrollY);
 
     const resta = (this.vivoFino - ora) / 1000;
     const respiro = limita(resta / 4, 0, 1);
@@ -294,7 +302,7 @@ export class Regia {
     }
     if (t >= 0) this.disegnaBustina(t);
 
-    if (quieto) { this.acceso = false; this.tempi = []; return; }
+    if (quieto) { this.acceso = false; this.tempi = []; this.durata = 0; return; }
     requestAnimationFrame(this.fotogramma);
   };
 
@@ -327,8 +335,8 @@ export class Regia {
         }
         c.posto = posto;
       } else {
-        // La pagina è scorsa: la carta la segue quasi del tutto, il resto lo fanno le molle.
-        const dx = cx - c.ultimoX, dy = cy - c.ultimoY, segue = Math.abs(dy) > H * 0.8 ? 1 : 0.86;
+        // La pagina è scorsa: con il dito la carta resta incollata al suo posto, con il mouse le molle fanno la differenza.
+        const dx = cx - c.ultimoX, dy = cy - c.ultimoY, segue = this.motore.attaccata || Math.abs(dy) > H * 0.8 ? 1 : 0.86;
         if (!viaggio) { c.x.x += dx * segue; c.y.x += dy * segue; }
       }
       c.ultimoX = cx; c.ultimoY = cy;

@@ -6,13 +6,12 @@ const quando = (sel: string, parti: () => Promise<{ default: (el: HTMLElement) =
     if (!v.some((x) => x.isIntersecting)) return;
     o.disconnect();
     void parti().then((m) => m.default(el));
-  }, { rootMargin: '600px' });
+  }, { root: document, rootMargin: '600px' }); // senza `root` il margine non vale dentro la cornice di un altro sito
   o.observe(el);
 };
 
 quando('[data-detto]', () => import('./detto'));
 quando('[data-note-prova]', () => import('./note'));
 quando('[data-plugin]', () => import('./plugin'));
-quando('[data-cielo]', () => import('./cielo'));
 quando('[data-batteria]', () => import('./batteria'));
-quando('[data-moneta]', () => import('./moneta'));
+quando('.suoni', () => import('../suoni/spotify').then((m) => ({ default: (el) => m.default(el.querySelector('[data-spotify]')!) })));

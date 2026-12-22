@@ -1,0 +1,28 @@
+---
+/** Il tasto della musica, sempre in alto a destra. Le barre si muovono solo quando suona. */
+---
+
+<button type="button" class="musica" data-musica aria-pressed="false">
+  <span class="barre" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <span class="nome">Musica</span>
+</button>
+
+<script>import '@/suoni/tasto';</script>
+
+<style>
+  .musica {
+    position: fixed; z-index: 3; top: max(0.6rem, env(safe-area-inset-top)); right: calc(var(--bordo) * 0.7); display: flex; align-items: center; gap: 0.6rem;
+    min-width: 48px; min-height: 48px; padding: 0 0.95rem; border: 0; border-radius: var(--raggio); background: #0b231c; color: #f3f7f0; font-weight: 600; cursor: pointer;
+    transition: scale 0.35s var(--molla), background-color 0.2s;
+  }
+  .musica:hover { background: #173a30; }
+  .musica:active { scale: 0.95; }
+  .musica:focus-visible { outline-color: #f3f7f0; outline-offset: -6px; }
+  .barre { display: flex; align-items: center; gap: 3px; height: 18px; }
+  i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; scale: 1 0.2; transition: scale 0.3s; }
+  [aria-pressed='true'] i { background: var(--oro); animation: barra 0.9s ease-in-out infinite alternate; }
+  i:nth-child(2) { animation-delay: -0.55s !important; } i:nth-child(3) { animation-delay: -0.2s !important; } i:nth-child(4) { animation-delay: -0.8s !important; }
+  @keyframes barra { from { scale: 1 0.25; } to { scale: 1 1; } }
+  @media (max-width: 699px) { .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  @media (prefers-reduced-motion: reduce) { [aria-pressed='true'] i { scale: 1 0.8; } }
+</style>

@@ -1,0 +1,53 @@
+---
+/** Una batteria di otto colpi. Il suono e il tempo stanno in src/giochi/batteria.ts. */
+const voci = [
+  { id: 'piatto', nome: 'Charleston' },
+  { id: 'tom', nome: 'Tom' },
+  { id: 'rullante', nome: 'Rullante' },
+  { id: 'cassa', nome: 'Cassa' },
+];
+// Il tempo di rock più semplice: cassa su uno e tre, rullante su due e quattro.
+const partenza: Record<string, number[]> = { piatto: [0, 1, 2, 3, 4, 5, 6, 7], tom: [], rullante: [2, 6], cassa: [0, 4, 5] };
+---
+
+<article class="batteria" data-batteria>
+  <h3>Otto colpi di batteria</h3>
+  <div class="griglia" role="group" aria-label="Colpi della batteria">
+    {voci.map((v) => (
+      <Fragment>
+        <span class="voce" id={`voce-${v.id}`}>{v.nome}</span>
+        <div class="colpi" data-voce={v.id} role="group" aria-labelledby={`voce-${v.id}`}>
+          {Array.from({ length: 8 }, (_, i) => (
+            <button type="button" aria-pressed={partenza[v.id]!.includes(i) ? 'true' : 'false'} aria-label={`${v.nome}, colpo ${i + 1}`}></button>
+          ))}
+        </div>
+      </Fragment>
+    ))}
+  </div>
+  <div class="comandi">
+    <button type="button" class="tasto" data-suona aria-pressed="false">Suona</button>
+    <button type="button" class="tasto piano" data-vuota>Svuota</button>
+    <label class="tempo">Tempo <input type="range" min="60" max="180" value="104" data-tempo /> <output data-battiti>104</output></label>
+  </div>
+</article>
+
+<style>
+  article { border-radius: var(--raggio); padding: clamp(1.2rem, 2vw, 2rem); min-width: 0; }
+  h3 { font-size: clamp(2rem, 3vw, 3rem); line-height: 0.94; }
+  .batteria { --fondo: #ffd23f; --testo: #0b231c; background: var(--fondo); color: var(--testo); display: grid; gap: 1.2rem; align-content: start; }
+  .griglia { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.45rem 0.8rem; align-items: center; }
+  .voce { font-size: 0.9375rem; font-weight: 650; }
+  .colpi { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.3rem; }
+  .colpi button { height: clamp(34px, 4.4vw, 64px); width: 100%; padding: 0; border: 0; border-radius: 8px; background: #eabc2b; box-shadow: inset 0 0 0 1.5px #8a6700; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.12s; }
+  .colpi button:nth-child(4n + 1) { background: #d9a816; }
+  .colpi button:hover { background: #b98c08; }
+  .colpi button[aria-pressed='true'] { background: #0b231c; }
+  .colpi button:global(.ora) { box-shadow: inset 0 0 0 3px #0b231c; }
+  .colpi button[aria-pressed='true']:global(.ora) { scale: 1.14; background: #c53012; box-shadow: none; }
+  .comandi { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: center; }
+  .piano { background: #e0b01f; color: #0b231c; }
+  .piano:hover { background: #cf9f10; }
+  .tempo { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; flex: 1 1 13rem; }
+  .tempo input { accent-color: #0b231c; min-width: 0; }
+  .tempo output { font-variant-numeric: tabular-nums; min-width: 2.2em; }
+</style>

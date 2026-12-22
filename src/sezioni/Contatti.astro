@@ -9,7 +9,7 @@ import { contatti, persona } from '@/data/persona';
     <ul class="canali" role="list">
       {contatti.map((c) => <li><a href={c.href} rel="me">{c.nome}</a><span>{c.testo}</span></li>)}
     </ul>
-    <p class="fine">{persona.nome}. Il codice di questo sito è <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo">pubblico</a>. Carte, animazioni e suoni non usano librerie.</p>
+    <p class="fine">{persona.nome}. Il codice di questo sito è <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo">pubblico</a>. Carte e suoni sono scritti a mano, senza librerie.</p>
   </div>
   <div class="mazzo"><Ventaglio gradi={6} /></div>
 </footer>
@@ -24,7 +24,7 @@ import { contatti, persona } from '@/data/persona';
   .fine { max-width: 40ch; }
   h2 { font-size: clamp(5rem, 13.5vw, 14rem); }
   .fine a { text-underline-offset: 0.2em; }
-  .mazzo { --l: min(54vw, 38svh, 340px); --passo: 0.34; --giu: 0.05; position: relative; z-index: 2; margin-bottom: calc(var(--l) * -0.45); }
+  .mazzo { --l: min(46vw, 38svh, 340px); --passo: 0.27; --giu: 0.05; position: relative; z-index: 2; margin-bottom: calc(var(--l) * -0.45); }
   @media (min-width: 1000px) {
     .mazzo { --passo: 0.68; --l: min(24vw, 50svh, 420px); }
     .dentro { grid-template-columns: 1fr minmax(0, 27rem); column-gap: 4rem; align-items: start; }

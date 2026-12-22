@@ -8,11 +8,13 @@ import Zenit from '@/sezioni/Zenit.astro';
 import Plugin from '@/sezioni/Plugin.astro';
 import Coperta from '@/sezioni/Coperta.astro';
 import ChiSono from '@/sezioni/ChiSono.astro';
+import Musica from '@/componenti/Musica.astro';
 import Contatti from '@/sezioni/Contatti.astro';
 ---
 
 <Base carte>
-  <canvas id="tela" aria-hidden="true"></canvas>
+  <div class="strato-carte" aria-hidden="true"><canvas id="tela"></canvas></div>
+  <Musica />
   <Apertura />
   <main>
     <Bucklet />
