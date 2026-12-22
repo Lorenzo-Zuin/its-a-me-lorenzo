@@ -1,9 +1,11 @@
-/** Le immagini che la pagina disegna da sé: il nome sul muro, il documento, le pagine del quaderno, le carte, la cartolina. */
+/** Le immagini che la pagina disegna da sé: il documento, le pagine del quaderno, le carte, la cartolina, il blocco schermo. */
+import segno from '@/marchio/segno.json';
+import colori from '@/marchio/colori.json';
 type P = [number, number];
-const NERO = '900 extra-condensed', TESTO = '500';
+const NERO = '600', TESTO = '450';
 const tela = (l: number, a: number) => { const c = document.createElement('canvas'); c.width = l; c.height = a; return [c, c.getContext('2d')!] as const; };
 
-export const caratteri = () => Promise.all([document.fonts.load(`${NERO} 80px Archivo`), document.fonts.load(`${TESTO} 40px Archivo`)]);
+export const caratteri = () => Promise.all([document.fonts.load(`${NERO} 80px Outfit`), document.fonts.load(`${TESTO} 40px Outfit`)]);
 
 /** Il percorso della penna: tratti di punti, ognuno con il suo momento fra 0 e 1. */
 export class Tracciato {
@@ -72,20 +74,25 @@ function componi(l: number, a: number, stampa: (c: CanvasRenderingContext2D) => 
   return c;
 }
 
-export function nome(righe: string[]) {
-  const alto = 300, [c, x] = tela(righe.length > 1 ? 1024 : 2048, 1024);
-  x.font = `${NERO} ${alto}px Archivo`;
-  const largo = Math.ceil(Math.max(...righe.map((r) => x.measureText(r).width))) + 16, s = Math.min(1, 2048 / largo);
-  c.width = Math.round(largo * s); c.height = Math.round((alto * 0.86 * righe.length + alto * 0.12) * s);
-  x.scale(s, s); x.font = `${NERO} ${alto}px Archivo`; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-  righe.forEach((r, i) => x.fillText(r, 6, alto * (0.76 + i * 0.86)));
+/** Il logo a tre strati, con il centro in x e y. `k`: pixel per unità del disegno. */
+export function marchio(c: CanvasRenderingContext2D, x: number, y: number, k: number, tinte: { dietro: string; centro: string; davanti: string }) {
+  for (const [n, g] of [['dietro', -4], ['centro', 4], ['davanti', 0]] as const) { c.save(); c.translate(x, y); c.scale(k, k); c.rotate((g * Math.PI) / 180); c.translate(-120, -130); c.fillStyle = tinte[n]; c.fill(new Path2D(segno[n].d), 'evenodd'); c.restore(); }
+}
+
+/** Il telefono bloccato: l'ora vera e il logo. */
+export function blocco(su: HTMLCanvasElement | null) {
+  const l = 512, a = 1106, c = su ?? tela(l, a)[0], x = c.getContext('2d')!, ora = new Date();
+  const f = x.createLinearGradient(0, 0, l * 0.4, a); f.addColorStop(0, '#17558f'); f.addColorStop(1, colori.notte); x.fillStyle = f; x.fillRect(0, 0, l, a);
+  x.fillStyle = '#f2f8fc'; x.textAlign = 'center'; x.font = `500 172px Outfit`; x.fillText(ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), l / 2, 300);
+  x.font = `450 40px Outfit`; x.fillText(ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }), l / 2, 128);
+  marchio(x, l / 2, a * 0.66, 0.98, colori.tessera);
   return c;
 }
 
 /** Il documento di Docs Review: quattro segni, uno per giudizio. */
 export function documento(righe: string[]) {
   const l = 760, a = 1048, t = new Tracciato(l, a, 5.5), corpo = 31, x0 = 104, passo = 118, y0 = 330;
-  const [, m] = tela(8, 8); m.font = `${TESTO} ${corpo}px Archivo`;
+  const [, m] = tela(8, 8); m.font = `${TESTO} ${corpo}px Outfit`;
   const largo = (s: string) => m.measureText(s).width, dove = (i: number, parola: string) => { const r = righe[i]!, k = r.indexOf(parola); return [x0 + largo(r.slice(0, k)), x0 + largo(r.slice(0, k + parola.length)), y0 + (i - 1) * passo] as const; };
   let [d, e, y] = [0, 0, y0]; // va bene: una spunta a margine
   t.linea([[40, y - 14], [54, y + 6], [86, y - 40]]);
@@ -96,7 +103,7 @@ export function documento(righe: string[]) {
   [d, e, y] = dove(4, righe[4]!); // da tagliare: la frase barrata
   t.linea([[d - 8, y - 5], [d + (e - d) * 0.35, y - 13], [d + (e - d) * 0.7, y - 7], [e + 10, y - 14]]);
   const c = componi(l, a, (x) => {
-    x.font = `${NERO} 84px Archivo`; x.fillText(righe[0]!, x0 - 3, 190); x.font = `${TESTO} ${corpo}px Archivo`;
+    x.font = `${NERO} 57px Outfit`; x.fillText(righe[0]!, x0 - 3, 190); x.font = `${TESTO} ${corpo}px Outfit`;
     righe.slice(1).forEach((r, i) => x.fillText(r, x0, y0 + i * passo));
   }, t);
   return { c, t, momenti: [0, 1, 3, 4].map((i) => t.quando(i)) };
@@ -159,7 +166,7 @@ export function paginaCarte() {
   t.retta([390, s - 54], [356, s - 4]).retta([356, s - 4], [390, s + 46]).retta([390, s + 46], [424, s - 4]).retta([424, s - 4], [390, s - 54]);
   t.giro(530, s - 30, 20, 20, 0.2, 1.05).giro(508, s + 4, 20, 20, 0.1, 1.05).giro(552, s + 4, 20, 20, 0.4, 1.05).linea([[529, s + 2], [520, s + 46], [542, s + 46], [532, s + 2]]);
   const c = componi(l, a, () => {}, t), x = c.getContext('2d')!;
-  x.globalCompositeOperation = 'lighter'; x.font = '600 25px Archivo'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgb(82 0 255)';
+  x.globalCompositeOperation = 'lighter'; x.font = '600 25px Outfit'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgb(82 0 255)';
   for (const [q, [px, py]] of lettere) x.fillText(q, px, py + 1);
   return { c, t };
 }
@@ -169,12 +176,12 @@ export function facce(nomi: string[]) {
   const l = 336, a = 469, [c, x] = tela(l * 3, a * 2);
   nomi.forEach((n, i) => {
     x.save(); x.translate((i % 3) * l, Math.floor(i / 3) * a); x.beginPath(); x.rect(0, 0, l, a); x.clip();
-    x.fillStyle = '#f4f3ec'; x.fillRect(0, 0, l, a);
-    x.fillStyle = i % 2 ? '#0b231c' : '#c22d10';
-    const indice = () => { x.textAlign = 'left'; x.textBaseline = 'alphabetic'; let k = 62; x.font = `${NERO} ${k}px Archivo`; const m = x.measureText(n).width; if (m > l - 52) { k *= (l - 52) / m; x.font = `${NERO} ${k}px Archivo`; } x.fillText(n, 26, 74); };
+    x.fillStyle = '#f7fafc'; x.fillRect(0, 0, l, a);
+    x.fillStyle = i % 2 ? '#0f3d6e' : '#c23a24';
+    const indice = () => { x.textAlign = 'left'; x.textBaseline = 'alphabetic'; let k = 50; x.font = `${NERO} ${k}px Outfit`; const m = x.measureText(n).width; if (m > l - 52) { k *= (l - 52) / m; x.font = `${NERO} ${k}px Outfit`; } x.fillText(n, 26, 68); };
     indice();
     x.save(); x.translate(l, a); x.rotate(Math.PI); indice(); x.restore();
-    x.font = `${NERO} 292px Archivo`; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.font = `${NERO} 250px Outfit`; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     const g = n[0]!.toUpperCase(), m = x.measureText(g); x.fillText(g, l / 2, a / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
     x.restore();
   });
@@ -184,17 +191,17 @@ export function facce(nomi: string[]) {
 /** Il lato della cartolina con l'indirizzo. */
 export function cartolina(righe: { nome: string; testo: string }[]) {
   const l = 1024, a = 648, [c, x] = tela(l, a);
-  x.fillStyle = '#efede4'; x.fillRect(0, 0, l, a);
-  x.fillStyle = '#0b231c'; x.font = `${NERO} 118px Archivo`; x.fillText('Contatti', 56, 158);
-  x.font = `${TESTO} 31px Archivo`; ['Per un progetto,', 'una domanda', 'o una partita.'].forEach((r, i) => x.fillText(r, 58, 226 + i * 44));
+  x.fillStyle = '#f1f5f8'; x.fillRect(0, 0, l, a);
+  x.fillStyle = '#0f3d6e'; x.font = `${NERO} 92px Outfit`; x.fillText('Contatti', 54, 148);
+  x.font = `${TESTO} 31px Outfit`; ['Per un progetto,', 'una domanda', 'o una partita.'].forEach((r, i) => x.fillText(r, 58, 226 + i * 44));
   x.fillRect(l * 0.52, 60, 3, a - 120);
-  righe.forEach((r, i) => { const y = 380 + i * 88; x.font = '700 34px Archivo'; x.fillText(r.nome, l * 0.57, y - 10); const m = x.measureText(r.nome).width; x.font = `${TESTO} 34px Archivo`; x.fillText(r.testo, l * 0.57 + m + 16, y - 10); });
+  righe.forEach((r, i) => { const y = 380 + i * 88; x.font = '600 33px Outfit'; x.fillText(r.nome, l * 0.57, y - 10); const m = x.measureText(r.nome).width; x.font = `${TESTO} 33px Outfit`; x.fillText(r.testo, l * 0.57 + m + 16, y - 10); });
   x.globalAlpha = 0.45; for (let i = 0; i < 3; i++) x.fillRect(l * 0.57, 380 + i * 88 + 6, l * 0.37, 2); x.globalAlpha = 1;
   // Il francobollo, con la dentellatura
-  const fx = l - 214, fy = 56, fl = 152, fa = 190; x.fillStyle = '#fbfaf5'; x.shadowColor = 'rgb(0 0 0 / .28)'; x.shadowBlur = 8; x.fillRect(fx, fy, fl, fa); x.shadowBlur = 0; x.shadowColor = 'transparent';
-  x.fillStyle = '#efede4';
+  const fx = l - 214, fy = 56, fl = 152, fa = 190; x.fillStyle = '#ffffff'; x.shadowColor = 'rgb(0 0 0 / .28)'; x.shadowBlur = 8; x.fillRect(fx, fy, fl, fa); x.shadowBlur = 0; x.shadowColor = 'transparent';
+  x.fillStyle = '#f1f5f8';
   for (let i = 0; i <= 10; i++) for (const y of [fy, fy + fa]) { x.beginPath(); x.arc(fx + (i * fl) / 10, y, 5, 0, 7); x.fill(); }
   for (let i = 0; i <= 12; i++) for (const q of [fx, fx + fl]) { x.beginPath(); x.arc(q, fy + (i * fa) / 12, 5, 0, 7); x.fill(); }
-  x.fillStyle = '#0d5c46'; x.fillRect(fx + 16, fy + 16, fl - 32, fa - 32); x.fillStyle = '#ffd23f'; x.font = `${NERO} 118px Archivo`; x.textAlign = 'center'; x.fillText('LZ', fx + fl / 2, fy + fa / 2 + 42); x.textAlign = 'left';
+  x.fillStyle = colori.tessera.fondo; x.fillRect(fx + 16, fy + 16, fl - 32, fa - 32); marchio(x, fx + fl / 2, fy + fa / 2, 0.4, colori.tessera);
   return c;
 }

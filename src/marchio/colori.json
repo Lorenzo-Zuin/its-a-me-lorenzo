@@ -1,0 +1,9 @@
+{
+  "nota": "I colori del logo, dalla tavola Oceano. Per provare un'altra tavola si cambiano qui, poi si lancia: npm run marchio. Il muro della scrivania li segue; feltro, tazza e taccuino stanno in scripts/scrivania/mod.py.",
+  "chiaro": { "davanti": "#0f3d6e", "centro": "#1f9bb5", "dietro": "#7fd3b5" },
+  "scuro": { "davanti": "#7fd3b5", "centro": "#1f9bb5", "dietro": "#0f3d6e" },
+  "tessera": { "fondo": "#0f3d6e", "davanti": "#ffffff", "centro": "#1f9bb5", "dietro": "#7fd3b5", "trama": "#1a5189" },
+  "muro": "#0f3d6e",
+  "notte": "#06182c",
+  "accento": "#ff6f59"
+}

@@ -1,16 +1,17 @@
 """Terza fase: la geometria per la pagina. Posizioni a 16 bit, indici in differenze, tutto dentro un gzip che il browser apre da sé.
 Coordinate nel verso del web: x a destra, y in alto, z verso chi guarda."""
 import bpy, sys, os, json, gzip, struct, math; import numpy as np; from mathutils import Matrix, Vector
-QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]
+QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; sys.path.insert(0, QUI); import mod
+SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
 bpy.ops.wm.open_mainfile(filepath=QUI+'/scena.blend'); O = {o.name: o for o in bpy.data.objects if 'pezzo' in o}
 W = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # da Blender al web
 MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'penna_rossa', 'cartolina']
 pezzi, dati, scatole = [], [], {}
 def triangoli(o, M, tieni=lambda f: True):
-    me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['atlante'].data; P, U = [], []; gira = M.determinant() < 0
+    me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['atlante'].data if 'atlante' in me.uv_layers else None; P, U = [], []; gira = M.determinant() < 0
     for t in me.loop_triangles:
         if not tieni(t): continue
-        for l in (t.loops[::-1] if gira else t.loops): P.append(M @ me.vertices[me.loops[l].vertex_index].co); U.append(tuple(uv[l].uv))
+        for l in (t.loops[::-1] if gira else t.loops): P.append(M @ me.vertices[me.loops[l].vertex_index].co); U.append(tuple(uv[l].uv) if uv else (0, 0))
     return P, U
 def aggiungi(nome, P, U, dove=None, rot=None):
     P = np.array([tuple(p) for p in P], 'f8'); U = np.array(U, 'f8'); mi, ma = P.min(0), P.max(0); sc = np.maximum(ma-mi, 1e-9)
@@ -29,7 +30,7 @@ def aggiungi(nome, P, U, dove=None, rot=None):
 P, U = [], []
 for k, o in O.items():
     c = [W @ (o.matrix_world @ Vector(b)) for b in o.bound_box]; scatole[k] = [[round(min(q[i] for q in c), 4) for i in range(3)], [round(max(q[i] for q in c), 4) for i in range(3)]]
-    if k in MOBILI+['piano', 'tappeto', 'muro']: continue
+    if k in MOBILI+['piano', 'tappeto', 'muro', 'tazza']: continue
     p, u = triangoli(o, W @ o.matrix_world, (lambda f: f.material_index != 1) if k == 'stereo' else (lambda f: True)); P += p; U += u
 aggiungi('fissi', P, U); aggiungi('coni', *triangoli(O['stereo'], W @ O['stereo'].matrix_world, lambda f: f.material_index == 1))
 for k in MOBILI:
@@ -39,7 +40,9 @@ for k in MOBILI:
         h = max(v.y for v in p); p2 = [Vector((v.x, h-v.y, v.z)) for v in p]
         for i in range(0, len(p), 3): p += [p2[i], p2[i+2], p2[i+1]]; u += [u[i], u[i+2], u[i+1]]
     aggiungi(k, p, u, W @ loc, (q.x, q.y, q.z, q.w))
-for k in ('piano', 'tappeto', 'muro'): aggiungi(k, *triangoli(O[k], W @ O[k].matrix_world))
+for k in ('piano', 'tappeto', 'muro', 'tazza'): aggiungi(k, *triangoli(O[k], W @ O[k].matrix_world))
+# L'insegna: nelle unità del logo, la pagina la mette sul muro e la muove.
+for k, o in mod.insegna(json.load(open(SITO+'/src/marchio/segno.json'))).items(): aggiungi(k, *triangoli(o, W), (0, 0, 0), (0, 0, 0, 1))
 testa = json.dumps(dict(pezzi=pezzi, scatole=scatole), separators=(',', ':')).encode(); testa += b' '*(-len(testa) % 4)
 b = gzip.compress(struct.pack('<I', len(testa))+testa+b''.join(dati), 9, mtime=0); open(DEST, 'wb').write(b)
 print('geometria', len(b)//1024, 'KB', sum(p['indici'] for p in pezzi)//3, 'triangoli', sum(p['vertici'] for p in pezzi), 'vertici'); print(json.dumps(scatole))

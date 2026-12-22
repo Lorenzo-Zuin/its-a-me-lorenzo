@@ -3,7 +3,7 @@ import bpy, math, sys, os
 from mathutils import Vector, Matrix
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI)
 import mod; from mod import *
-mod.RIS = QUI+'/font'; PH = QUI+'/modelli'; SITO = os.path.dirname(os.path.dirname(QUI))
+mod.RIS = QUI+'/font'; PH = QUI+'/modelli'; SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
 FERMI = []; MOSSI = []
 
 def poggia(o, x, y, z=0., gradi=0., scala=1., corica=None):
@@ -25,16 +25,16 @@ def costruisci():
         if k == 'arm': sp = n.new('ShaderNodeSeparateColor'); l.new(t.outputs[0], sp.inputs[0]); l.new(sp.outputs[1], n['Principled BSDF'].inputs['Roughness'])
         if k == 'nor_gl': nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = .5; l.new(t.outputs[0], nm.inputs['Color']); l.new(nm.outputs[0], n['Principled BSDF'].inputs['Normal'])
     O['piano'] = lastra('piano', 1.96, 1.12, .034, .012, legno, .004, 6, z=-.034); O['piano'].location.y = -.10
-    feltro = rilievo(mat('feltro', hexa('#2b3033'), .95), 1500, .5, .0004, dettaglio=8, varia=(hexa('#25292c'), hexa('#363c40')))
+    feltro = rilievo(mat('feltro', FELTRO, .95), 1500, .5, .0004, dettaglio=8, varia=COLORI['feltro'])
     O['tappeto'] = metti(lastra('tappeto', .92, .40, .003, .014, feltro, .0008, 8), .03, -.155)
-    muro = rilievo(mat('muro', hexa('#0f5a46'), .85), 18, .25, .004, dettaglio=10)
+    muro = rilievo(mat('muro', COLORI['muro'], .85), 18, .25, .004, dettaglio=10)
     bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p) for p in ((-2.2, .47, -.8), (2.2, .47, -.8), (2.2, .47, 1.9), (-2.2, .47, 1.9))]); O['muro'] = oggetto('muro', bm, muro, None)
     # Portatile
     b, s = portatile(); metti(b, -.02, .185, .0, 4); s.parent = b; s.location = (0, .1035, .0118); s.rotation_euler.x = math.radians(-20); O['portatile'] = b; O['portatile_schermo'] = s
     O['telefono'] = metti(telefono(), .205, -.165, .003, -11)
     # Taccuino
     q, cop, (L, H, Sp) = quaderno(); metti(q, .60, -.10, 0, -14); cop.parent = q; cop.location = (-L/2, 0, Sp-.0022); O['quaderno'] = q; O['quaderno_copertina'] = cop
-    O['mazzo'] = metti(mazzo(SITO+'/public/carte/dorso-fronte.webp'), .045, -.200, .003, 9)
+    O['mazzo'] = metti(mazzo(SITO+'/public/scrivania/dorso.webp'), .045, -.200, .003, 9)
     # Batteria: pad e bacchette
     O['pad'] = metti(pad(), -.68, -.115)
     for i, (x, y, g, z) in enumerate(((-.655, -.300, 14, .0073), (-.660, -.352, 7, .0073))): O[f'bacchetta_{i+1}'] = metti(bacchetta(f'bacchetta_{i+1}'), x-.18, y-.02, z, g); 

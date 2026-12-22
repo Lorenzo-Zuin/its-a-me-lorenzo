@@ -5,6 +5,13 @@
   font-stretch: 62% 125%;
   font-display: swap;
 }
+/* Il carattere del logo: per ora solo sulla scrivania. */
+@font-face {
+  font-family: 'Outfit';
+  src: url('/font/outfit.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 /*
  * Strati (l'unico ordine z del sito):

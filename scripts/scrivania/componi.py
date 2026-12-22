@@ -1,7 +1,8 @@
 """Quarta fase: dalle cotture alle immagini della pagina. uso: componi.py <cartella> [giorno] [sera]"""
 import bpy, sys, os, math; import numpy as np; from PIL import Image
 QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; ORE = sys.argv[2:] or ['giorno', 'sera']; os.makedirs(DEST, exist_ok=True)
-ESPOSIZIONE = {'giorno': .12, 'sera': .55}; MASSIMA = 5.; ALBEDO = {'piano': (.40, .25, .13), 'tappeto': (.080, .0971, .1086)}
+ESPOSIZIONE = {'giorno': .12, 'sera': .55}; MASSIMA = 5.; ALBEDO = {'piano': (.40, .25, .13), 'tappeto': (.037, .0475, .063), 'muro': (.18, .18, .18)}
+# Il tappetino è cotto con il suo riflesso opaco: diviso per questi valori, la sua luce è la stessa del legno accanto.
 def leggi(f):
     i = bpy.data.images.load(f'{os.environ.get('COTTO', QUI+'/cotto')}/{f}.exr'); W, H = i.size; a = np.empty(W*H*4, 'f'); i.pixels.foreach_get(a); bpy.data.images.remove(i); return a.reshape(H, W, 4)  # la prima riga è quella in basso
 def curva(a, exp=0.):
@@ -26,7 +27,8 @@ for o in ORE:
     x = np.where(mb[..., None], b, a); x = curva(riempi(x, ma | mb), ESPOSIZIONE[o])
     if x.shape[0] >= 4096: salva(x, f'oggetti-{o}-4', 80)
     salva(x, f'oggetti-{o}-2', 84, (2048, 2048))
-    salva(curva(leggi(f'{o}-muro-pulito'), ESPOSIZIONE[o]), f'muro-{o}', 90)
+    m = leggi(f'{o}-muro-pulito')[::-1, :, :3]/np.array(ALBEDO['muro']); print(o, 'muro, luce', m.min(), np.percentile(m, 50), m.max())
+    salva(np.sqrt(np.clip(m*2**ESPOSIZIONE[o]/MASSIMA, 0, 1)), f'muro-{o}', 95)
     L = {}
     for k in ('con', 'senza'):
         p, t, mt = leggi(f'{o}-{k}-piano-pulito')[..., :3]/np.array(ALBEDO['piano']), leggi(f'{o}-{k}-tappeto-pulito')[..., :3]/np.array(ALBEDO['tappeto']), leggi(f'{o}-{k}-tappeto')[..., 3] > .5

@@ -1,9 +1,13 @@
 import { Camera, Geometry, Mat4, Mesh, Program, Quat, Renderer, Texture, Transform, Vec3, type OGLRenderingContext } from 'ogl';
 import { leggi, type Modello, type Pezzo, type Terna } from './geometria';
 import * as glsl from './ombreggiatori';
+import { Insegna, lineare, video } from './insegna';
+import colori from '@/marchio/colori.json';
 
 export const FILE = '/scrivania/';
 export type Ora = 'giorno' | 'sera';
+/** Dov'è la lampadina: da lì vengono le ombre della sera. */
+const LAMPADINA = [0.4997, 0.5165, -0.1783];
 
 /** Tutto ciò che sta sulla scheda grafica: tela, immagini, programmi e pezzi della scrivania. */
 export class Palco {
@@ -15,11 +19,11 @@ export class Palco {
   zona = { value: [1, 1, 1, 1, 1, 0] };
   luce = { giorno: null as unknown as Record<string, { value: Texture }>, sera: null as unknown as Record<string, { value: Texture }> };
   carica: Record<Ora, Promise<void> | null> = { giorno: null, sera: null };
-  private piana: Geometry; private vuota: Texture; private fine: boolean;
+  insegna!: Insegna; fine: boolean; private piana: Geometry; private vuota: Texture;
 
   constructor(tela: HTMLCanvasElement, larga: boolean) {
     this.renderer = new Renderer({ canvas: tela, dpr: 1, antialias: true, alpha: false, powerPreference: 'high-performance', webgl: 2 });
-    const gl = (this.gl = this.renderer.gl); gl.clearColor(0.02, 0.09, 0.07, 1);
+    const gl = (this.gl = this.renderer.gl); gl.clearColor(...video(colori.notte), 1);
     this.fine = larga && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096;
     this.camera = new Camera(gl, { fov: 36, near: 0.05, far: 7 });
     this.vuota = new Texture(gl, { image: new Uint8Array([0, 0, 0, 255]), width: 1, height: 1, generateMipmaps: false, flipY: false });
@@ -27,8 +31,9 @@ export class Palco {
     for (const o of ['giorno', 'sera'] as const) this.luce[o] = Object.fromEntries(['atlante', 'luce', 'muro'].map((n) => [n, { value: this.vuota }]));
   }
 
+  /** Un nome da solo sta nella cartella della scrivania, un nome con la sua strada vale così com'è. */
   async immagine(nome: string, altro: Partial<ConstructorParameters<typeof Texture>[1]> = {}) {
-    const r = await fetch(nome.startsWith('/') ? nome : FILE + nome);
+    const r = await fetch(nome.includes('/') ? nome : FILE + nome);
     if (!r.ok) throw new Error(`${nome}: ${r.status}`);
     const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     return this.tessuto(b as unknown as HTMLCanvasElement, altro);
@@ -73,14 +78,23 @@ export class Palco {
     const due = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }); // monete e quaderno, visti dai due lati
     const coni = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 }, uCono: this.cono, uAvanti: { value: [Math.sin(0.2618), 0, Math.cos(0.2618)] }, uSpinta: this.spinta }, { vertex: glsl.verticeConi });
     const piano = (tappeto: number) => this.programma(glsl.banco, { uLegno: { value: legno }, uLuceGiorno: g.luce, uLuceSera: s.luce, uOmbre: { value: ombre }, uCurva: { value: curva }, uZone: this.zone, uZona: this.zona, uTappeto: { value: tappeto }, uMassima: { value: 5 } });
-    const muro = this.programma(glsl.muro, { uGiorno: g.muro, uSera: s.muro, uNome: this.nome.tessuto, uRiquadro: this.nome.riquadro, uVernice: this.nome.vernice });
-    this.nome.tessuto.value ??= this.vuota;
+    const insegna = (this.insegna = new Insegna(this)), logo = { uSegno: insegna.segno, uGiro: insegna.giro };
+    const parete = { ...logo, uPosa: insegna.posa, uCurva: { value: curva }, uGiorno: g.muro, uSera: s.muro, uLampada: { value: LAMPADINA } };
+    const muro = this.programma(glsl.muro, { ...parete, uTinta: { value: lineare(colori.muro) } });
+    // Il logo stampato sugli oggetti è fermo: i tre strati della tazza, uno solo impresso sul taccuino.
+    const fermo = { uSegno: insegna.segno, uGiro: { value: [-0.07, 0.07] }, uTinte: { value: [colori.chiaro.dietro, colori.chiaro.centro, colori.chiaro.davanti].map(lineare) } };
+    const speciali: Record<string, Program> = {
+      muro, piano: piano(0), tappeto: piano(1), coni,
+      tazza: this.programma(glsl.tazza, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }), quaderno_copertina: this.programma(glsl.copertina, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }),
+      ...Object.fromEntries(['dietro', 'centro', 'davanti', 'nome'].map((n, i) => [`segno_${n}`, this.programma(glsl.rilievo, { ...parete, uTinta: insegna.tinte[i], uStrato: { value: i } })])),
+    };
     for (const p of Object.values(modello.pezzi)) {
-      const program = p.nome === 'muro' ? muro : p.nome === 'piano' ? piano(0) : p.nome === 'tappeto' ? piano(1) : p.nome === 'coni' ? coni : p.posto ? due : oggetti;
+      const program = speciali[p.nome] ?? (p.posto ? due : oggetti);
       const m = (this.pezzi[p.nome] = new Mesh(gl, { geometry: this.geometria(p), program, frustumCulled: false }));
       if (p.posto) { m.position.set(...p.posto); m.quaternion.set(...p.giro!); }
       m.setParent(this.scena);
     }
+    insegna.pezzi = ['dietro', 'centro', 'davanti', 'nome'].map((n) => this.pezzi[`segno_${n}`]!);
     // Questa moneta sta sotto un'altra: la sua faccia è al buio, quindi in volo usa quella della vicina.
     this.pezzi.moneta_1!.geometry = this.pezzi.moneta_3!.geometry;
     // I due coni: metà sinistra e metà destra dei vertici delle casse, misurate lungo il fronte dello stereo.
@@ -91,7 +105,6 @@ export class Palco {
   }
   scatola = { da: { value: [9, 9, 9] as number[] }, a: { value: [9, 9, 9] as number[] }, forza: { value: 0 } };
   cono = { value: [[0, 0, 0, 1], [0, 0, 0, 1]] as number[][] }; spinta = { value: 0 };
-  nome = { tessuto: { value: null as unknown as Texture }, riquadro: { value: [0, 0, 1, 1] }, vernice: { value: 0 } };
 }
 
 const X = new Vec3(1, 0, 0), Y = new Vec3(0, 1, 0), Z = new Vec3(0, 0, 1);

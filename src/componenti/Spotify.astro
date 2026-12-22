@@ -15,7 +15,7 @@
 </aside>
 
 <style>
-  .spotify { --fondo: #0b1d17; --testo: #eefaf2; display: grid; gap: 1.2rem; align-content: space-between; justify-items: start; border-radius: var(--raggio); padding: clamp(1.2rem, 2vw, 2rem); background: var(--fondo); color: var(--testo); min-width: 0; }
+  .spotify { --fondo: var(--spotify-fondo, #0b1d17); --testo: #eefaf2; display: grid; gap: 1.2rem; align-content: space-between; justify-items: start; border-radius: var(--raggio); padding: clamp(1.2rem, 2vw, 2rem); background: var(--fondo); color: var(--testo); min-width: 0; }
   .spotify[hidden] { display: none; }
   .marchio { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 700; font-size: 1.125rem; text-decoration: none; }
   .marchio:hover { text-decoration: underline; text-underline-offset: 0.25em; }
@@ -23,7 +23,7 @@
   img[hidden] { display: none; }
   .testo { display: grid; gap: 0.35rem; }
   .stato { font-size: 0.9375rem; font-weight: 600; color: #7fe0a4; }
-  .brano { font-weight: 900; font-stretch: 62%; font-size: clamp(1.8rem, 2.4vw, 2.6rem); line-height: 0.96; overflow-wrap: anywhere; }
+  .brano { font-weight: var(--peso-titolo, 900); font-stretch: 62%; font-size: clamp(1.8rem, 2.4vw, 2.6rem); line-height: 0.96; overflow-wrap: anywhere; }
   .brano a[href]:hover { text-decoration-thickness: 0.12em; }
   .barra { display: block; height: 4px; margin-top: 0.8rem; border-radius: 2px; background: #7fe0a4; transform-origin: left; }
   .barra[hidden] { display: none; }

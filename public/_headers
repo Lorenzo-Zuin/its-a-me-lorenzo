@@ -6,5 +6,6 @@
   Cache-Control: public, max-age=604800
 /foto/*
   Cache-Control: public, max-age=604800
+# Geometria, luci e immagini vanno cambiate insieme: il browser chiede sempre se sono ancora buone.
 /scrivania/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=0, must-revalidate

@@ -12,6 +12,64 @@ vec3 schermo(vec3 c) { return pow(max(c, 0.), vec3(1. / 2.2)); }
 float grana(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5; }
 vec4 fuori(vec3 c, float a) { return vec4((c + grana(gl_FragCoord.xy) / 255.) * a, a); }`;
 
+/** Da luce per colore a immagine: la stessa curva di Blender, in una tabella. */
+const tono = `
+uniform sampler2D uCurva;
+vec3 curva(vec3 c) {
+  vec3 s = clamp((log2(max(c, vec3(.0009765625))) + 10.) / 14., 0., 1.) * 31.;
+  float f = floor(s.b), r = s.b - f; vec2 q = vec2((s.r + .5) / 1024., (s.g + .5) / 32.);
+  return mix(texture(uCurva, q + vec2(f / 32., 0.)).rgb, texture(uCurva, q + vec2(min(f + 1., 31.) / 32., 0.)).rgb, r);
+}`;
+
+/**
+ * Il logo come immagine: rosso lo strato dietro, verde il centro, blu davanti, tutti dritti; sotto, il nome in bianco.
+ * Le coordinate sono le unità del disegno, con lo zero al centro del segno e y verso il basso. Vedi insegna.ts.
+ */
+const segno = `
+uniform sampler2D uSegno; uniform vec2 uGiro;
+vec2 ruota(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x + s * p.y, c * p.y - s * p.x); }
+vec3 strato(vec2 p) { vec2 d = step(abs(p), vec2(128., 136.)); return texture(uSegno, (p + vec2(130., 138.)) / vec2(500., 360.)).rgb * d.x * d.y; }
+/** Quanto copre ogni strato in un punto: dietro, centro, davanti. */
+vec3 strati(vec2 p) { return vec3(strato(ruota(p, uGiro.x)).r, strato(ruota(p, uGiro.y)).g, strato(p).b); }`;
+
+/**
+ * Il logo sul muro e le sue ombre. uPosa: centro x e y, metri per unità, scorrimento del nome. Le altezze dal muro sono in
+ * unità del disegno e sono le stesse di insegna.ts. Più un pezzo è lontano da ciò che oscura, più l'ombra è morbida: si legge
+ * da una versione più piccola dell'immagine.
+ */
+const insegna = `${segno}
+uniform vec4 uPosa; uniform vec3 uLampada; uniform sampler2D uGiorno, uSera;
+const float MURO = -.47, PASSO = 4.2, BASE = 5., NOME = .3;
+float fuoco(float h) { return log2(1. + h * float(textureSize(uSegno, 0).x) / 500. * .5); }
+vec3 velo(vec2 p, float h) { vec2 d = step(abs(p), vec2(128., 136.)); return textureLod(uSegno, (p + vec2(130., 138.)) / vec2(500., 360.), fuoco(h)).rgb * d.x * d.y; }
+float veloNome(vec2 p, float h) {
+  float nato = step(-2.4, p.x); p.x -= uPosa.w; vec2 q = (p + vec2(-146., 42.)) / vec2(500., 360.); vec2 d = step(vec2(0.), q) * step(q, vec2(.97, .21));
+  return textureLod(uSegno, vec2(q.x, q.y + 276. / 360.), fuoco(h)).g * d.x * d.y * nato;
+}
+vec3 luceMuro(sampler2D t, vec3 m) { vec3 c = texture(t, vec2((m.x + 2.2) / 4.4, 1. - (m.y + .8) / 2.7)).rgb; return c * c * 5.; }
+/** Quanta luce diretta toglie il logo a un punto alto h unità dal muro, con la luce che arriva dalla direzione d. */
+float copre(vec2 p, float h, vec3 d) {
+  vec2 passo = vec2(d.x, -d.y) / max(d.z, .12); float o = 0.;
+  for (int i = 0; i < 3; i++) {
+    float k = (float(i) + .5) / 3. * PASSO; vec3 su = vec3(BASE, BASE + PASSO, BASE + PASSO * 2.) + k - h, vale = step(vec3(.4), su); float n = NOME + k - h;
+    vec3 s = vec3(velo(ruota(p + passo * su.x, uGiro.x), su.x).r, velo(ruota(p + passo * su.y, uGiro.y), su.y).g, velo(p + passo * su.z, su.z).b) * vale;
+    float c = max(max(s.r, s.g), s.b); if (n > .4) c = max(c, veloNome(p + passo * n, n));
+    o += c;
+  }
+  return o / 3.;
+}
+/** Il buio negli angoli: dove un pezzo sta vicino al muro arriva meno luce anche dalla stanza. */
+float angolo(vec2 p, float h) { float o = h < BASE ? max(velo(ruota(p, uGiro.x), 26.).r * step(h, BASE - .5), h < .5 ? veloNome(p, 12.) : 0.) : 0.; return 1. - .55 * o; }
+/** La luce che arriva in un punto del muro o del logo, girato verso n. */
+vec3 luce(vec3 m, float h, vec3 n) {
+  vec2 p = vec2(m.x - uPosa.x, uPosa.y - m.y) / uPosa.z;
+  vec3 g = luceMuro(uGiorno, m), s = luceMuro(uSera, m), sole = normalize(vec3(-2.2, 2.3, 1.)), lampo = normalize(uLampada - m);
+  float viva = smoothstep(.35, 1.3, g.g) * .86, calda = .74 * smoothstep(.02, .3, s.r), a = 0., b = 0., c = 1.;
+  if (p.x > -230. && p.x < 700. && abs(p.y) < 260.) { if (uOra.x > .01) a = copre(p, h, sole); if (uOra.y > .01) b = copre(p, h, lampo); c = angolo(p, h); }
+  float gira = clamp(max(dot(n, sole), 0.) / sole.z, 0., 2.), volta = clamp(max(dot(n, lampo), 0.) / max(lampo.z, .2), 0., 2.), piatta = c * (1. - .3 * (1. - n.z));
+  return g * uOra.x * mix(piatta, gira * (1. - a), viva) + s * uOra.y * mix(piatta, volta * (1. - b), calda);
+}`;
+
 export const vertice = `${testa}
 in vec3 position; in vec2 uv;
 uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
@@ -42,22 +100,46 @@ void main() {
   colore = fuori(schermo(c), 1.);
 }`;
 
+/** Come `oggetto`, ma con il logo sopra: stampato attorno alla tazza, oppure impresso in piano sulla copertina del quaderno. */
+export const verticeTimbro = `${testa}
+in vec3 position; in vec2 uv;
+uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+out vec2 vUv; out vec3 vMondo, vLocale;
+void main() { vUv = uv; vLocale = position; vec4 m = modelMatrix * vec4(position, 1.); vMondo = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }`;
+const timbro = (posto: string, stampa: string) => `${testa}
+in vec2 vUv; in vec3 vMondo, vLocale; out vec4 colore;
+uniform sampler2D uGiorno, uSera; uniform vec3 uDa, uA; uniform float uScatola; uniform vec3 uTinte[3];
+${comune}${segno}
+void main() {
+  vec3 c = lineare(texture(uGiorno, vUv).rgb) * uOra.x + lineare(texture(uSera, vUv).rgb) * uOra.y;
+  ${posto}
+  ${stampa}
+  vec3 d = step(uDa, vMondo) * step(vMondo, uA); float su = uScatola * d.x * d.y * d.z;
+  colore = fuori(schermo(c * (1. + su) + .012 * su), 1.);
+}`;
+/** Centro della tazza (.315, -.105), raggio 40,5 mm: il logo guarda la camera, a sinistra del manico. */
+export const tazza = timbro(
+  'vec2 r = vMondo.xz - vec2(.315, -.105); float raggio = length(r); vec2 p = vec2((atan(r.x, r.y) + .22) * .0405, .049 - vMondo.y) / .000165;',
+  'vec3 s = strati(p) * smoothstep(.0399, .0403, raggio) * step(raggio, .0410); c = mix(mix(mix(c, c * uTinte[0], s.r), c * uTinte[1], s.g), c * uTinte[2], s.b);');
+export const copertina = timbro(
+  'vec2 p = vec2(vLocale.x - .066, vLocale.z) / .00017;',
+  'float su_ = step(.0018, vLocale.y), m = strato(p).b * su_, luce = (strato(p + vec2(2.2, 2.6)).b - strato(p - vec2(2.2, 2.6)).b) * su_; c *= 1. - .3 * m - .34 * luce;');
+
 /** Il piano di legno e il tappetino: venatura per luce, poi la curva di Blender. Le zone tolgono l'ombra degli oggetti che si alzano. */
 export const banco = `${testa}
 in vec2 vUv; in vec3 vMondo; out vec4 colore;
-uniform sampler2D uLegno, uLuceGiorno, uLuceSera, uOmbre, uCurva; uniform vec4 uZone[6]; uniform float uZona[6]; uniform float uTappeto, uMassima;
+uniform sampler2D uLegno, uLuceGiorno, uLuceSera, uOmbre; uniform vec4 uZone[6]; uniform float uZona[6]; uniform float uTappeto, uMassima;
 ${comune}
-vec3 curva(vec3 c) {
-  vec3 s = clamp((log2(max(c, vec3(.0009765625))) + 10.) / 14., 0., 1.) * 31.;
-  float f = floor(s.b), r = s.b - f; vec2 q = vec2((s.r + .5) / 1024., (s.g + .5) / 32.);
-  return mix(texture(uCurva, q + vec2(f / 32., 0.)).rgb, texture(uCurva, q + vec2(min(f + 1., 31.) / 32., 0.)).rgb, r);
-}
-float caso(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
+${tono}
+float caso(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float peli(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(caso(i), caso(i + vec2(1., 0.)), f.x), mix(caso(i + vec2(0., 1.)), caso(i + vec2(1., 1.)), f.x), f.y); }
 void main() {
   vec3 fondo;
   if (uTappeto > .5) {
-    vec2 f = vMondo.xz * 900.; float n = mix(caso(f), caso(f * .5 + 7.), .5), lontano = clamp(fwidth(f.x) * .6, 0., 1.);
-    fondo = vec3(.080, .0971, .1086) * mix(.72 + .56 * n, 1., lontano);
+    // Feltro: fibre corte in due direzioni, che spariscono da lontano.
+    vec2 f = vMondo.xz; float vicino = 1. - clamp(fwidth(f.x) * 900., 0., 1.);
+    float n = peli(vec2(f.x * 2600. + f.y * 700., f.y * 900.)) * .5 + peli(vec2(f.x * 800., f.y * 2400. - f.x * 900.)) * .5;
+    fondo = vec3(.021, .034, .056) * (1. + (n - .5) * .75 * vicino);
   } else { vec2 q = vec2(vMondo.z - .1 + vMondo.y, -vMondo.x) / .95; fondo = mix(lineare(texture(uLegno, q).rgb), lineare(textureLod(uLegno, q, 7.).rgb), .32); }
   vec3 g = texture(uLuceGiorno, vUv).rgb, s = texture(uLuceSera, vUv).rgb; vec2 o = texture(uOmbre, vUv).rg; float k = 1.;
   for (int i = 0; i < 6; i++) { vec2 d = step(uZone[i].xy, vMondo.xz) * step(vMondo.xz, uZone[i].zw); k = mix(k, uZona[i], d.x * d.y); }
@@ -66,18 +148,35 @@ void main() {
   colore = fuori(curva(fondo * luce), 1.);
 }`;
 
-/** Il muro, con il nome dipinto sopra: la vernice prende la stessa luce del muro. */
+/** Il muro: colore della tinta per la luce che arriva, meno l'ombra dell'insegna. */
 export const muro = `${testa}
 in vec2 vUv; in vec3 vMondo; out vec4 colore;
-uniform sampler2D uGiorno, uSera, uNome; uniform vec4 uRiquadro; uniform float uVernice;
-${comune}
+uniform vec3 uTinta;
+${comune}${tono}${insegna}
+void main() { colore = fuori(curva(uTinta * luce(vMondo, 0., vec3(0., 0., 1.))), 1.); }`;
+
+/** I pezzi dell'insegna. uStrato: 0 dietro, 1 centro, 2 davanti, 3 il nome, che esce dalla bocca del segno. */
+export const rilievo = `${testa}
+in vec2 vUv; in vec3 vMondo; out vec4 colore;
+uniform vec3 uTinta; uniform float uStrato;
+${comune}${tono}${insegna}
 void main() {
-  vec3 c = lineare(texture(uGiorno, vUv).rgb) * uOra.x + lineare(texture(uSera, vUv).rgb) * uOra.y;
-  vec2 q = vec2(vMondo.x - uRiquadro.x, uRiquadro.y - vMondo.y) / uRiquadro.zw;
-  float dentro = step(0., q.x) * step(q.x, 1.) * step(0., q.y) * step(q.y, 1.), v = texture(uNome, q).a * dentro * uVernice;
-  float l = c.g * .8 + c.r * .1 + c.b * .1;
-  vec3 vernice = vec3(.93, .95, .87) * (l * 14. / (1. + l * 9.5) + .03);
-  colore = fuori(schermo(mix(c, vernice, v)), 1.);
+  if (uStrato > 2.5 && (vMondo.x - uPosa.x) / uPosa.z < -2.4) discard;
+  vec3 n = normalize(cross(dFdx(vMondo), dFdy(vMondo)));
+  colore = fuori(curva(uTinta * luce(vMondo, (vMondo.z - MURO) / uPosa.z, n)), 1.);
+}`;
+
+/** Lo sfondo degli schermi: il logo al centro, con gli strati che girano. uFondo: colore e quanto è grande il segno (unità sull'altezza). */
+export const sfondo = `${testa}
+in vec2 vUv; out vec4 colore;
+uniform vec4 uFondo; uniform vec3 uTinte[3]; uniform vec2 uMisura, uCentro; uniform float uRaggio, uAcceso;
+${comune}${segno}
+void main() {
+  vec2 p = (vUv - .5) * uMisura, d = abs(p) - uMisura * .5 + uRaggio;
+  float bordo = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - uRaggio, a = 1. - smoothstep(-fwidth(bordo), 0., bordo);
+  vec3 s = strati((p - uCentro) / uMisura.y * uFondo.a), c = uFondo.rgb * (1.12 - .5 * dot(p, p) / dot(uMisura, uMisura) * 4.);
+  c = mix(mix(mix(c, uTinte[0], s.r), uTinte[1], s.g), uTinte[2], s.b);
+  colore = fuori(c, a * uAcceso);
 }`;
 
 /** Uno schermo acceso, con gli angoli tondi. uCampo: da dove parte e quanto prende dell'immagine. uOnda: centro, tempo, forza. */
@@ -138,7 +237,7 @@ void main() {
 export const anello = `${testa}
 in vec2 vUv; out vec4 colore;
 uniform float uTempo, uForza;
-void main() { float r = length(vUv - .5) * 2., a = uForza * (1. - uTempo) * (1. - smoothstep(.0, .09, abs(r - uTempo * .92))) * step(r, 1.); vec3 c = vec3(1., .82, .25); colore = vec4(c * a, a); }`;
+void main() { float r = length(vUv - .5) * 2., a = uForza * (1. - uTempo) * (1. - smoothstep(.0, .09, abs(r - uTempo * .92))) * step(r, 1.); vec3 c = vec3(1., .435, .349); colore = vec4(c * a, a); }`;
 
 /** Il vapore della tazza. */
 export const vapore = `${testa}
@@ -167,7 +266,7 @@ void main() {
   vec2 g = vec2(vUv.x * 8., (1. - vUv.y) * 6.), f = fract(g), i = floor(g), w = fwidth(g);
   float dentro = smoothstep(.14, .14 + w.x, f.x) * smoothstep(.86, .86 - w.x, f.x) * smoothstep(.2, .2 + w.y, f.y) * smoothstep(.84, .84 - w.y, f.y);
   float su = smoothstep(i.y - .1, i.y + .5, uBande[int(clamp(i.x, 0., 7.))] * 6.);
-  vec3 c = i.y > 4.5 ? vec3(.93, .30, .12) : vec3(1., .82, .25);
+  vec3 c = i.y > 4.5 ? vec3(1., .435, .349) : vec3(.498, .827, .71);
   float a = dentro * uAcceso * mix(.10, 1., su); colore = vec4(c * a, a * .85);
 }`;
 

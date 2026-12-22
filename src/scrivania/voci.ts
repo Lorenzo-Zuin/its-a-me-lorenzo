@@ -3,6 +3,7 @@ import * as glsl from './ombreggiatori';
 import { Geometry, Mat4, Mesh, Quat, Transform, Vec3, giraX, giraY, giraZ, lungoX, per, verso, type Palco, type Program, type Texture } from './palco';
 import { esce, limita, liscia, misto, morbida, rimbalza, tratto } from './moto';
 import * as fogli from './fogli';
+import type { Schermi, Sito } from './schermi';
 
 export interface Vista { mira: Terna; angolo: number; alto: number; largo: number; alta: number }
 export interface Raggio { o: Vec3; d: Vec3 }
@@ -16,6 +17,9 @@ export interface Voce {
 }
 const v3 = (a: ArrayLike<number>) => new Vec3(a[0], a[1], a[2]);
 const G = Math.PI / 180;
+
+/** La camera davanti allo schermo del portatile, quasi dritta: è inclinato di 20 gradi e girato di 4. */
+export const PORTATILE: Vista = { mira: [-0.0294, 0.1146, -0.32], angolo: 4 * G, alto: 18.5 * G, largo: 0.318, alta: 0.222 };
 
 /** Le ombre morbide degli oggetti in movimento: cadono dalla parte opposta alla luce che c'è. */
 export class Ombre {
@@ -53,29 +57,34 @@ function sulPiano(r: Raggio, m: Mesh): [number, number, number] | null {
   return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, t];
 }
 
-export function crea(palco: Palco, ombre: Ombre, dati: { righe: string[]; plugin: string[]; canali: { nome: string; testo: string }[]; segna(n: number): void; adesso(): number; bande(): number[]; scegli(i: number): void }): Voce[] {
+export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<'bucklet' | 'docs' | 'zenit', Sito>; righe: string[]; plugin: string[]; canali: { nome: string; testo: string }[]; segna(n: number): void; adesso(): number; bande(): number[]; scegli(i: number): void }): Voce[] {
   const { pezzi, modello, zona } = palco, B = modello.scatole;
   const scatola = (...n: string[]): [Terna, Terna][] => n.map((x) => B[x]!);
-  const base = { q: 0, t: 0 };
+  const base = { q: 0, t: 0 }, INTERO = [0, 0, 1, 1];
 
   // ---- Telefono: si alza, si accende, e le monete ci saltano dentro -----------------------------------------------
   const bucklet = ((): Voce => {
-    const tel = pezzi.telefono!, casa = riposo(tel), on = { value: 0 }, onda = { value: [0.5, 0.2, 1, 0] }, img = { value: null as unknown as Texture };
+    const tel = pezzi.telefono!, casa = riposo(tel), onda = { value: [0.5, 0.2, 1, 0] }, vetro = schermi.telefono, blocco = palco.tessuto(fogli.blocco(null)); let app: Texture | null = null, minuto = -1;
     const monete = [0, 1, 2, 3].map((i) => { const m = pezzi[`moneta_${i + 1}`]!; return { m, casa: riposo(m), s: 0 }; }), su = new Vec3(0.205, 0.172, 0.12), arrivi = [[-0.012, -0.03], [0.014, -0.036], [-0.004, -0.026], [0.008, -0.04]];
-    let vetro: Mesh | null = null, presi = 0, ultimo = -9;
+    let presi = 0, ultimo = -9;
     return {
-      ...base, id: 'bucklet', vista: { mira: [0.215, 0.168, 0.12], angolo: 0, alto: 30 * G, largo: 0.19, alta: 0.225 }, scatole: scatola('telefono', 'moneta_1', 'moneta_3', 'moneta_4'),
+      ...base, id: 'bucklet', vista: { mira: [0.215, 0.168, 0.12], angolo: 0, alto: 30 * G, largo: 0.14, alta: 0.19 }, scatole: scatola('telefono', 'moneta_1', 'moneta_3', 'moneta_4'),
       async prepara() {
-        img.value = await palco.immagine('bucklet.webp');
-        const p = palco.programma(glsl.schermo, { uImmagine: img, uCampo: { value: [0, 0, 1, 1] }, uMisura: { value: [0.0672, 0.1452] }, uRaggio: { value: 0.0094 }, uAcceso: on, uLuce: { value: 1 }, uOnda: onda }, { trasparente: true });
-        vetro = palco.piano(p, 0.0672, 0.1452, tel, 4); vetro.position.y = 0.00835;
+        app = await palco.immagine(dati.siti.bucklet.immagine);
+      },
+      sempre() {
+        // A riposo il telefono mostra l'ora vera.
+        const m = new Date().getMinutes(); if (m !== minuto) { minuto = m; fogli.blocco(blocco.image as HTMLCanvasElement); blocco.needsUpdate = true; }
+        if (this.q <= 0) vetro.metti(blocco, INTERO, 1);
       },
       posa(q, t, ora) {
-        const k = morbida(q), fermo = 1 - k, gira = verso(Math.sin(ora * 0.7) * 0.07 * k, 30 * G + Math.sin(ora * 0.9) * 0.035 * k);
-        porta(tel, casa.p, casa.g, v3([su.x, su.y + Math.sin(ora * 1.1) * 0.0022, su.z]), gira, k);
+        const k = morbida(q), fermo = 1 - k, oscilla = k * (vetro.sito?.dentro ? 1 - tratto(t, 1.8, 2.6) : 1), gira = verso(Math.sin(ora * 0.7) * 0.07 * oscilla, 30 * G + Math.sin(ora * 0.9) * 0.035 * oscilla);
+        porta(tel, casa.p, casa.g, v3([su.x, su.y + Math.sin(ora * 1.1) * 0.0022 * oscilla, su.z]), gira, k);
         zona.value[0] = 1 - tratto(k, 0, 0.12);
         ombre.sotto(tel.position.x, tel.position.z, tel.position.y - 0.003, 0.0715, misto(0.1495, 0.09, k), casa.g.y * 2 * fermo, 1 - zona.value[0]!);
-        if (vetro) { on.value = liscia(tratto(t, 0.5, 1.15)) * tratto(q, 0.35, 0.9); vetro.visible = on.value > 0.002; }
+        // Il blocco schermo si apre sul logo, poi arriva l'app: il sito vero se si può, altrimenti la sua immagine.
+        const via = tratto(t, 0.25, 0.6) * tratto(q, 0, 0.4), dopo = liscia(tratto(t, 0.75, 1.25)) * tratto(q, 0.35, 0.9);
+        if (app && dopo > 0) vetro.metti(app, INTERO, dopo, onda.value); else vetro.metti(blocco, INTERO, 1 - via); vetro.via = t > 2.7;
         let volano = 0; tel.updateMatrixWorld();
         monete.forEach((c, i) => {
           const s = limita(liscia(tratto(t, 1.0 + i * 0.17, 1.62 + i * 0.17)) * tratto(q, 0, 0.8)), [ax, az] = arrivi[i]!;
@@ -121,24 +130,21 @@ export function crea(palco: Palco, ombre: Ombre, dati: { righe: string[]; plugin
     };
   })();
 
-  // ---- Portatile: lo schermo si accende e scorre il sito vero ---------------------------------------------------------
+  // ---- Portatile: sullo schermo c'è il sito vero. Se non si carica, la sua immagine scorre da sola -------------------
   const zenit = ((): Voce => {
-    const lid = pezzi.portatile_schermo!, casa = riposo(lid), on = { value: 0 }, campo = { value: [0, 0, 1, 0.2574] }, tutto = 1 - 0.2574;
-    let vetro: Mesh | null = null, giu = 0, meta = 0, mano = false;
+    const lid = pezzi.portatile_schermo!, casa = riposo(lid), vetro = schermi.portatile, alta = 0.2574, tutto = 1 - alta;
+    let riserva: Texture | null = null, chiesta = false, giu = 0, meta = 0, mano = false;
     return {
-      ...base, id: 'zenit', vista: { mira: [-0.026, 0.108, -0.29], angolo: 4 * G, alto: 13 * G, largo: 0.33, alta: 0.23 }, scatole: scatola('portatile', 'portatile_schermo'),
-      async prepara() {
-        const im = { value: await palco.immagine('/foto/zenit-sito.webp') };
-        const p = palco.programma(glsl.schermo, { uImmagine: im, uCampo: campo, uMisura: { value: [0.2925, 0.19] }, uRaggio: { value: 0.0045 }, uAcceso: on, uLuce: { value: 1 }, uOnda: { value: [0, 0, 0, 0] } }, { trasparente: true });
-        vetro = palco.piano(p, 0.2925, 0.19, lid, 4); vetro.position.set(0, 0.1075, 0.0053); vetro.rotation.x = Math.PI / 2;
-      },
+      ...base, id: 'zenit', vista: PORTATILE, scatole: scatola('portatile', 'portatile_schermo'),
       posa(q, t) {
         lid.quaternion.copy(per(casa.g, giraX((1 - rimbalza(tratto(t, 0, 1.1))) * 5 * G * tratto(q, 0, 0.1) * (t < 1.1 ? 1 : 0))));
-        on.value = liscia(tratto(t, 0.35, 0.95)) * tratto(q, 0.2, 0.9); if (vetro) vetro.visible = on.value > 0.002;
-        if (q <= 0) { giu = meta = 0; mano = false; }
+        if (q <= 0) { giu = meta = 0; mano = false; vetro.togli(); }
+        const manca = vetro.sito?.id === 'zenit' && !vetro.mostra && (!vetro.sito.dentro || vetro.guasto || vetro.da > 12);
+        if (manca && !chiesta) { chiesta = true; void palco.immagine(dati.siti.zenit.immagine).then((x) => { riserva = x; }, () => { chiesta = false; }); }
+        if (!manca || !riserva) { vetro.togli(); return; }
         // Tre soste mentre scorre da solo; al primo gesto decide chi guarda.
         if (!mano) meta = tutto * (0.3 * morbida(tratto(t, 2, 3.6)) + 0.35 * morbida(tratto(t, 5, 6.8)) + 0.35 * morbida(tratto(t, 8.2, 10.2)));
-        giu += (meta - giu) * (mano ? 0.2 : 1); campo.value[1] = giu;
+        giu += (meta - giu) * (mano ? 0.2 : 1); vetro.metti(riserva, [0, giu, 1, alta], 1);
       },
       trascina(dy) { if (!mano) meta = giu; mano = true; meta = limita(meta + dy, 0, tutto); },
     };
@@ -151,7 +157,7 @@ export function crea(palco: Palco, ombre: Ombre, dati: { righe: string[]; plugin
     return {
       ...base, id: 'plugin', vista: { mira: [0.045, 0.165, 0.13], angolo: 0, alto, largo: 0.4, alta: 0.2 }, scatole: scatola('mazzo'),
       async prepara() {
-        r.fronte.value = palco.tessuto(fogli.facce(dati.plugin)); r.retro.value = await palco.immagine('/carte/dorso-fronte.webp');
+        r.fronte.value = palco.tessuto(fogli.facce(dati.plugin)); r.retro.value = await palco.immagine('dorso.webp');
         for (let i = 0; i < 6; i++) {
           const p = palco.programma(glsl.carta, { uFronte: r.fronte, uRetro: r.retro, uCampo: { value: [(i % 3) / 3, Math.floor(i / 3) / 2, 1 / 3, 1 / 2] }, uTinta: palco.tinta, uAlfa: { value: 1 } }, { trasparente: true, scrivi: true });
           const m = palco.piano(p, 0.063, 0.088, palco.scena, 3); m.visible = false; carte.push({ m, su: 0 });

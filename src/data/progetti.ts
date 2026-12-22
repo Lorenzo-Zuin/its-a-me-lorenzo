@@ -9,6 +9,16 @@ export interface Progetto {
   /** quello che si legge sul retro della carta */
   dati: [voce: string, valore: string][];
   link?: { testo: string; href: string };
+  /** il sito che la scrivania mostra dentro gli schermi */
+  sito?: SitoVero;
+}
+
+export interface SitoVero {
+  href: string;
+  /** vero se il sito accetta di stare dentro un'altra pagina: lo decide lui, con `frame-ancestors` o `X-Frame-Options` */
+  dentro: boolean;
+  /** che cosa si vede quando il sito non si può mostrare */
+  immagine: string;
 }
 
 const faccia = (id: string) => ({ fronte: `/carte/${id}-fronte.webp`, retro: `/carte/${id}-retro.webp` });
@@ -26,6 +36,8 @@ export const progetti: Progetto[] = [
       ['Oggi', 'In prova chiusa su Android'],
     ],
     link: { testo: 'Apri bucklet.app', href: 'https://bucklet.app' },
+    // Oggi bucklet.app risponde `frame-ancestors 'none'`. Quando accetterà questo sito: dentro: true.
+    sito: { href: 'https://bucklet.app/', dentro: false, immagine: '/scrivania/bucklet.webp' },
   },
   {
     id: 'docs',
@@ -39,6 +51,7 @@ export const progetti: Progetto[] = [
       ['Oggi', 'Online, senza account'],
     ],
     link: { testo: 'Apri Docs Review', href: 'https://docs-review.lorenzozuin.com' },
+    sito: { href: 'https://docs-review.lorenzozuin.com/', dentro: true, immagine: '' },
   },
   {
     id: 'zenit',
@@ -52,6 +65,7 @@ export const progetti: Progetto[] = [
       ['Oggi', 'Online'],
     ],
     link: { testo: 'Apri zenit-lab.it', href: 'https://www.zenit-lab.it/' },
+    sito: { href: 'https://www.zenit-lab.it/', dentro: true, immagine: '/foto/zenit-sito.webp' },
   },
   {
     id: 'plugin',

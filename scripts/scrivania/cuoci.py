@@ -27,8 +27,11 @@ if cosa in ('chiuso', 'aperto'):
     cuoci(nomi, lato, lato, f'{modo}-{cosa}')
 elif cosa in ('con', 'senza'):
     # Colore uniforme: la venatura la rimette la pagina, qui interessa solo la luce che arriva.
-    for k, (c, r) in {'piano': ((.40, .25, .13), .42), 'tappeto': ((.028, .034, .038), .95)}.items(): O[k].data.materials[0] = mat('uniforme_'+k, c, r)
+    for k, (c, r) in {'piano': ((.40, .25, .13), .42), 'tappeto': (FELTRO, .95)}.items(): O[k].data.materials[0] = mat('uniforme_'+k, c, r)
     if cosa == 'senza':
         for k in STACCATI: O[k].hide_render = True
     for k in ('piano', 'tappeto'): cuoci([k], lato, round(lato*1.12/1.96), f'{modo}-{cosa}-{k}')
-else: cuoci(['muro'], lato, round(lato*2.7/4.4), f'{modo}-muro')
+else:
+    # Il muro si cuoce grigio: il colore lo mette la pagina.
+    bpy.data.materials['muro'].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.18, .18, .18, 1)
+    cuoci(['muro'], lato, round(lato*2.7/4.4), f'{modo}-muro')

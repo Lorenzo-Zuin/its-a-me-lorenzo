@@ -1,0 +1,8 @@
+---
+/** I tre strati del logo, scritti una volta sola nella pagina. Ogni `<Marchio />` li richiama e può muoverli uno per uno. */
+import segno from './segno.json';
+---
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <path id="s-dietro" d={segno.dietro.d}></path><path id="s-centro" d={segno.centro.d}></path><path id="s-davanti" d={segno.davanti.d}></path>
+</defs></svg>

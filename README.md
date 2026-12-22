@@ -4,7 +4,8 @@ Il sito personale di Lorenzo Zuin, per lorenzozuin.com. Ci sono due versioni, co
 
 - **`/`, le carte**: ogni progetto è una carta olografica. Le carte escono da una bustina, si aprono a ventaglio e fanno
   da menu.
-- **`/scrivania`, la scrivania**: una scrivania in 3D. Ogni progetto è un oggetto che si apre con un'animazione sua.
+- **`/scrivania`, la scrivania**: una scrivania in 3D con il logo sul muro. Ogni progetto è un oggetto che si apre con
+  un'animazione sua, e sul portatile si aprono i siti veri.
 
 Con che cosa è fatto:
 
@@ -24,6 +25,7 @@ npm run preview    # serve dist/
 npm run check      # controllo dei tipi
 npm run carte      # ridisegna le facce delle carte in public/carte (richiede Playwright con Chromium)
 npm run ferma      # rifà le foto della scrivania per chi non vede il 3D (richiede Playwright con Chromium)
+npm run marchio    # rifà icone e dorso delle carte dal logo (richiede Playwright con Chromium)
 npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi cloudflare/README.md)
 ```
 
@@ -38,9 +40,10 @@ src/
   carte/         shader, motore (WebGL2), molla, regia (chi va dove), tavolo (collega la pagina alle carte)
   giochi/        le prove dei progetti e la batteria; ognuno si carica quando la sua sezione si avvicina
   scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
-                 ombreggiatori, fogli (i disegni a penna), geometria, moto
+                 ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
+  marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
   suoni/         musica.ts (la musica generata), tasto.ts (accende e spegne), spotify.ts (il riquadro del brano)
-  data/          progetti.ts e persona.ts: i contenuti
+  data/          progetti.ts e persona.ts: i contenuti; moka.ts: il documento della cartellina
 scripts/carte/      il disegno delle carte e lo script che lo trasforma in WebP
 scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
 ```
@@ -63,10 +66,36 @@ Gli oggetti che si aprono sono otto: telefono, cartellina, portatile, mazzo, ste
 pianta, dadi, cavallo, portapenne, foglietti e gomma sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
 `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto. Così si può chiudere a metà strada.
 
+### I siti negli schermi
+
+ZENIT Lab e Docs Review si aprono sul portatile dentro un iframe, disteso sul vetro con una trasformazione CSS: si leggono e
+si usano da lì. «A tutto schermo» ingrandisce lo stesso iframe, senza ricaricare la pagina. Docs Review riceve nell'indirizzo
+lo stesso documento della cartellina, già annotato.
+
+Un sito si può mostrare solo se lo permette con le sue intestazioni. Lo dice il campo `sito.dentro` di
+`src/data/progetti.ts`; quando è falso, sullo schermo resta l'immagine. Oggi bucklet.app lo vieta. Per aprirlo sul telefono,
+nel file `_headers` di quel sito:
+
+- `frame-ancestors 'none'` diventa `frame-ancestors 'self' https://lorenzozuin.com https://www.lorenzozuin.com`;
+- si toglie la riga `X-Frame-Options: DENY`.
+
+Poi qui si scrive `dentro: true`.
+
+### Il logo
+
+I contorni e i colori stanno in `src/marchio`. Da lì li prendono la pagina, l'insegna sul muro, gli schermi spenti, la tazza,
+il taccuino, il dorso delle carte e le icone. I colori delle ombre e dei riflessi nella scena sono quelli della cottura: se
+cambia il colore del muro o del taccuino, la scena va rifatta. La geometria dell'insegna è in `geometria.bin`: se cambiano i
+contorni si rifà con `esporta.py`.
+
+### Senza 3D
+
 Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, la pagina mostra una foto della scrivania e i
 testi uno sotto l'altro.
 
-Per rifare la scena servono Python con `bpy`, `numpy` e `Pillow`:
+### Rifare la scena
+
+Servono Python con `bpy`, `numpy` e `Pillow`:
 
 ```
 cd scripts/scrivania
@@ -79,7 +108,7 @@ python3 scarica.py     # modelli da Poly Haven, circa 50 MB
 
 Stereo, lampada, pianta, cartellina, penne, foglietti, cartolina, cavallo e legno sono di
 [Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in `scripts/scrivania/mod.py`.
-Il carattere Archivo ha licenza OFL (`public/font/archivo-OFL.txt`).
+I caratteri Archivo e Outfit hanno licenza OFL (`public/font/archivo-OFL.txt`, `public/font/outfit-OFL.txt`).
 
 ## Come funziona il movimento delle carte
 

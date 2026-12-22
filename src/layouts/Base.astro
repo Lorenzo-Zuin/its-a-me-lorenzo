@@ -1,10 +1,10 @@
 ---
 import '@/styles/global.css';
 import { persona, contatti } from '@/data/persona';
-interface Props { titolo?: string; descrizione?: string; carte?: boolean; indicizza?: boolean }
-const { titolo = persona.nome, descrizione = persona.descrizione, carte = false, indicizza = true } = Astro.props;
+interface Props { titolo?: string; descrizione?: string; carte?: boolean; indicizza?: boolean; carattere?: 'archivo' | 'outfit'; tinta?: string; immagine?: string }
+const { titolo = persona.nome, descrizione = persona.descrizione, carte = false, indicizza = true, carattere = 'archivo', tinta = '#0d5c46', immagine = '/anteprima.jpg' } = Astro.props;
 const indirizzo = new URL(Astro.url.pathname, Astro.site).href;
-const anteprima = new URL('/anteprima.jpg', Astro.site).href;
+const anteprima = new URL(immagine, Astro.site).href;
 const scheda = {
   '@context': 'https://schema.org', '@type': 'Person', name: persona.nome, jobTitle: persona.mestiere,
   url: Astro.site?.href, address: { '@type': 'PostalAddress', addressLocality: persona.luogo, addressCountry: 'IT' },
@@ -19,10 +19,11 @@ const scheda = {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{titolo}</title>
     <meta name="description" content={descrizione} />
-    <meta name="theme-color" content="#0d5c46" />
+    <meta name="theme-color" content={tinta} />
     {indicizza ? <link rel="canonical" href={indirizzo} /> : <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/font/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={`/font/${carattere}.woff2`} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="it_IT" />
     <meta property="og:title" content={titolo} />

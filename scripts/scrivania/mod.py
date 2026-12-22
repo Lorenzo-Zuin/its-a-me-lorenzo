@@ -10,6 +10,7 @@ def mat(nome, colore=(.8,.8,.8), rug=.5, metallo=0., **k):
     for a, v in k.items(): b.inputs[a.replace('_', ' ')].default_value = v
     return m
 def hexa(h):
+    """Da colore scritto come nelle pagine a luce lineare."""
     c = [int(h[i:i+2], 16)/255 for i in (1, 3, 5)]
     return tuple(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4 for x in c)
 def rilievo(m, scala=400., forza=.1, dist=.0005, tipo='ShaderNodeTexNoise', dettaglio=4., stira=None, varia=None):
@@ -88,6 +89,10 @@ def importa(cartella, nome, solo=None):
         if o not in tieni: bpy.data.objects.remove(o)
     return tieni
 
+# I colori del marchio (tavola Oceano) sugli oggetti: cambiarli qui e ricuocere. Il feltro sta anche nell'ombreggiatore del piano.
+COLORI = dict(muro=hexa('#0f3d6e'), tazza=(.80, .81, .82), taccuino=hexa('#c8412c'), filo=hexa('#1f9bb5'), feltro=(hexa('#1c2836'), hexa('#2c3b4d')))
+FELTRO = (.018, .029, .047)  # il tono medio, per la cottura della luce
+
 # Oggetti ---------------------------------------------------------------------------------------------------------------
 def portatile():
     allu = rilievo(mat('allu', (.56, .57, .58), .34, 1.), 3000, .03); nero = mat('tasti', (.012, .012, .014), .55); vetro = mat('vetro', (.004, .004, .005), .06); bianco = mat('sigle', (.55, .55, .55), .6)
@@ -123,7 +128,7 @@ def telefono():
     fc = tornio('fc', [(0, 0), (.0019, 0)], mat('lente', (.01, .012, .03), .03)); fc.location = (0, .0665, .00815)
     return unisci('telefono', [c, v, fc])
 def quaderno():
-    pelle = rilievo(mat('copertina', hexa('#a8321c'), .48), 900, .35, .0002, dettaglio=8); carta = mat('pagine', (.80, .77, .69), .9); el = mat('elastico', (.03, .012, .01), .7)
+    pelle = rilievo(mat('copertina', COLORI['taccuino'], .5), 900, .35, .0002, dettaglio=8); carta = mat('pagine', (.80, .77, .69), .9); el = mat('elastico', (.03, .012, .01), .7)
     L, H, S = .142, .210, .015
     rilievo(carta, 1, .5, .0002, 'ShaderNodeTexWave', stira=(0, 0, 3500))
     sotto = lastra('q', L, H, .0022, .006, pelle, .0006); dorso = lastra('d', .004, H, S, .0015, pelle, .0008); dorso.location.x = -L/2+.002
@@ -146,11 +151,11 @@ def bacchetta(nome):
     p += [(.0033, .3835), (.0041, .3855), (.0050, .390), (.0052, .3945), (.0045, .400), (.0028, .4035), (0, .4046)]
     o = tornio(nome, p, legno, 24, 'X'); return o
 def pad():
-    nero = mat('pad_base', (.02, .02, .022), .6); gomma = rilievo(mat('pad_gomma', hexa('#5b6670'), .82), 1400, .25, .0002); filo = mat('pad_filo', hexa('#e0a020'), .5)
+    nero = mat('pad_base', (.02, .02, .022), .6); gomma = rilievo(mat('pad_gomma', hexa('#5b6670'), .82), 1400, .25, .0002); filo = mat('pad_filo', COLORI['filo'], .5)
     b = tornio('b', [(0, 0), (.098, 0), (.102, .003), (.102, .012), (.099, .015), (0, .015)], nero, 72); g = tornio('g', [(0, .021), (.080, .021), (.0835, .0195), (.0845, .015)][::-1], gomma, 72); f = tornio('f', [(.0855, .0151), (.0875, .0154), (.0895, .0151)], filo, 72)
     return unisci('pad', [b, g, f])
 def tazza():
-    cer = mat('ceramica', hexa('#1f3a6b'), .16); cer.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .5; dentro = mat('smalto', (.80, .79, .76), .2); caffe = mat('caffe', (.018, .007, .003), .04)
+    cer = mat('ceramica', COLORI['tazza'], .16); cer.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = .5; dentro = mat('smalto', (.80, .79, .76), .2); caffe = mat('caffe', (.018, .007, .003), .04)
     e = tornio('e', [(0, .0), (.030, .0), (.033, .002), (.0385, .010), (.0405, .030), (.0405, .088), (.0398, .0905)], cer, 56); i = tornio('i', [(.0398, .0905), (.0378, .0900), (.0368, .086), (.0366, .03), (.032, .008), (0, .006)], dentro, 56); c = tornio('c', [(0, .0745), (.03675, .0745)], caffe, 56)
     bm = bmesh.new(); n, k = 20, 12; giri = []
     for a in range(n+1):
@@ -171,3 +176,19 @@ def dado(nome):
     for n, M in facce.items():
         for x, y in dis[n]: q = tornio('q', [(0, 0), (.00135, 0)], p, 14); q.data.transform(M @ Matrix.Translation((x, y, l/2+.00006))); pezzi.append(q)
     return unisci(nome, pezzi)
+
+def insegna(segno, spesso=4.2, smusso=.55):
+    """Il logo in rilievo: tre strati e il nome, nelle unità del disegno, con l'origine al centro del segno e la faccia verso chi guarda."""
+    import re
+    m = mat('insegna', (.8, .8, .8), .5); fatti = {}
+    for k, d in (('segno_dietro', segno['dietro']['d']), ('segno_centro', segno['centro']['d']), ('segno_davanti', segno['davanti']['d']), ('segno_nome', segno['nome'])):
+        c = bpy.data.curves.new(k, 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.extrude = spesso/2-smusso; c.bevel_depth = smusso; c.bevel_resolution = 1; c.offset = -smusso
+        for sub in re.findall(r'M([^Z]*)Z', d):
+            p = [tuple(map(float, q.split())) for q in sub.split('L')]; sp = c.splines.new('POLY'); sp.points.add(len(p)-1); sp.use_cyclic_u = True
+            for a, (x, y) in zip(sp.points, p): a.co = (x-120, 130-y, 0, 1)
+        o = bpy.data.objects.new(k, c); bpy.context.collection.objects.link(o); bpy.context.view_layer.update()
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
+        me.transform(Matrix.Translation((0, 0, spesso/2))); me.transform(Matrix.Rotation(math.pi/2, 4, 'X'))
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y > .9], context='FACES'); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-4); bm.to_mesh(me); bm.free()  # il retro sta contro il muro
+        me.materials.clear(); me.materials.append(m); o = bpy.data.objects.new(k, me); bpy.context.collection.objects.link(o); fatti[k] = o
+    return fatti

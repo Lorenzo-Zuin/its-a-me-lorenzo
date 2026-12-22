@@ -12,12 +12,12 @@
 <style>
   .musica {
     position: fixed; z-index: 3; top: max(0.6rem, env(safe-area-inset-top)); right: calc(var(--bordo) * 0.7); display: flex; align-items: center; gap: 0.6rem;
-    min-width: 48px; min-height: 48px; padding: 0 0.95rem; border: 0; border-radius: var(--raggio); background: #0b231c; color: #f3f7f0; font-weight: 600; cursor: pointer;
+    min-width: 48px; min-height: 48px; padding: 0 0.95rem; border: 0; border-radius: var(--raggio); background: var(--comando, #0b231c); color: var(--comando-testo, #f3f7f0); font-weight: 600; cursor: pointer;
     transition: scale 0.35s var(--molla), background-color 0.2s;
   }
-  .musica:hover { background: #173a30; }
+  .musica:hover { background: var(--comando-su, #173a30); }
   .musica:active { scale: 0.95; }
-  .musica:focus-visible { outline-color: #f3f7f0; outline-offset: -6px; }
+  .musica:focus-visible { outline-color: var(--comando-testo, #f3f7f0); outline-offset: -6px; }
   .barre { display: flex; align-items: center; gap: 3px; height: 18px; }
   i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; scale: 1 0.2; transition: scale 0.3s; }
   [aria-pressed='true'] i { background: var(--oro); animation: barra 0.9s ease-in-out infinite alternate; }
