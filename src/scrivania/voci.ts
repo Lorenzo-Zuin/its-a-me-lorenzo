@@ -5,6 +5,8 @@ import { Inseguitore, esce, limita, liscia, misto, morbida, rimbalza, tratto } f
 import * as fogli from './fogli';
 import type { Schermi, Sito } from './schermi';
 import { video } from './insegna';
+import { Tracciato } from './tracciato';
+import colori from '@/marchio/colori.json';
 
 export interface Vista { mira: Terna; angolo: number; alto: number; largo: number; alta: number }
 export interface Raggio { o: Vec3; d: Vec3 }
@@ -22,7 +24,22 @@ export interface Voce {
   /** Il dito che tiene un foglio: lo prende, lo muove, lo lascia. */
   prende?(r: Raggio): boolean; muove?(r: Raggio, dt: number): void; lascia?(annulla: boolean): void;
   q: number; t: number;
+  /** Di quanto alzare il nome, se il gesto porta l'oggetto fin lì. */
+  spazio?: number;
+  /** I pezzi che danno la forma all'alone. */
+  sagoma: Mesh[];
+  /**
+   * Il gesto con cui l'oggetto, chiuso, si fa notare: `s` sono i secondi dall'inizio, `gesto` quanto dura, `f` quanto conta (scende
+   * a zero se nel frattempo qualcosa si apre). Parte dalla posa di riposo o da quella dell'apertura e ci aggiunge il suo movimento.
+   */
+  gesto: number; cenno(s: number, f: number, ora: number): void; comincia?(ora: number): void;
+  /** Quanto l'oggetto è già aperto per via del gesto: se si apre in quel momento, parte da lì. */
+  gia?(): number;
+  /** Secondi dall'inizio del gesto, -1 se non c'è; quanto conta; quanto è acceso l'alone; quando il gesto è finito. */
+  c: number; f: number; lume: number; fine: number;
 }
+/** Sale fra `a` e `b`, resta, scende fra `c` e `d`. */
+const sale = (s: number, a: number, b: number, c: number, d: number) => morbida(tratto(s, a, b)) * (1 - morbida(tratto(s, c, d)));
 const v3 = (a: ArrayLike<number>) => new Vec3(a[0], a[1], a[2]);
 const G = Math.PI / 180;
 
@@ -78,7 +95,8 @@ export type IdSito = 'bucklet' | 'docs' | 'zenit' | 'napkin';
 export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; scegli(i: number): void; sfoglia(i: number): void; assaggia(i: number): void; smonta(i: number): void; scatta(alto: number): void }): Voce[] {
   const { pezzi, modello, zona } = palco, B = modello.scatole;
   const scatola = (...n: string[]): [Terna, Terna][] => n.map((x) => B[x]!);
-  const base = { q: 0, t: 0 }, INTERO = [0, 0, 1, 1];
+  const base = { q: 0, t: 0, c: -1, f: 1, lume: 0, fine: -9 }, INTERO = [0, 0, 1, 1];
+  const sagoma = (...n: string[]) => n.map((x) => pezzi[x]!);
   /**
    * La fotografia di un sito, più alta dello schermo. Se il sito vero non può comparire scorre da sola in tre soste; al primo gesto
    * decide chi guarda. `da`: secondi prima di partire. `visto`: quanta altezza della finestra occupa lo schermo, così il dito e la pagina
@@ -105,6 +123,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     let presi = 0, ultimo = -9;
     return {
       ...base, id: 'bucklet', vista: { mira: [0.215, 0.168, 0.12], angolo: 0, alto: 30 * G, largo: 0.14, alta: 0.19 }, scatole: scatola('telefono', 'moneta_1', 'moneta_2', 'moneta_3'), corpi: [corpo(tel)],
+      sagoma: sagoma('telefono', 'moneta_1', 'moneta_2', 'moneta_3'), gesto: 2.1,
       async prepara() { app = await palco.immagine(dati.siti.bucklet.immagine!); },
       sempre() {
         // A riposo il telefono mostra l'ora vera.
@@ -133,14 +152,27 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         const d = ora - ultimo; onda.value = [onda.value[0]!, onda.value[1]!, d * 0.16, presi && d < 0.9 ? Math.exp(-d * 4.5) : 0];
       },
       trascina: foglia.trascina,
+      /** Il telefono vibra due volte e lo schermo si accende di più; poi le monete saltano, una dopo l'altra. */
+      cenno(s, f) {
+        const vibra = (sale(s, 0, 0.05, 0.26, 0.38) + sale(s, 0.5, 0.55, 0.76, 0.9)) * f, trema = Math.sin(s * 92);
+        tel.position.x += trema * 0.0008 * vibra; tel.quaternion.multiply(giraY(trema * 1.5 * G * vibra));
+        if (this.q <= 0) vetro.metti(blocco, INTERO, 1, undefined, 1 + 0.45 * sale(s, 0, 0.15, 1.5, 2) * f);
+        const salti = monete.map((_, i) => tratto(s, 0.62 + i * 0.17, 1.2 + i * 0.17)); if (!salti.some((k) => k > 0 && k < 1)) return;
+        zona.value[1] = 0;
+        monete.forEach(({ m }, i) => {
+          const k = salti[i]!; m.position.y += 4 * k * (1 - k) * 0.05 * f; m.quaternion.copy(per(giraX(k * Math.PI * 2 * (i % 2 ? 1 : -1)), m.quaternion));
+          ombre.sotto(m.position.x, m.position.z, m.position.y - 0.002, 0.031, 0.031, 0, 0.8);
+        });
+      },
     };
   })();
 
   // ---- Tablet: a riposo mostra già Docs Review. Si alza davanti a chi guarda e l'app diventa quella vera -------------
   const docs = ((): Voce => {
+    const stilo = pezzi.stilo!, posto = riposo(stilo), LUNGO = 0.165; let segno: { t: Tracciato; m: Mesh; u: Program['uniforms'] } | null = null;
     const tab = pezzi.tavoletta!, casa = riposo(tab), vetro = schermi.tavoletta, alto = 36 * G, su = v3([-0.262, 0.205, 0.12]); let sdraiata: Texture | null = null, dritta: Texture | null = null;
     return {
-      ...base, id: 'docs', scatole: scatola('tavoletta', 'stilo'), corpi: [corpo(tab)],
+      ...base, id: 'docs', scatole: scatola('tavoletta', 'stilo'), corpi: [corpo(tab)], sagoma: sagoma('tavoletta', 'stilo'), gesto: 3.1,
       get vista(): Vista { return { mira: [su.x, su.y, su.z], angolo: 0, alto: alto + 3 * G, ...(palco.stretta ? { largo: 0.186, alta: 0.255 } : { largo: 0.262, alta: 0.19 }) }; },
       async prepara() { sdraiata = await palco.immagine(dati.siti.docs.immagine!).catch(() => null); void palco.immagine(dati.siti.docs.alta!).then((x) => { dritta = x; }, () => {}); },
       sempre() { if (this.q <= 0) { vetro.girato = false; if (sdraiata) vetro.metti(sdraiata, INTERO, 1, undefined, luceSchermo.value); } },
@@ -151,7 +183,22 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         const buio = piedi ? Math.exp(-(((giro / G - 45) / 13) ** 2)) : 0;
         if (sdraiata) vetro.metti(girata ? dritta! : sdraiata, INTERO, 1, undefined, misto(luceSchermo.value, 1, k) * (1 - 0.92 * buio), girata);
         zona.value[2] = 1 - tratto(k, 0, 0.12);
+        stilo.position.copy(posto.p); stilo.quaternion.copy(posto.g); palco.stilo.value[2] = 0; if (segno) segno.m.visible = false;
         ombre.sotto(tab.position.x, tab.position.z, tab.position.y - 0.003, misto(0.2476, palco.stretta ? 0.1785 : 0.2476, k), misto(0.1785, 0.13, k), casa.g.y * 2 * (1 - k), 1 - zona.value[2]!);
+      },
+      /** Lo stilo passa sul tablet, cerchia il titolo della pagina e torna al suo posto. Il cerchio dopo un po' sparisce. */
+      cenno(s, f) {
+        const { l, a } = vetro, U = 4000; // unità del disegno per metro
+        if (!segno) {
+          const t = new Tracciato(l * U, a * U, 11); t.giro(l * U * 0.505, a * U * 0.176, l * U * 0.385, a * U * 0.068, -0.36, 1.09, -0.012);
+          const p = palco.programma(glsl.segnato, { uSegno: { value: palco.tessuto(t.immagine(1.2)) }, uTinta: { value: video(colori.accento) }, uTempo: { value: 0 }, uForza: { value: 0 } }, { trasparente: true }), m = palco.piano(p, l, a, tab, 6); m.position.y = 0.0064;
+          segno = { t, m, u: p.uniforms };
+        }
+        const scrive = tratto(s, 0.66, 1.72), k = sale(s, 0, 0.66, 1.76, 2.5) * f, q = segno.t.punta(scrive); segno.u.uTempo!.value = scrive * 1.04; segno.u.uForza!.value = (1 - morbida(tratto(s, 2.45, 3.05))) * f; segno.m.visible = scrive > 0 && this.q < 0.5;
+        palco.stilo.value[2] = tratto(k, 0.01, 0.12);
+        const punta = v3([q.x / U - l / 2, 0.0074, q.y / U - a / 2]).applyQuaternion(tab.quaternion).add(tab.position), d = v3([0.62, 0.66, 0.42]).normalize();
+        stilo.position.copy(posto.p).lerp(punta, k); stilo.position.y += Math.sin(k * Math.PI) * 0.035; stilo.quaternion.copy(posto.g).slerp(lungoX(d), k).normalize();
+        const v = new Vec3(1, 0, 0).applyQuaternion(stilo.quaternion).multiply(LUNGO / 2).add(stilo.position); ombre.sotto(v.x, v.z, v.y, LUNGO * misto(1, 0.7, k), 0.008, Math.atan2(-(v.z - stilo.position.z), v.x - stilo.position.x), tratto(k, 0.02, 0.2) * 0.6);
       },
     };
   })();
@@ -159,9 +206,9 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
   // ---- Portatile: la fotografia del sito compare subito, poi il sito vero prende il suo posto. Se non risponde, scorre da sola ---
   const zenit = ((): Voce => {
     const lid = pezzi.portatile_schermo!, casa = riposo(lid), vetro = schermi.portatile, { immagine, alta } = dati.siti.zenit;
-    const foglia = scorre(vetro, 2, 0.45); let larga: Texture | null = null, stretta: Texture | null = null;
+    const foglia = scorre(vetro, 2, 0.45); let larga: Texture | null = null, stretta: Texture | null = null; vetro.riposa = true;
     return {
-      ...base, id: 'zenit', vista: PORTATILE, scatole: scatola('portatile', 'portatile_schermo'), corpi: [corpo(lid)],
+      ...base, id: 'zenit', vista: PORTATILE, scatole: scatola('portatile', 'portatile_schermo'), corpi: [corpo(lid)], sagoma: sagoma('portatile', 'portatile_schermo'), gesto: 3.6,
       async prepara() { const x = await palco.immagine(palco.stretta && alta ? alta : immagine!); if (palco.stretta && alta) stretta = x; else larga = x; },
       posa(q, t) {
         lid.quaternion.copy(per(casa.g, giraX((1 - rimbalza(tratto(t, 0, 1.1))) * 5 * G * tratto(q, 0, 0.1) * (t < 1.1 ? 1 : 0))));
@@ -170,6 +217,12 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         vetro.metti(foto, foglia.campo(foto, t), liscia(tratto(t, 0.2, 0.6)) * liscia(tratto(q, 0, 0.35)));
       },
       trascina: foglia.trascina,
+      comincia() { vetro.scatta(); },
+      /** Lo schermo si sveglia, la luce corre sotto i tasti e per un momento si vede il sito. */
+      cenno(s, f) {
+        vetro.sveglio = s < 3.1 && f > 0; palco.tasti.value = [tratto(s, 0.1, 0.95), sale(s, 0.05, 0.3, 2.7, 3.5) * f];
+        const foto = (palco.stretta ? stretta : larga) ?? larga ?? stretta; if (foto && this.q <= 0) vetro.metti(foto, foglia.campo(foto, 0), sale(s, 0.95, 1.35, 2.75, 3.2) * f);
+      },
     };
   })();
 
@@ -192,7 +245,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     };
     stendi(0);
     return {
-      ...base, id: 'napkin', vista: { mira: [su.x, su.y, su.z], angolo: 0, alto, largo: 0.192, alta: 0.266 }, scatole: scatola('tovagliolo'), corpi: [{ m: foglio, da: [-L, -0.004, -A], a: [L, 0.02, A] }],
+      ...base, id: 'napkin', vista: { mira: [su.x, su.y, su.z], angolo: 0, alto, largo: 0.192, alta: 0.266 }, scatole: scatola('tovagliolo'), sagoma: sagoma('tovagliolo'), gesto: 2.3, corpi: [{ m: foglio, da: [-L, -0.004, -A], a: [L, 0.02, A] }],
       posa(q, t, ora) {
         const k = morbida(q), apre = morbida(tratto(t, 0.3, 1.1)) * liscia(tratto(q, 0.25, 0.9)), oscilla = vetro.mostra ? 0 : k;
         porta(tov, casa.p, casa.g, v3([dove.x, dove.y + Math.sin(ora * 1.1) * 0.0016 * oscilla, dove.z]), meta, k, 0.02);
@@ -200,6 +253,14 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         tempo.value = 1.03 * tratto(t, 0.95, 2.1) * tratto(q, 0.3, 0.9); vetro.via = apre >= 1;
         zona.value[5] = 1 - tratto(k, 0, 0.12);
         ombre.sotto(tov.position.x, tov.position.z, tov.position.y - 0.003, 0.168, misto(0.12, 0.156, k), casa.g.y * 2 * (1 - k), 1 - zona.value[5]!);
+      },
+      /** Il bordo davanti si solleva come per un soffio d'aria, mentre la penna rifà il segno. */
+      cenno(s, f) {
+        palco.tempoPenna.value = s >= 0.25 && s < 1.7 && f > 0 ? 0.02 + 1.02 * tratto(s, 0.35, 1.6) : 1.05;
+        const alza = (sale(s, 0, 0.42, 0.5, 1.05) + 0.42 * sale(s, 0.85, 1.2, 1.3, 1.9)) * f; if (alza <= 0) return;
+        const perno = v3([0, 0, -0.068]), giro = giraX(-15 * G * alza), via = new Vec3().copy(perno).sub(new Vec3().copy(perno).applyQuaternion(giro)).applyQuaternion(tov.quaternion);
+        tov.position.add(via); tov.quaternion.multiply(giro); zona.value[5] = Math.min(zona.value[5]!, 1 - tratto(alza, 0, 0.15));
+        ombre.sotto(casa.p.x, casa.p.z + 0.01 * alza, 0.012 * alza, 0.168, 0.13, casa.g.y * 2, 1 - tratto(this.q, 0, 0.1));
       },
     };
   })();
@@ -209,12 +270,12 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     const da = new Vec3(0.045, 0.0162, 0.2), dg = per(giraY(9 * G), giraZ(Math.PI)), carte: { m: Mesh; su: number }[] = []; let scelta = 0;
     const r = { fronte: { value: null as unknown as Texture }, retro: { value: null as unknown as Texture } }, alto = 34 * G;
     return {
-      ...base, id: 'plugin', vista: { mira: [0.045, 0.165, 0.13], angolo: 0, alto, largo: 0.4, alta: 0.2 }, scatole: scatola('mazzo'), corpi: [],
+      ...base, id: 'plugin', vista: { mira: [0.045, 0.165, 0.13], angolo: 0, alto, largo: 0.4, alta: 0.2 }, scatole: scatola('mazzo'), corpi: [], sagoma: sagoma('mazzo'), gesto: 2.2,
       async prepara() {
         r.fronte.value = palco.tessuto(fogli.facce(dati.plugin)); r.retro.value = await palco.immagine('dorso.webp');
         for (let i = 0; i < 6; i++) {
           const p = palco.programma(glsl.carta, { uFronte: r.fronte, uRetro: r.retro, uCampo: { value: [(i % 3) / 3, Math.floor(i / 3) / 2, 1 / 3, 1 / 2] }, uTinta: palco.tinta, uAlfa: { value: 1 } }, { trasparente: true, scrivi: true });
-          const m = palco.piano(p, 0.063, 0.088, palco.scena, 3); m.visible = false; carte.push({ m, su: 0 }); this.corpi!.push({ m, da: [-0.5, 0, -0.5], a: [0.5, 0, 0.5] });
+          const m = palco.piano(p, 0.063, 0.088, palco.scena, 3); m.visible = false; carte.push({ m, su: 0 }); this.sagoma.push(m); this.corpi!.push({ m, da: [-0.5, 0, -0.5], a: [0.5, 0, 0.5] });
         }
       },
       posa(q, t, ora) {
@@ -234,17 +295,38 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         return false;
       },
       set scelta(i: number) { scelta = i; },
+      /** Quattro carte escono dal mazzo a ventaglio; quella di sopra gira la faccia un istante. */
+      cenno(s, f) {
+        const perno = new Vec3(-0.012, 0, 0.05).applyQuaternion(giraY(9 * G)).add(da);
+        carte.slice(0, 4).forEach((c, i) => {
+          const e = sale(s, i * 0.05, 0.55 + i * 0.05, 1.45 - i * 0.04, 1.95 - i * 0.04) * f; if (e <= 0) return;
+          const gira = giraY(-(i + 1) * 13 * G * e), volta = i === 3 ? sale(s, 0.6, 0.95, 1.15, 1.5) * f : 0, p = new Vec3().copy(da).sub(perno).applyQuaternion(gira).add(perno); p.y += 0.0004 * (4 - i) + e * (0.004 + i * 0.0035) + Math.sin(volta * Math.PI) * 0.02 + volta * 0.004;
+          c.m.visible = true; const g = per(gira, dg, giraZ(volta * Math.PI));
+          if (this.q > 0) { c.m.position.lerp(p, f); c.m.quaternion.slerp(g, f).normalize(); return; } // il mazzo si sta aprendo: da qui passa alla sua posa
+          c.m.position.copy(p); c.m.quaternion.copy(g); c.m.scale.set(0.063, 1, 0.088);
+          ombre.sotto(p.x, p.z, p.y - 0.014, 0.062, 0.086, (9 - (i + 1) * 13 * e) * G, e * 0.5);
+        });
+      },
     } as Voce;
   })();
 
   // ---- Stereo: con la musica i coni si muovono (vedi `spinta` in palco.ts) -----------------------------------------------
-  const musica: Voce = { ...base, id: 'musica', vista: { mira: [-0.545, 0.086, -0.21], angolo: 15 * G, alto: 14 * G, largo: 0.46, alta: 0.25 }, scatole: scatola('stereo'), posa() {} };
+  let onde: { m: Mesh; n: number; u: Program['uniforms'] }[] | null = null;
+  const musica: Voce = { ...base, id: 'musica', vista: { mira: [-0.545, 0.086, -0.21], angolo: 15 * G, alto: 14 * G, largo: 0.46, alta: 0.25 }, scatole: scatola('stereo'), posa() {}, sagoma: sagoma('stereo'), gesto: 2.5,
+    /** Quattro colpi di cassa: i coni spingono e il suono esce ad anelli. */
+    cenno(s, f) {
+      const COLPO = 0.46, vivo = f > 0 && s < COLPO * 5;
+      onde ??= palco.cono.value.flatMap(([x, y, z, r]) => [0, 1].map((n) => { const p = palco.programma(glsl.anello, { uTempo: { value: 1 }, uForza: { value: 0 }, uSpesso: { value: 0.05 } }, { trasparente: true }), m = palco.piano(p, r! * 5.2, r! * 5.2, palco.scena, 2); m.position.set(x! + 0.026 * Math.sin(15 * G), y!, z! + 0.026 * Math.cos(15 * G)); m.quaternion.copy(verso(15 * G, 0)); return { m, n, u: p.uniforms }; }));
+      palco.spinta.value = Math.max(palco.spinta.value, s < COLPO * 4 && f > 0 ? 0.021 * Math.exp((-(s % COLPO) / COLPO) * 5) * f : 0);
+      // Ogni colpo manda un'onda, che vive due colpi: se ne vedono due alla volta.
+      for (const { m, n, u } of onde) { const giro = s - n * COLPO, k = (giro % (COLPO * 2)) / (COLPO * 2); m.visible = vivo && giro >= 0 && giro - (giro % (COLPO * 2)) + n * COLPO < COLPO * 4; u.uTempo!.value = misto(0.34, 1, k); u.uForza!.value = 1.25 * f; }
+    } };
 
   // ---- Bacchette: battono sul rullante il ritmo scritto nel pannello ---------------------------------------------------------
   const batteria = ((): Voce => {
     const punti = [new Vec3(-0.659, 0.0905, 0.108), new Vec3(-0.711, 0.0905, 0.106)], manici = [new Vec3(0.41, 0.4, 0.84), new Vec3(-0.4, 0.4, 0.84)];
     const b = [pezzi.bacchetta_1!, pezzi.bacchetta_2!].map((m, i) => ({ m, casa: riposo(m), colpi: [] as number[], manico: manici[i]!.normalize().multiply(0.4046).add(punti[i]!) }));
-    const anelli = [0, 1].map(() => { const p = palco.programma(glsl.anello, { uTempo: { value: 1 }, uForza: { value: 0 } }, { trasparente: true }), m = palco.piano(p, 0.2, 0.2, palco.scena, 2); m.position.set(-0.685, 0.0874, 0.095); return p; });
+    const anelli = [0, 1].map(() => { const p = palco.programma(glsl.anello, { uTempo: { value: 1 }, uForza: { value: 0 }, uSpesso: { value: 0.09 } }, { trasparente: true }), m = palco.piano(p, 0.2, 0.2, palco.scena, 2); m.position.set(-0.685, 0.0874, 0.095); return p; });
     let partita = false;
     const alza = (colpi: number[], ora: number) => {
       let h = 0.5 + Math.sin(ora * 1.7) * 0.03;
@@ -252,7 +334,11 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       return h;
     };
     const voce: Voce = {
-      ...base, id: 'batteria', vista: { mira: [-0.685, 0.13, 0.16], angolo: -8 * G, alto: 33 * G, largo: 0.43, alta: 0.36 }, scatole: scatola('rullante', 'bacchetta_1', 'bacchetta_2'), corpi: b.map((s) => corpo(s.m)),
+      ...base, id: 'batteria', vista: { mira: [-0.685, 0.13, 0.16], angolo: -8 * G, alto: 33 * G, largo: 0.43, alta: 0.36 }, scatole: scatola('rullante', 'bacchetta_1', 'bacchetta_2'), corpi: b.map((s) => corpo(s.m)), sagoma: sagoma('rullante', 'bacchetta_1', 'bacchetta_2'), gesto: 2.8,
+      /** Le bacchette salgono sul rullante, battono quattro colpi e tornano giù: è l'inizio di ciò che fanno quando si apre. */
+      comincia(ora) { [1.05, 1.22, 1.39, 1.56].forEach((s, i) => b[i % 2]!.colpi.push(ora + s)); },
+      gia() { return this.c < 0 ? 0 : tratto(this.c, 0, 0.95) * (1 - tratto(this.c, 1.78, 2.68)); },
+      cenno(_, f, ora) { const k = this.gia!() * f; if (k > this.q) this.posa(k, 0, ora); },
       posa(q, t, ora) {
         const k = morbida(limita(q));
         if (q <= 0) partita = false; else if (!partita && t > 0.8) { partita = true; [0.25, 0.45, 0.65, 0.75, 0.85, 1.05].forEach((s, i) => b[i % 2]!.colpi.push(ora + s)); }
@@ -261,8 +347,8 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
           const h = alza(s.colpi, ora), tocco = new Vec3().copy(punti[i]!).add(v3([0, 0.135 * h, 0.02 * h])), manico = new Vec3().copy(s.manico).add(v3([0, 0.02 * h, 0]));
           const d = new Vec3().copy(tocco).sub(manico);
           porta(s.m, s.casa.p, s.casa.g, manico, lungoX(d), k, 0.02);
-          const cx = s.m.position.x + d.x * 0.5 * k, cz = s.m.position.z + d.z * 0.5 * k;
-          ombre.sotto(misto(s.casa.p.x + 0.19, cx, k), misto(s.casa.p.z - 0.03, cz, k), s.m.position.y * 0.6, misto(0.39, 0.012, k), misto(0.014, 0.34, k), misto(s.casa.g.y * 2, (i ? 1 : -1) * 0.42, k), tratto(k, 0, 0.12) * 0.7);
+          const v = new Vec3(1, 0, 0).applyQuaternion(s.m.quaternion);
+          ombre.sotto(s.m.position.x + v.x * 0.195, s.m.position.z + v.z * 0.195, (s.m.position.y + v.y * 0.195) * 0.6, 0.39 * Math.hypot(v.x, v.z), 0.013, Math.atan2(-v.z, v.x), tratto(k, 0, 0.12) * 0.7);
           const ultimo = s.colpi.filter((c) => c <= ora).at(-1), a = anelli[i]!.uniforms; a.uTempo!.value = ultimo === undefined ? 1 : limita((ora - ultimo) / 0.38); a.uForza!.value = ultimo === undefined ? 0 : 0.5 * k;
         });
         zona.value[3] = 1 - tratto(k, 0, 0.1);
@@ -342,8 +428,15 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       if (k < 0.98) ombre.sotto(penna.position.x + d.x * 0.06, penna.position.z + d.z * 0.06, penna.position.y, misto(l, 0.09, k), 0.01, misto(79 * G, Math.atan2(-d.z, d.x), k), (1 - zona.value[6]!) * (1 - tratto(k, 0.7, 0.98)));
     };
 
+    let copertina = 0; const stesi = [0, 0, 0, 0]; // gli angoli dell'ultima posa: il gesto che si spegne non li abbassa
     const voce: Voce & { apertura: number } = {
-      ...base, id: 'chi-sono', get vista(): Vista { return { mira: [0.533, 0.02, 0.088], angolo: -14 * G, alto: 68 * G, largo: palco.stretta ? 0.302 : 0.33, alta: 0.25 }; }, scatole: scatola('quaderno'), corpi: parti.map((x) => corpo(x.m)),
+      ...base, id: 'chi-sono', get vista(): Vista { return { mira: [0.533, 0.02, 0.088], angolo: -14 * G, alto: 68 * G, largo: palco.stretta ? 0.302 : 0.33, alta: 0.25 }; }, scatole: scatola('quaderno'), corpi: parti.map((x) => corpo(x.m)), sagoma: [...sagoma('quaderno'), ...parti.map((x) => x.m)], gesto: 2.1,
+      /** La copertina si solleva con le prime pagine dietro, e si richiude. */
+      cenno(s, f) {
+        const alza = (s: number) => (sale(s, 0, 0.55, 0.75, 1.3) + 0.24 * sale(s, 1.15, 1.4, 1.45, 1.8)) * f, k = alza(s), apre = voce.q > 0; if (k <= 0) return;
+        for (const p of parti) p.m.quaternion.copy(per(p.casa.g, giraZ(Math.max(k * 34 * G, apre ? copertina : 0))));
+        [0.62, 0.3, 0].forEach((quanto, i) => { const r = risma[i]!, th = alza(s - 0.05 * (i + 1)) * 34 * G * quanto; if (apre && th <= stesi[i]!) return; r.m.visible = true; r.m.renderOrder = 3 + (3 - i) * 0.01; piega(i, th); });
+      },
       get apertura() { return dove; }, set apertura(i) { vai(i); },
       async prepara() {
         const { pagine } = await import('./taccuino'), k = palco.fine ? 1.6 : 1.15;
@@ -374,14 +467,14 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         muoviPenna(dt, q > 0.7 && t > 0.9, ferma);
       },
       posa(q, t) {
-        const apre = morbida(tratto(t, 0.05, 1.05)) * morbida(limita(q)), aperto = apre > 0.02, g = [inclina(0), inclina(1), inclina(2), 0];
+        const apre = morbida(tratto(t, 0.05, 1.05)) * morbida(limita(q)), aperto = apre > 0.02, g = [inclina(0), inclina(1), inclina(2), 0]; copertina = apre * PIENA;
         for (const p of parti) p.m.quaternion.copy(per(p.casa.g, giraZ(apre * PIENA)));
         // Un foglio non supera mai quello che ha davanti, anche quando ne girano due insieme.
         for (let i = ULTIMA - 1; i >= 0; i--) g[i] = limita(Math.max(g[i]!, g[i + 1]! + 0.03 * Math.sin(g[i + 1]! * Math.PI)));
         // Si disegnano solo i fogli che si vedono: quelli in movimento e il primo di ogni parte. Dal basso verso l'alto, così i bordi sfumano su ciò che hanno sotto.
         const via = g.map((x) => x > 0.002 && x < 0.998), sx = g.findLastIndex((x) => x >= 0.998), dx = g.findIndex((x) => x <= 0.002);
         risma.forEach((r, i) => {
-          const th = Math.min(g[i]! * Math.PI, apre * PIENA); if (i <= ULTIMA) comune.uVele.value[i] = [Math.cos(th), aperto ? Math.max(0, Math.sin(th) - 0.05) / 0.95 : 0];
+          const th = (stesi[i] = Math.min(g[i]! * Math.PI, copertina)); if (i <= ULTIMA) comune.uVele.value[i] = [Math.cos(th), aperto ? Math.max(0, Math.sin(th) - 0.05) / 0.95 : 0];
           r.m.visible = aperto && (via[i]! || i === sx || i === dx); if (!r.m.visible) return;
           r.m.renderOrder = 3 + (g[i]! > 0.5 ? i : 3 - i) * 0.01; piega(i, th);
         });
@@ -399,7 +492,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     // I collegamenti veri stanno in un riquadro della pagina disteso sul biglietto. Sotto il puntatore il biglietto sta fermo.
     legami.addEventListener('pointerover', () => { sopra = true; }); legami.addEventListener('pointerout', () => { sopra = false; });
     return {
-      ...base, id: 'contatti', get vista(): Vista { return { mira: [su.x, su.y, su.z], angolo: 0, alto, largo: palco.stretta ? 0.156 : 0.18, alta: 0.125 }; }, scatole: scatola('biglietto', 'biglietti'), corpi: [corpo(m)],
+      ...base, id: 'contatti', get vista(): Vista { return { mira: [su.x, su.y, su.z], angolo: 0, alto, largo: palco.stretta ? 0.156 : 0.18, alta: 0.125 }; }, scatole: scatola('biglietto', 'biglietti'), corpi: [corpo(m)], sagoma: sagoma('biglietto', 'biglietti'), gesto: 2, spazio: 0.05,
       async prepara() {
         const { c, riquadri } = fogli.biglietto(dati.persona, dati.canali); [...legami.children].forEach((x, i) => { const [a, b, l, h] = riquadri[i]!; (x as HTMLElement).style.cssText = `left:${a}px;top:${b}px;width:${l}px;height:${h}px`; });
         const p = palco.programma(glsl.schermo, { uImmagine: { value: palco.tessuto(c) }, uCampo: { value: [0, 0, 1, 1] }, uMisura: { value: [L, A] }, uRaggio: { value: 0.0022 }, uAcceso: { value: 1 }, uLuce: luceCarta, uGirato: { value: 0 }, uOnda: { value: [0, 0, 0, 0] } }, { trasparente: true, scrivi: true });
@@ -412,6 +505,12 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         if (retro) retro.visible = k > 0.02; sotto.visible = k > 0;
         const pronto = !!retro && volta > 0.9 && q > 0.9; legami.classList.toggle('su', pronto); if (pronto) schermi.appoggia(legami, retro!, ...fogli.BIGLIETTO); else sopra = false;
         zona.value[4] = 1 - tratto(k, 0, 0.08); ombre.sotto(m.position.x, m.position.z, m.position.y, L * z, A * z * misto(1, 0.6, k), casa.g.y * 2 * (1 - k), 1 - zona.value[4]!);
+      },
+      /** Il biglietto di sopra si alza verso chi guarda, come quando qualcuno lo porge. */
+      cenno(s, f) {
+        const k = sale(s, 0, 0.55, 1.15, 1.8) * f; if (k <= 0) return; sotto.visible = true;
+        m.position.y += 0.042 * k; m.position.z -= 0.006 * k; m.quaternion.copy(per(giraX(38 * G * k), giraY(Math.sin(s * 5.2) * 0.12 * k), m.quaternion));
+        if (this.q <= 0) ombre.sotto(m.position.x, m.position.z, m.position.y - 0.006, L, A * misto(1, 0.8, k), casa.g.y * 2, tratto(k, 0.02, 0.2) * 0.8);
       },
     };
   })();
@@ -445,7 +544,16 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     };
     ombreggia();
     return {
-      ...base, id: 'giappone', vista: { mira: [C.x - 0.004, 0.092, C.z + 0.012], angolo: 0, alto, largo: 0.232, alta: 0.205 }, scatole: scatola('ciotola', 'hashi_1', 'hashi_2'),
+      ...base, id: 'giappone', vista: { mira: [C.x - 0.004, 0.092, C.z + 0.012], angolo: 0, alto, largo: 0.232, alta: 0.205 }, scatole: scatola('ciotola', 'hashi_1', 'hashi_2'), sagoma: sagoma('ciotola', 'hashi_1', 'hashi_2', 'nori_1', 'nori_2'), gesto: 2.3,
+      /** Le bacchette si alzano dalla ciotola e pizzicano due volte. Il vapore aumenta: vedi scrivania.ts. */
+      cenno(s, f) {
+        const k = sale(s, 0, 0.5, 1.5, 2.1) * f, pizzica = (sale(s, 0.5, 0.64, 0.68, 0.82) + sale(s, 0.86, 1, 1.04, 1.18)) * f; if (k <= 0) return; zona.value[7] = Math.min(zona.value[7]!, 1 - tratto(k, 0, 0.1));
+        aste.forEach(({ m }, i) => {
+          const lato = i ? 1 : -1; m.quaternion.copy(per(giraY(lato * 3.4 * G * (k - 1.5 * pizzica)), m.quaternion, giraZ(9 * G * k))); m.position.y += 0.03 * k; m.position.x += lato * 0.004 * k;
+          if (this.q <= 0) { const d = new Vec3(LUNGA, 0, 0).applyQuaternion(m.quaternion); ombre.sotto(m.position.x + d.x * 0.78, m.position.z + d.z * 0.78, m.position.y + d.y * 0.7, 0.07, 0.007, Math.atan2(-d.z, d.x), 0.7 * tratto(k, 0, 0.1)); }
+        });
+        ombreggia();
+      },
       get scelta() { return scelta; }, set scelta(i) { scelta = i; },
       punta(g) { return !!g && this.q > 0.8 && this.colpita(g) >= 0; },
       tocca(g) { const i = this.colpita(g); if (this.q < 0.6 || i < 0) return false; dati.assaggia(i); return true; },
@@ -498,7 +606,13 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     const cambia = (g: (typeof gruppi)[number], smontato: boolean) => { if (g.smontato === smontato) return; g.smontato = smontato; g.da = 0; };
     const insieme = (n: string, quanti: number): [Terna, Terna] => { const s = scatola(...Array.from({ length: quanti }, (_, i) => `${n}_${i + 1}`)); return [[0, 1, 2].map((i) => Math.min(...s.map((x) => x[0][i]!))) as Terna, [0, 1, 2].map((i) => Math.max(...s.map((x) => x[1][i]!))) as Terna]; };
     return {
-      ...base, id: 'lego', vista: { mira: [0.172, 0.428, -0.425], angolo: -9 * G, alto: 9 * G, largo: 0.31, alta: 0.252 }, scatole: [...scatola('mensola', 'sciolti'), insieme('razzo', 9), insieme('torii', 5)],
+      ...base, id: 'lego', vista: { mira: [0.172, 0.428, -0.425], angolo: -9 * G, alto: 9 * G, largo: 0.31, alta: 0.252 }, scatole: [...scatola('mensola', 'sciolti'), insieme('razzo', 9), insieme('torii', 5)], sagoma: [...sagoma('mensola'), ...gruppi.flatMap((g) => g.parti.map((p) => p.m))], gesto: 2.4,
+      /** Il razzo trema, sale e torna sulla rampa; le travi del torii sobbalzano quando atterra. */
+      cenno(s, f) {
+        const trema = sale(s, 0, 0.12, 0.5, 0.8) * f, alto = sale(s, 0.3, 1.05, 1.2, 1.85) * f, colpo = tratto(s, 1.72, 2.2), botto = Math.sin(colpo * Math.PI) * (1 - colpo) * f;
+        for (const { m } of razzo.parti.slice(1)) { m.position.x += Math.sin(s * 88) * 0.0007 * trema; m.position.y += 0.044 * alto; }
+        torii.parti.slice(2).forEach(({ m }, i) => { m.position.y += 0.005 * (i + 1) * botto; });
+      },
       smontati: () => gruppi.map((g) => g.smontato),
       cambia(i) { mano = true; cambia(gruppi[i]!, !gruppi[i]!.smontato); },
       /** Quale dei due sta sotto il raggio: 0 il razzo, 1 il torii, -1 niente. */

@@ -58,15 +58,29 @@ browser disegna oggetti già illuminati, senza luci né ombre da calcolare. Ci s
 passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del sistema.
 
 Gli oggetti da aprire sono undici: telefono, tablet, portatile, tovagliolo, mazzo, cassa, rullante, taccuino, ciotola di
-ramen, mensola con i Lego e biglietto da visita. Tazza, pianta, monete, dadi e stilo sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
-`posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto. Così la chiusura può partire anche a metà strada.
+ramen, mensola con i Lego e biglietto da visita. Tazza, pianta e dadi sono di scena; la lampada cambia la luce. Ogni oggetto
+è una `Voce` di `voci.ts`: la funzione `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto.
+Così la chiusura può partire anche a metà strada.
+
+### Come capire che cosa aprire
+
+Ogni oggetto da aprire ha un alone corallo e un gesto proprio: il portatile accende lo schermo e la luce sotto i tasti, le
+bacchette battono sul rullante, lo stilo cerchia il titolo sul tablet, il mazzo apre un ventaglio, il razzo decolla e torna.
+
+- All'arrivo i gesti partono uno dopo l'altro, da sinistra a destra, ognuno con il nome dell'oggetto.
+- Poi ne parte uno ogni pochi secondi, prima quelli degli oggetti non ancora aperti. Sul telefono, solo quelli della tappa in vista.
+- L'oggetto sotto il puntatore, o con il fuoco della tastiera, fa subito il suo gesto.
+- Quando il puntatore è in movimento, o dopo un tocco in un punto vuoto, l'alone è visibile su tutti.
+
+Con un oggetto aperto i gesti sono fermi. Il gesto è `cenno` di ogni `Voce` in `voci.ts`, la sequenza è in `scrivania.ts`, l'alone in
+`alone.ts`. Gli oggetti fermi da accendere sono ritagliati dalla geometria al caricamento: `separa`, in `palco.ts`. Con la
+preferenza di sistema per meno animazioni il 3D non viene caricato, quindi non c'è nessun gesto.
 
 ### Movimenti
 
-All'arrivo ogni oggetto mostra per un attimo il suo nome. Un clic o un tocco apre un oggetto. La rotella in avanti entra
-nell'oggetto sotto il puntatore, e ancora in avanti nel suo sito a tutto schermo; all'indietro esce. Quando il puntatore è sopra un
-sito, dopo il primo movimento la rotella lo scorre. Con la tastiera, Tab mostra l'elenco delle voci sopra la barra: è lo stesso
-elenco della pagina senza 3D.
+Un clic o un tocco apre un oggetto. La rotella in avanti entra nell'oggetto sotto il puntatore, e ancora in avanti nel suo
+sito a tutto schermo; all'indietro esce. Quando il puntatore è sopra un sito, dopo il primo movimento la rotella lo scorre.
+Con la tastiera, Tab mostra l'elenco delle voci sopra la barra: è lo stesso elenco della pagina senza 3D.
 
 Sul telefono la scrivania ha tre tappe, elencate in `TAPPE` di `scrivania.ts`: a riposo la vista è sempre in una delle tre, dove
 gli oggetti stanno interi. Il segno sopra la barra indica quale. I gesti sono gli stessi sulla scena e sul pannello:

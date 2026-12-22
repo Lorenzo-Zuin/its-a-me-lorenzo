@@ -33,8 +33,8 @@ for (const [nome, width, height, pan] of [['ferma.webp', 1920, 1200, 0], ['ferma
   await pagina.waitForFunction(() => window.scrivania);
   const foto = await pagina.evaluate(([quadra, pan, condivisa]) => {
     window.requestAnimationFrame = () => 0;
-    const { palco, avanza } = window.scrivania, { camera, insegna, pezzi } = palco;
-    avanza(6);
+    const { palco, avanza, calma, schermi } = window.scrivania, { camera, insegna, pezzi } = palco;
+    calma(); schermi.portatile.sveglio = true; avanza(6); // nessun oggetto a metà del suo gesto, e il portatile acceso
     if (!condivisa) { pezzi.segno_nome.visible = false; insegna.posa.value[3] = -632; } // il nome è già scritto nella pagina: sul muro resta il segno
     camera.viewOffset = undefined;
     camera.perspective({ fov: quadra ? 30 : 28, aspect: innerWidth / innerHeight });

@@ -111,6 +111,26 @@ void main() {
   colore = fuori(schermo(c), 1.);
 }`;
 
+/**
+ * La base del portatile: come `oggetto`, più la luce sotto i tasti. I tasti sono in rilievo: la luce esce dal fondo della tastiera,
+ * più basso, e dalle lettere stampate. uTasti: fin dove è arrivata l'onda, da sinistra (0) a destra (1), e quanto è forte.
+ */
+export const tastiera = `${testa}
+centroid in vec2 vUv; centroid in vec3 vMondo; out vec4 colore;
+uniform sampler2D uGiorno, uSera; uniform vec3 uDa, uA; uniform float uScatola; uniform vec2 uTasti;
+${comune}
+void main() {
+  vec3 c = lineare(texture(uGiorno, vUv).rgb) * uOra.x + lineare(texture(uSera, vUv).rgb) * uOra.y;
+  vec3 d = step(uDa, vMondo) * step(vMondo, uA); float su = uScatola * d.x * d.y * d.z;
+  c = c * (1. + su) + .012 * su;
+  // Il portatile è girato di quattro gradi: qui le misure sono le sue.
+  vec2 q = vMondo.xz + vec2(.02, .185), p = vec2(q.x * .99756 - q.y * .06976, q.x * .06976 + q.y * .99756), b = step(abs(p - vec2(0., -.0375)), vec2(.1335, .0505));
+  float onda = uTasti.y * b.x * b.y * smoothstep(-.12, .12, uTasti.x * 1.24 - .12 - (p.x / .267 + .5));
+  float fondo = 1. - smoothstep(.01145, .01225, vMondo.y), lettera = smoothstep(.16, .34, max(texture(uGiorno, vUv).g, texture(uSera, vUv).g)) * step(.0122, vMondo.y);
+  c += onda * vec3(.80, .97, 1.) * (fondo * 1.15 + lettera * .9 + .035);
+  colore = fuori(schermo(c), 1.);
+}`;
+
 /** Come `oggetto`, ma con il logo sopra: stampato attorno alla tazza, oppure impresso in piano sulla copertina del quaderno. */
 const timbro = (posto: string, stampa: string, altro = '') => `${testa}
 centroid in vec2 vUv; centroid in vec3 vMondo; centroid in vec3 vLocale; out vec4 colore; ${altro}
@@ -136,11 +156,11 @@ export const biglietto = timbro(
   'vec2 p = vLocale.xz / .000128;',
   'vec3 s = strati(p), fondo = mix(mix(mix(uTinte[3], uTinte[0], s.r), uTinte[1], s.g), uTinte[2], s.b); c = c / .82 * fondo;');
 
-/** Il tovagliolo piegato di Napkin: la carta è già cotta, qui arriva il segno a penna. uPenna: vedi `napkin` in fogli.ts. */
+/** Il tovagliolo piegato di Napkin: la carta è già cotta, qui arriva il segno a penna. uPenna: vedi `napkin` in fogli.ts. uTempo: a che punto è la penna. */
 export const tovagliolo = timbro(
   'vec2 p = vLocale.xz / .0792 + .5;',
-  'vec2 dentro = step(abs(p - .5), vec2(.5)); c *= vec3(1.04, .84, .93); c = mix(c, c * uInchiostro, texture(uPenna, p).b * dentro.x * dentro.y * step(.0012, vLocale.y));',
-  'uniform sampler2D uPenna; uniform vec3 uInchiostro;');
+  'vec2 dentro = step(abs(p - .5), vec2(.5)); c *= vec3(1.04, .84, .93); vec4 s_ = texture(uPenna, p); float penna = uTempo > 1.03 ? s_.b : s_.b * (1. - smoothstep(uTempo - .02, uTempo, s_.b > .1 ? s_.r / s_.b : 2.)); c = mix(c, c * uInchiostro, penna * dentro.x * dentro.y * step(.0012, vLocale.y));',
+  'uniform sampler2D uPenna; uniform vec3 uInchiostro; uniform float uTempo;');
 
 /**
  * Lo stesso tovagliolo mentre si apre: 17 x 24 cm, disegnati come 14 x 20. Orlo smerlato e goffrato, il segno sul lato esterno e su quello interno. Il
@@ -168,7 +188,7 @@ void main() {
 /** Il piano di legno e il tappetino: venatura per luce, poi la curva di Blender. Le zone tolgono l'ombra degli oggetti che si alzano. */
 export const banco = `${testa}
 in vec2 vUv; in vec3 vMondo; out vec4 colore;
-uniform sampler2D uLegno, uLuceGiorno, uLuceSera, uOmbre; uniform vec4 uZone[8]; uniform float uZona[8]; uniform float uTappeto, uMassima;
+uniform sampler2D uLegno, uLuceGiorno, uLuceSera, uOmbre; uniform vec4 uZone[8]; uniform float uZona[8]; uniform float uTappeto, uMassima; uniform vec3 uStilo;
 ${comune}
 ${tono}
 float caso(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -181,7 +201,12 @@ void main() {
     float n = peli(vec2(f.x * 2600. + f.y * 700., f.y * 900.)) * .5 + peli(vec2(f.x * 800., f.y * 2400. - f.x * 900.)) * .5;
     fondo = vec3(.021, .034, .056) * (1. + (n - .5) * .75 * vicino);
   } else { vec2 q = vec2(vMondo.z - .1 + vMondo.y, -vMondo.x) / .95; fondo = mix(lineare(texture(uLegno, q).rgb), lineare(textureLod(uLegno, q, 7.).rgb), .32); }
-  vec3 g = texture(uLuceGiorno, vUv).rgb, s = texture(uLuceSera, vUv).rgb; vec2 o = texture(uOmbre, vUv).rg; float k = 1.;
+  vec3 g = texture(uLuceGiorno, vUv).rgb, s = texture(uLuceSera, vUv).rgb;
+  if (uTappeto > .5 && uStilo.z > 0.) { // l'ombra dello stilo è cotta nella luce: quando lo stilo si alza, al suo posto va la luce di accanto
+    float lato = abs(vMondo.x + .0546 + .164 * vMondo.z), w = uStilo.z * (1. - smoothstep(.018, .024, lato)) * smoothstep(.066, .074, vMondo.z) * (1. - smoothstep(.25, .256, vMondo.z));
+    g = mix(g, texture(uLuceGiorno, vUv + uStilo.xy).rgb, w); s = mix(s, texture(uLuceSera, vUv + uStilo.xy).rgb, w);
+  }
+  vec2 o = texture(uOmbre, vUv).rg; float k = 1.;
   for (int i = 0; i < 8; i++) { vec2 d = step(uZone[i].xy, vMondo.xz) * step(vMondo.xz, uZone[i].zw); k = mix(k, uZona[i], d.x * d.y); }
   vec2 om = mix(vec2(1.), min(o * 1.25, 1.), k);
   vec3 luce = g * g * uMassima * om.x * uOra.x + s * s * uMassima * om.y * uOra.y;
@@ -304,11 +329,48 @@ void main() {
   colore = vec4(0., 0., 0., a * uForza);
 }`;
 
-/** L'anello che si allarga dove la bacchetta colpisce. */
+/** L'anello che si allarga: dove la bacchetta colpisce, e dai coni dello stereo. */
 export const anello = `${testa}
 in vec2 vUv; out vec4 colore;
-uniform float uTempo, uForza;
-void main() { float r = length(vUv - .5) * 2., a = uForza * (1. - uTempo) * (1. - smoothstep(.0, .09, abs(r - uTempo * .92))) * step(r, 1.); vec3 c = vec3(1., .435, .349); colore = vec4(c * a, a); }`;
+uniform float uTempo, uForza, uSpesso;
+void main() { float r = length(vUv - .5) * 2., a = uForza * (1. - uTempo) * (1. - smoothstep(.0, uSpesso, abs(r - uTempo * .92))) * step(r, 1.); vec3 c = vec3(1., .435, .349); colore = vec4(c * a, a); }`;
+
+/** Un segno di penna sul vetro del tablet. uTempo: a che punto è la penna. */
+export const segnato = `${testa}
+in vec2 vUv; out vec4 colore;
+uniform sampler2D uSegno; uniform vec3 uTinta; uniform float uTempo, uForza;
+void main() { vec4 s = texture(uSegno, vUv); float a = s.b * (1. - smoothstep(uTempo - .03, uTempo, s.b > .1 ? s.r / s.b : 2.)) * uForza; colore = vec4(uTinta * a, a); }`;
+
+/**
+ * L'alone attorno agli oggetti che si aprono, in tre passaggi: la sagoma (rosso: dove c'è un oggetto, verde: quanto è acceso),
+ * la sfumatura in un verso e poi nell'altro, la luce. Vedi alone.ts.
+ */
+export const verticeSagoma = `${testa}
+in vec3 position; uniform mat4 modelMatrix, viewMatrix, projectionMatrix;
+void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`;
+export const sagoma = `${testa}
+out vec4 colore; uniform float uQuanto;
+void main() { colore = vec4(1., uQuanto, 0., 1.); }`;
+export const verticePieno = `${testa}
+in vec2 position; out vec2 vUv;
+void main() { vUv = position * .5 + .5; gl_Position = vec4(position, 0., 1.); }`;
+export const sfuma = `${testa}
+in vec2 vUv; out vec4 colore; uniform sampler2D uImmagine; uniform vec2 uPasso;
+void main() {
+  vec2 c = texture(uImmagine, vUv).rg * .1964825501511404;
+  c += (texture(uImmagine, vUv + uPasso * 1.411764705882353).rg + texture(uImmagine, vUv - uPasso * 1.411764705882353).rg) * .2969069646728344;
+  c += (texture(uImmagine, vUv + uPasso * 3.2941176470588234).rg + texture(uImmagine, vUv - uPasso * 3.2941176470588234).rg) * .09447039785044732;
+  c += (texture(uImmagine, vUv + uPasso * 5.176470588235294).rg + texture(uImmagine, vUv - uPasso * 5.176470588235294).rg) * .010381362401148057;
+  colore = vec4(c, 0., 1.);
+}`;
+export const lume = `${testa}
+in vec2 vUv; out vec4 colore; uniform sampler2D uImmagine; uniform vec3 uTinta;
+${comune}
+void main() {
+  vec2 s = texture(uImmagine, vUv).rg; float x = clamp(s.r * 2.1, 0., 1.), quanto = s.g / max(s.r, .002);
+  // Vicino al bordo una linea piena, più in là la luce che cala.
+  colore = fuori(mix(uTinta, vec3(1.), .28 * smoothstep(.6, 1., x)), (.62 * x * x + .34 * smoothstep(.55, .95, x)) * quanto);
+}`;
 
 /** Il vapore della tazza. */
 export const vapore = `${testa}

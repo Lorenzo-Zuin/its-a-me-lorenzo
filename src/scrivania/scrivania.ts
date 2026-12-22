@@ -1,9 +1,10 @@
 /** La scrivania: camera, tocchi, pannelli e ciclo di disegno. Gli oggetti e le loro animazioni stanno in voci.ts. */
 import { LAMPADINA, Mat4, Palco, Vec3, giraX, type Ora } from './palco';
 import { Ombre, crea, luceCarta, luceSchermo, type Corpo, type IdSito, type Lego, type Raggio, type Vista, type Voce } from './voci';
+import { Alone } from './alone';
 import { Schermi, type Sito } from './schermi';
 import colori from '@/marchio/colori.json';
-import { Inseguitore, limita, liscia, misto } from './moto';
+import { Inseguitore, limita, liscia, misto, tratto } from './moto';
 import * as fogli from './fogli';
 import type { Terna } from './geometria';
 import { dice } from '@/testi/lingua';
@@ -29,7 +30,7 @@ async function avvia() {
   const ciotola = [...document.querySelectorAll<HTMLButtonElement>('[data-ciotola] [role=tab]')];
   const modelli = [...document.querySelectorAll<HTMLButtonElement>('[data-lego]')];
   const leggiDati = JSON.parse($<HTMLScriptElement>('#dati').textContent!) as { plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; siti: Record<IdSito, Sito> };
-  const { insegna } = palco, schermi = new Schermi(palco, $('.schermi'), () => { contati = somma = 0; sveglia(); }), { siti } = leggiDati;
+  const richiami = new Alone(palco), { insegna } = palco, schermi = new Schermi(palco, $('.schermi'), () => { contati = somma = 0; sveglia(); }), { siti } = leggiDati;
   // Un sito che accetta solo alcuni domini, da un altro indirizzo mostrerebbe l'errore del browser: lì resta la sua fotografia.
   for (const s of Object.values(siti)) if (s.accetta && !s.accetta.includes(location.hostname)) { s.dentro = false; document.getElementById(s.id)?.setAttribute('data-foto', ''); }
   const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, legami: $('.legami'), scegli: (i) => schede[i]?.click(), assaggia: (i) => ciotola[i]?.click(), smonta: (i) => modelli[i]?.click(), scatta: (alto) => suono?.tac(alto), sfoglia: (i) => aperture[i]?.click() });
@@ -97,13 +98,13 @@ async function avvia() {
   const mostra = (id: string | null, gesto = false, da: 'tocco' | 'lato' | '' = '') => {
     if (!viva) return;
     const nuova = voce(id); if (nuova === attiva) return;
-    const prima = attiva; attiva = nuova; indica(null); coda = []; ritorno = 5.6;
+    const prima = attiva; attiva = nuova; indica(null); coda = []; quiete = 0; ritorno = 5.6;
     if (schermi.grande) schermi.riduci();
     if (prima) { for (const x of schermi.tutti) x.chiudi(); const p = pannelli.get(prima.id)!; p.classList.remove('aperto'); p.inert = true; p.style.translate = p.style.transition = ''; giu = 0; }
     radice.classList.toggle('aperta', !!attiva);
     legami.forEach((x) => { if (x.hash === `#${attiva?.id}`) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
     if (attiva) {
-      const v = attiva, p = pannelli.get(v.id)!; p.inert = false; p.classList.add('aperto'); p.scrollTop = 0; if (v.q <= 0) v.t = 0;
+      const v = attiva, p = pannelli.get(v.id)!; p.inert = false; p.classList.add('aperto'); p.scrollTop = 0; if (v.q <= 0) { v.t = 0; v.q = v.gia?.() ?? 0; } aperte.add(v.id);
       if (v.id in siti) schermi.di(v.id).apri(siti[v.id as IdSito]);
       void prepara(v); if (gesto) { daFuoco ??= document.activeElement as HTMLElement; $<HTMLElement>('h2', p).focus({ preventScroll: true }); }
       if (da !== 'tocco') tappa = TAPPE.findIndex((x) => x.voci.includes(v.id)); // un oggetto toccato era già in vista: alla chiusura la vista torna lì
@@ -177,14 +178,17 @@ async function avvia() {
     if (qui === Infinity) return false;
     return !voci.some((x) => x !== v && x.scatole.some((s) => colpisce(g, s, 0) < qui));
   };
-  let sopra: Voce | 'luce' | null = null, brilla = 0, nominata: Voce | null = null;
+  let sopra: Voce | 'luce' | null = null, brilla = 0, nominata: Voce | null = null, cerca = 0, cercaFino = -9, lampada = 0;
+  const pezziLampada = [palco.pezzi.lampada!];
+  /** L'oggetto fa il suo gesto. Non lo ripete subito: un puntatore che trema sul bordo lo farebbe ripartire di continuo. */
+  const chiama = (v: Voce, attesa = 0) => { const o = adesso(); if (v.c >= 0 || v.q > 0 || o - v.fine < attesa) return; v.c = 0; v.f = 1; v.comincia?.(o); };
   /** Il sito di un oggetto che si sta per aprire: si prepara subito. */
   const scalda = (id: string) => { if (id in siti) schermi.scalda(siti[id as IdSito]); };
   const indica = (v: Voce | 'luce' | null) => {
-    if (v === sopra) return; sopra = v; sveglia(); if (v && v !== 'luce') scalda(v.id);
+    if (v === sopra) return; sopra = v; sveglia(); if (v && v !== 'luce') { scalda(v.id); if (!attiva) chiama(v, 1.2); }
     tela.style.cursor = v ? 'pointer' : ''; cartello.classList.toggle('su', !!v && !attiva);
     if (!v) return;
-    const s = v === 'luce' ? LAMPADA : v.scatole; illumina(s);
+    illumina(v === 'luce' ? LAMPADA : v.scatole);
     cartello.textContent = v === 'luce' ? (ora === 'sera' ? t('Spegni la lampada', 'Turn the lamp off') : t('Accendi la lampada', 'Turn the lamp on')) : nome(v);
   };
   const nome = (v: Voce) => legami.find((x) => x.hash === `#${v.id}`)!.textContent!.trim();
@@ -235,10 +239,10 @@ async function avvia() {
 
   let preso: Voce | null = null; // l'oggetto di cui il dito tiene un foglio
   let premuto: (Gesto & { id: number; mosso: boolean; dito: boolean; su: boolean; nato: number }) | null = null, mx = 0, my = 0;
-  tela.addEventListener('pointerdown', (e) => { if (premuto) return; tela.setPointerCapture(e.pointerId); const g = raggio(e), dito = e.pointerType !== 'mouse', v = sotto(g, dito ? 0.014 : 0.004); premuto = { ...comincia(e, e.timeStamp, lontano(g)), id: e.pointerId, mosso: false, dito, su: suAttiva(g, 0.014), nato: adesso() }; insegna.premuta = !suAttiva(g, 0.004) && !v && suLogo(g); if (v && v !== 'luce') scalda(v.id); preso = attiva?.prende?.(g) ? attiva : null; sveglia(); });
+  tela.addEventListener('pointerdown', (e) => { if (premuto) return; tela.setPointerCapture(e.pointerId); const g = raggio(e), dito = e.pointerType !== 'mouse', v = sotto(g, dito ? 0.014 : 0.004); premuto = { ...comincia(e, e.timeStamp, lontano(g)), id: e.pointerId, mosso: false, dito, su: suAttiva(g, 0.014), nato: adesso() }; insegna.premuta = !suAttiva(g, 0.004) && !v && suLogo(g); if (v && v !== 'luce') scalda(v.id); preso = attiva?.prende?.(g) ? attiva : null; if (!attiva) cercaFino = adesso() + 1.8; sveglia(); });
   tela.addEventListener('pointermove', (e) => {
     sveglia();
-    if (e.pointerType === 'mouse') { mx = (e.clientX / l) * 2 - 1; my = (e.clientY / a) * 2 - 1; if (!premuto) { const g = raggio(e); indica(attiva ? (attiva.punta?.(g) ? attiva : null) : sotto(g, 0.004)); insegna.sopra = !sopra && !suAttiva(g, 0.004) && suLogo(g); if (insegna.sopra) tela.style.cursor = 'pointer'; else if (!sopra) tela.style.cursor = ''; } }
+    if (e.pointerType === 'mouse') { if (!attiva) cercaFino = adesso() + 1.8; mx = (e.clientX / l) * 2 - 1; my = (e.clientY / a) * 2 - 1; if (!premuto) { const g = raggio(e); indica(attiva ? (attiva.punta?.(g) ? attiva : null) : sotto(g, 0.004)); insegna.sopra = !sopra && !suAttiva(g, 0.004) && suLogo(g); if (insegna.sopra) tela.style.cursor = 'pointer'; else if (!sopra) tela.style.cursor = ''; } }
     if (!premuto || e.pointerId !== premuto.id) return;
     const p = premuto, dx = e.clientX - p.ux, dy = e.clientY - p.uy, dt = Math.max(1, e.timeStamp - p.t);
     if (!p.mosso) {
@@ -263,7 +267,7 @@ async function avvia() {
     if (v === 'luce') void cambiaOra(); else if (v) { daFuoco = legami.find((x) => x.hash === `#${v.id}`) ?? null; vai(v.id, attiva ? '' : 'tocco'); } else if (attiva && !attiva.scatole.some((s) => colpisce(g, s, 0.05) < 9)) vai(null);
   };
   tela.addEventListener('pointerup', (e) => lascia(e)); tela.addEventListener('pointercancel', (e) => lascia(e, true));
-  tela.addEventListener('pointerleave', () => { indica(null); attiva?.punta?.(null); insegna.sopra = false; if (!premuto) mx = my = 0; });
+  tela.addEventListener('pointerleave', () => { indica(null); cercaFino = -9; attiva?.punta?.(null); insegna.sopra = false; if (!premuto) mx = my = 0; });
 
   // ---- Rotella: in avanti si entra, prima nell'oggetto e poi nel sito a tutto schermo; all'indietro si esce ------------------------
   // Chi entra con la rotella può continuare a usarla per salire o tornare indietro. Appena il puntatore si sposta, la rotella è del sito.
@@ -298,12 +302,27 @@ async function avvia() {
 
   // ---- Ciclo -----------------------------------------------------------------------------------------------------------------------
   let ultimo = 0, giro = 0, sveglioFino = 0, nata = adesso(), lente = 0, contati = 0, somma = 0;
-  const sveglia = () => { sveglioFino = adesso() + 40; if (viva && !giro && !document.hidden && !schermi.coperto) { ultimo = 0; giro = requestAnimationFrame(disegna); } };
+  const sveglia = () => { sveglioFino = adesso() + (attiva ? 40 : 120); if (viva && !giro && !document.hidden && !schermi.coperto) { ultimo = 0; giro = requestAnimationFrame(disegna); } };
   const dritto = giraX(Math.PI / 2);
-  // All'arrivo gli oggetti dicono il loro nome, uno dopo l'altro. Sul telefono li dicono quelli della tappa in vista, la prima volta che ci si arriva.
-  let coda: Voce[] = [], codaT = 0; // codaT avanza con i fotogrammi: su un telefono lento nessun nome viene saltato
-  const detti = new Set<string>(), indicatore = $<HTMLElement>('.tappe');
-  const presenta = (attesa: number) => { coda = (stretta ? TAPPE[tappa]!.voci : FILA).filter((id) => !detti.has(id)).map((id) => voce(id)!); codaT = -attesa; };
+  // ---- Richiami: che cosa si può aprire -----------------------------------------------------------------------------------------------
+  // All'arrivo ogni oggetto dice il suo nome e fa il suo gesto, uno dopo l'altro; sul telefono, quelli della tappa in vista, la prima
+  // volta che ci si arriva. Poi, finché nessuno apre qualcosa, uno alla volta ogni tanto: prima quelli non ancora aperti.
+  const TURNO = ['zenit', 'batteria', 'napkin', 'giappone', 'bucklet', 'musica', 'chi-sono', 'docs', 'lego', 'contatti', 'plugin'], PASSO = 0.8, PAUSA = 1.5;
+  let coda: Voce[] = [], codaT = 0, quiete = 0, turno = 0; // i tempi avanzano con i fotogrammi: su un telefono lento nessun nome viene saltato
+  const detti = new Set<string>(), aperte = new Set<string>(), indicatore = $<HTMLElement>('.tappe');
+  const presenta = (attesa: number) => { coda = (stretta ? TAPPE[tappa]!.voci : FILA).filter((id) => !detti.has(id)).map((id) => voce(id)!); codaT = -attesa; quiete = 0; };
+  const aChiTocca = () => {
+    const qui = TURNO.filter((id) => !stretta || TAPPE[tappa]!.voci.includes(id)), nuove = qui.filter((id) => !aperte.has(id)), tra = nuove.length ? nuove : qui;
+    for (let i = 0; i < TURNO.length; i++) { const id = TURNO[turno++ % TURNO.length]!; if (tra.includes(id)) return voce(id)!; }
+    return voce(tra[0]!)!;
+  };
+  /** Il gesto di un oggetto, sopra la sua posa. Se qualcosa si apre, si spegne in un attimo. */
+  const gesticola = (v: Voce, dt: number, o: number, ferma: boolean) => {
+    if (v.c < 0) return; v.c += dt; if (attiva) v.f = limita(v.f - dt / 0.28); const finito = v.c >= v.gesto || v.f <= 0;
+    if (ferma) v.posa(0, 0, o); v.cenno(finito ? v.gesto : v.c, finito ? 0 : v.f, o); if (finito) { v.c = -1; v.fine = o; }
+  };
+  /** Quanto è acceso un oggetto mentre fa il suo gesto. */
+  const acceso = (v: Voce) => (v.c < 0 ? 0 : liscia(tratto(v.c, 0, 0.3)) * (1 - liscia(tratto(v.c, v.gesto - 0.55, v.gesto))));
 
   /** Un passo di tutta la scena: luce, camera, oggetti. Dice quanto manca alla camera per arrivare. */
   function muovi(dt: number, o: number) {
@@ -329,21 +348,36 @@ async function avvia() {
     ombre.inizia();
     for (const v of voci) {
       const su = v === attiva, prima = v.q; v.q = limita(v.q + (su ? dt / 0.95 : -dt / 0.7)); if (su) v.t += dt; else if (v.q <= 0) v.t = 0;
-      v.sempre?.(dt); if (v.q > 0 || prima > 0) v.posa(v.q, v.t, o);
+      v.sempre?.(dt); const muove = v.q > 0 || prima > 0; if (muove) v.posa(v.q, v.t, o); gesticola(v, dt, o, !muove);
     }
     (voce('lego') as Lego).smontati().forEach((x, i) => modelli[i]?.toggleAttribute('data-smontato', x));
     schermi.passo(dt, resta, e);
     ombre.finisci(); const forte = suono?.livello() ?? 0; palco.spinta.value += (forte * (0.008 + 0.005 * Math.sin(o * 61)) - palco.spinta.value) * (1 - Math.exp(-36 * dt));
 
-    // Ogni oggetto si accende e dice il suo nome, uno dopo l'altro, finché qualcuno non ne tocca uno.
-    codaT += dt; const onda = codaT / 0.6, n = Math.floor(onda); if (attiva || sopra || premuto || n >= coda.length) coda = [];
-    const nomina = coda[n] ?? null; if (nomina) detti.add(nomina.id);
+    // Chi si presenta: prima la fila dell'arrivo, poi uno ogni tanto. Con il puntatore su un oggetto o il dito sullo schermo si aspetta.
+    const occupato = !!(attiva || sopra || premuto || gesto); let nomina: Voce | null = null, quanto = 0;
+    if (coda.length && !occupato) {
+      codaT += dt; const n = Math.floor(codaT / PASSO), v = codaT >= 0 ? coda[n] : undefined;
+      if (n >= coda.length) coda = []; else if (v) { if (!detti.has(v.id)) { detti.add(v.id); chiama(v); } nomina = v; quanto = Math.sin((codaT / PASSO - n) * Math.PI); }
+    } else if (!occupato) {
+      const chi = voci.find((v) => v === nominata && v.c >= 0); if (chi) { nomina = chi; quanto = acceso(chi); quiete = 0; }
+      else if ((quiete += dt) > PAUSA && o < sveglioFino && !voci.some((v) => v.c >= 0 || v.q > 0)) { nomina = aChiTocca(); chiama(nomina); quiete = 0; }
+    }
     if (nomina !== nominata) { nominata = nomina; cartello.style.transition = nomina ? 'none' : ''; cartello.style.opacity = ''; if (nomina) { cartello.textContent = nome(nomina); illumina(nomina.scatole); } }
-    if (nomina) { const k = Math.sin((onda - n) * Math.PI); brilla = k * 0.75; cartello.style.opacity = limita(k * 2.4).toFixed(2); } else brilla += ((sopra && !attiva ? 0.42 : 0) - brilla) * (1 - Math.exp(-12 * dt));
+    if (nomina) { brilla = quanto * 0.5; cartello.style.opacity = limita(quanto * 2.4).toFixed(2); } else brilla += ((sopra && !attiva ? 0.42 : 0) - brilla) * (1 - Math.exp(-12 * dt));
+    // L'alone: pieno sull'oggetto indicato e su chi fa il suo gesto, tenue su tutti mentre il puntatore cerca.
+    const via = 1 - Math.exp(-(attiva ? 14 : 8) * dt); cerca += ((!attiva && o < cercaFino ? 0.55 : 0) - cerca) * via;
+    for (const v of voci) v.lume += ((attiva ? 0 : Math.max(cerca, v === sopra ? 1 : 0, acceso(v) * v.f)) - v.lume) * via;
+    lampada += ((attiva ? 0 : Math.max(cerca, sopra === 'luce' ? 1 : 0)) - lampada) * via;
     palco.scatola.forza.value = brilla;
-    for (const f of fumi) { f.u.uT!.value = o + f.da; f.u.uForza!.value = (f.i ? misto(0.24, 0.4, voce('giappone')!.q) : 0.32) * nasce; }
+    for (const f of fumi) { f.u.uT!.value = o + f.da; f.u.uForza!.value = (f.i ? misto(0.24, 0.5, Math.max(voce('giappone')!.q * 0.6, acceso(voce('giappone')!))) : 0.32) * nasce; }
     luceAccesa.quaternion.copy(camera.quaternion).multiply(dritto); luceAccesa.visible = palco.ora.value[1]! > 0.01;
     return resta;
+  }
+
+  function immagine() {
+    richiami.disegna([...voci.map((v) => ({ pezzi: v.sagoma, quanto: v.lume })), { pezzi: pezziLampada, quanto: lampada }], l, a);
+    palco.renderer.render({ scene: palco.scena, camera, frustumCull: false });
   }
 
   function disegna(ms: number) {
@@ -352,11 +386,11 @@ async function avvia() {
     if (passato && passato < 0.4 && !schermi.tutti.some((v) => v.sito?.dentro)) { somma += passato; if (++contati === 45) { lente = somma / 45 > 0.024 ? lente + 1 : 0; if (lente >= 2 && qualita > 0.5) { qualita *= 0.8; lente = 0; misura(); } contati = somma = 0; } }
     const o = adesso(), resta = muovi(dt, o);
     const detto = sopra ?? nominata;
-    if (detto && !attiva) { const s = detto === 'luce' ? LAMPADA[0]! : detto.scatole[0]!, p = new Vec3((s[0][0] + s[1][0]) / 2, s[1][1] + 0.012, (s[0][2] + s[1][2]) / 2); camera.project(p); cartello.style.visibility = !sopra && Math.abs(p.x) > 0.96 ? 'hidden' : ''; cartello.style.transform = `translate(${limita(((p.x + 1) / 2) * l, 80, l - 80)}px, ${Math.max(64, ((1 - p.y) / 2) * a)}px) translate(-50%, -100%)`; }
+    if (detto && !attiva) { const s = detto === 'luce' ? LAMPADA.slice(0, 1) : detto.scatole, p = new Vec3((s[0]![0][0] + s[0]![1][0]) / 2, Math.max(...s.map((x) => x[1][1])) + 0.014 + (detto === 'luce' ? 0 : detto.spazio ?? 0), Math.min(...s.map((x) => x[0][2]))); camera.project(p); cartello.style.visibility = !sopra && Math.abs(p.x) > 0.96 ? 'hidden' : ''; cartello.style.transform = `translate(${limita(((p.x + 1) / 2) * l, 80, l - 80)}px, ${Math.max(64, ((1 - p.y) / 2) * a)}px) translate(-50%, -100%)`; }
     if (schermi.coperto) return; // sotto un sito a tutto schermo non c'è niente da disegnare
-    palco.renderer.render({ scene: palco.scena, camera, frustumCull: false });
-    // Dopo quaranta secondi senza gesti la scena si ferma, se niente si muove.
-    if (!document.hidden && (o < sveglioFino || resta > 0.0005 || suono?.suona())) giro = requestAnimationFrame(disegna);
+    immagine();
+    // Senza gesti, dopo due minuti (quaranta secondi con un oggetto aperto) la scena si ferma, appena niente si muove.
+    if (!document.hidden && (o < sveglioFino || resta > 0.0005 || voci.some((v) => v.c >= 0) || suono?.suona())) giro = requestAnimationFrame(disegna);
   }
 
   new ResizeObserver(() => { misura(); sveglia(); }).observe(tela); addEventListener('resize', () => { misura(); sveglia(); });
@@ -371,8 +405,9 @@ async function avvia() {
   if (location.hash.length > 1) { mostra(location.hash.slice(1)); camera8.metti(attiva ? inquadra((attiva as Voce).vista) : casa()); }
   nata = adesso(); if (!attiva) presenta(1.4); sveglia(); radice.classList.add('pronta'); window.clearTimeout((radice as HTMLElement & { riserva?: number }).riserva);
   // Il resto si carica con calma, un'immagine alla volta.
-  const poi = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 400));
-  const fila = voci.filter((v) => v.prepara && !pronte.has(v.id)); const prossima = () => { const v = fila.shift(); if (v) void prepara(v).then(() => poi(prossima)); else if (viva) void palco.accendi(ora === 'sera' ? 'giorno' : 'sera').catch(() => {}); };
+  const poi = (f: () => void) => void (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 1200 }) : window.setTimeout(f, 400)); // al primo momento libero, ma senza aspettare per sempre
+  const fila = voci.filter((v) => v.prepara && !pronte.has(v.id)).sort((v, w) => Number(w.id === 'plugin') - Number(v.id === 'plugin')); // prima le carte: le mostra il gesto del mazzo
+  const prossima = () => { const v = fila.shift(); if (v) void prepara(v).then(() => poi(prossima)); else if (viva) void palco.accendi(ora === 'sera' ? 'giorno' : 'sera').catch(() => {}); };
   window.setTimeout(() => poi(prossima), 1600);
   // Anche i siti si preparano prima che servano, uno alla volta. Con una linea lenta o a consumo si aspetta il gesto.
   const linea = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
@@ -381,7 +416,7 @@ async function avvia() {
     const altro = () => { if (!viva) return; const ultimo = coda[fino - 1]; if (ultimo && !schermi.carico(siti[ultimo]) && adesso() < limite) { window.setTimeout(altro, 300); return; } const id = coda[fino++]; if (id) { limite = adesso() + 8; scalda(id); window.setTimeout(altro, 300); } };
     let limite = 0; window.setTimeout(() => poi(altro), 2400);
   }
-  if (import.meta.env.DEV || 'prova' in radice.dataset) Object.assign(window, { scrivania: { avanza(s: number) { for (let i = 0; i < s * 60; i++) { salto += 1 / 60; muovi(1 / 60, adesso()); } sveglia(); }, palco, voci, schermi, camera8, vai, get attiva() { return attiva?.id ?? null; }, get tappa() { return tappa; }, get qualita() { return qualita; } } });
+  if (import.meta.env.DEV || 'prova' in radice.dataset) Object.assign(window, { scrivania: { avanza(s: number) { for (let i = 0; i < s * 60; i++) { salto += 1 / 60; muovi(1 / 60, adesso()); } sveglia(); }, palco, voci, pronte, schermi, camera8, vai, immagine, chiama: (id: string) => chiama(voce(id)!), cerca(s: number) { cercaFino = adesso() + s; }, calma() { coda = []; quiete = -1e9; for (const v of voci) if (v.c >= 0) v.c = v.gesto; }, get attiva() { return attiva?.id ?? null; }, get tappa() { return tappa; }, get qualita() { return qualita; } } });
 }
 
 if (radice.classList.contains('viva')) avvia().catch((e) => { console.warn('La scrivania 3D non è partita:', e); radice.classList.remove('viva'); });

@@ -54,6 +54,11 @@ class Vetro {
   via = true;
   private sfondo: Program; private foto: Program; private fotoMesh: Mesh; private scritta = '';
 
+  /** Uno schermo che riposa è poco luminoso. Si sveglia per farsi notare e quando si apre. */
+  riposa = false; sveglio = false; private luce = 0;
+  /** Il logo fa uno scatto di serratura. */
+  scatta() { if (this.giri <= 0) this.giri = 0.002; }
+
   /** Il tablet tenuto in verticale: la pagina segue, girata di un quarto. */
   girato = false;
   constructor(private palco: Palco, padre: Transform, public l: number, public a: number, public raggio: number, posa: (m: Mesh) => void, nodo: HTMLElement, private logico: (largoVisto: number, girato: boolean) => number, segno: number, private inclinato = false) {
@@ -115,7 +120,7 @@ class Vetro {
   passo(dt: number, sera: number) {
     this.da += dt; this.daPronta = this.pronta ? this.daPronta + dt : 0; const aspetta = !!this.sito?.dentro && !this.guasto && this.mostra < 1; this.giri = aspetta ? this.giri + dt / 1.9 : Math.ceil(this.giri) - this.giri > 0.001 ? Math.min(Math.ceil(this.giri), this.giri + dt / 0.7) : 0;
     const f = this.giri % 1, s = f > 0 ? serratura(f) : { centro: 0, dietro: 0 };
-    this.sfondo.uniforms.uGiro!.value = [(-4 - 360 * s.dietro) * G, (4 + 360 * s.centro) * G]; this.sfondo.uniforms.uAcceso!.value = misto(1, 0.82, sera);
+    this.sfondo.uniforms.uGiro!.value = [(-4 - 360 * s.dietro) * G, (4 + 360 * s.centro) * G]; this.luce += ((!this.riposa || this.sveglio || this.sito ? 1 : 0) - this.luce) * (1 - Math.exp(-11 * dt)); this.sfondo.uniforms.uAcceso!.value = misto(1, 0.82, sera) * misto(0.34, 1, this.luce);
   }
 }
 

@@ -1,5 +1,5 @@
 import { Camera, Geometry, Mat4, Mesh, Program, Quat, Renderer, Texture, Transform, Vec3, type OGLRenderingContext } from 'ogl';
-import { leggi, type Modello, type Pezzo, type Terna } from './geometria';
+import { leggi, prendi, ritaglia, type Modello, type Pezzo, type Terna } from './geometria';
 import * as glsl from './ombreggiatori';
 import { Insegna, lineare, video } from './insegna';
 import { NAPKIN, napkin } from './fogli';
@@ -37,8 +37,7 @@ export class Palco {
 
   /** Un nome da solo sta nella cartella della scrivania, un nome con la sua strada vale così com'è. */
   async immagine(nome: string, altro: Partial<ConstructorParameters<typeof Texture>[1]> = {}) {
-    const r = await fetch(nome.includes('/') ? nome : FILE + nome);
-    if (!r.ok) throw new Error(`${nome}: ${r.status}`);
+    const r = await prendi(nome.includes('/') ? nome : FILE + nome);
     const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
     const t = this.tessuto(b as unknown as HTMLCanvasElement, altro); t.update(0); return t; // sulla scheda grafica subito, non al primo uso
   }
@@ -78,6 +77,26 @@ export class Palco {
     }
   }
 
+  /**
+   * Gli oggetti fermi che si aprono escono dal pezzo unico: ognuno si accende da solo. Lo stilo in più si alza: la sua origine va
+   * sulla punta e il suo asse lungo x, come la penna.
+   */
+  private separa({ pezzi, scatole: B }: Modello) {
+    for (const [nome, ...altre] of [['portatile'], ['stilo'], ['mazzo'], ['stereo'], ['rullante'], ['quaderno'], ['ciotola'], ['biglietti'], ['lampada', 'globo']]) pezzi[nome!] = ritaglia(pezzi.fissi!, nome!, [nome!, ...altre].map((x) => B[x]!));
+    const s = pezzi.stilo!, v = Array.from({ length: s.posizioni.length / 3 }, (_, i) => new Vec3(...s.posizioni.subarray(i * 3, i * 3 + 3))), z = v.map((x) => x.z);
+    const cima = (limite: number) => { const q = v.filter((x) => Math.abs(x.z - limite) < 0.0008), m = new Vec3(); for (const x of q) m.add(x); return m.multiply(1 / q.length); };
+    const punta = cima(Math.max(...z)), giro = lungoX(cima(Math.min(...z)).sub(punta)), indietro = new Quat().copy(giro).inverse();
+    v.forEach((x, i) => s.posizioni.set([...x.sub(punta).applyQuaternion(indietro)], i * 3)); s.posto = [punta.x, punta.y, punta.z]; s.giro = [giro.x, giro.y, giro.z, giro.w];
+  }
+
+  /** Quanto cambia la coordinata dell'immagine del tappetino andando di `d` metri verso destra. */
+  private accanto({ posizioni: p, uv }: Pezzo, d: number) {
+    const alto = Math.max(...p.filter((_, i) => i % 3 === 1)), su = Array.from({ length: p.length / 3 }, (_, i) => i).filter((i) => p[i * 3 + 1]! > alto - 1e-4), x = (i: number) => p[i * 3]!, z = (i: number) => p[i * 3 + 2]!;
+    const scegli = (f: (i: number) => number) => su.reduce((m, i) => (f(i) > f(m) ? i : m)), a = scegli((i) => -x(i)), b = scegli(x), c = scegli((i) => z(i) - Math.abs(x(i) - x(a)));
+    const [x1, z1, x2, z2] = [x(b) - x(a), z(b) - z(a), x(c) - x(a), z(c) - z(a)], det = x1 * z2 - x2 * z1;
+    return [0, 1].map((k) => ((uv[b * 2 + k]! - uv[a * 2 + k]!) * z2 - (uv[c * 2 + k]! - uv[a * 2 + k]!) * z1) / det * d);
+  }
+
   /** Le quattro immagini di una luce: oggetti, piano, muro e mensola. */
   accendi(o: Ora) {
     return (this.carica[o] ??= (async () => {
@@ -92,14 +111,14 @@ export class Palco {
       leggi(FILE + 'geometria.bin'), this.immagine('legno.webp', { wrapS: gl.REPEAT, wrapT: gl.REPEAT }), this.immagine('ombre.webp'),
       this.immagine('curva.png', { generateMipmaps: false, minFilter: gl.LINEAR, anisotropy: 0 }), this.accendi(ora),
     ]);
-    this.modello = modello;
+    this.modello = modello; this.separa(modello); this.stilo.value = [...this.accanto(modello.pezzi.tappeto!, 0.042), 0];
     const { giorno: g, sera: s } = this.luce;
     const scatola = { uDa: this.scatola.da, uA: this.scatola.a, uScatola: this.scatola.forza, uGiorno: g.atlante, uSera: s.atlante };
     const oggetti = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }, { vertex: glsl.verticeTimbro });
     const due = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }, { vertex: glsl.verticeTimbro }); // monete e quaderno, visti dai due lati
     const lego = this.programma(glsl.oggetto, { ...scatola, uGiorno: g.mensola, uSera: s.mensola, uForza: { value: 1 } }, { vertex: glsl.verticeTimbro });
     const coni = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 }, uCono: this.cono, uAvanti: { value: [Math.sin(0.2618), 0, Math.cos(0.2618)] }, uSpinta: this.spinta }, { vertex: glsl.verticeConi });
-    const piano = (tappeto: number) => this.programma(glsl.banco, { uLegno: { value: legno }, uLuceGiorno: g.luce, uLuceSera: s.luce, uOmbre: { value: ombre }, uCurva: { value: curva }, uZone: this.zone, uZona: this.zona, uTappeto: { value: tappeto }, uMassima: { value: 5 } });
+    const piano = (tappeto: number) => this.programma(glsl.banco, { uLegno: { value: legno }, uLuceGiorno: g.luce, uLuceSera: s.luce, uOmbre: { value: ombre }, uCurva: { value: curva }, uZone: this.zone, uZona: this.zona, uTappeto: { value: tappeto }, uStilo: this.stilo, uMassima: { value: 5 } });
     this.penna.value = this.tessuto(napkin());
     const insegna = (this.insegna = new Insegna(this)), logo = { uSegno: insegna.segno, uGiro: insegna.giro };
     const parete = { ...logo, uPosa: insegna.posa, uCurva: { value: curva }, uGiorno: g.muro, uSera: s.muro, uLampada: { value: LAMPADINA } };
@@ -109,17 +128,18 @@ export class Palco {
     const { tessera } = colori, stampato = { ...fermo, uTinte: { value: [tessera.dietro, tessera.centro, tessera.davanti, colori.muro].map(lineare) } };
     const rapporto = (a: string, b: string) => { const q = lineare(b); return lineare(a).map((x, i) => x / q[i]!); };
     const speciali: Record<string, Program> = {
-      muro, piano: piano(0), tappeto: piano(1), coni, brodo: this.programma(glsl.brodo, { ...scatola, uMacchie: this.macchie, uAste: this.aste, uAlte: this.alte }, { vertex: glsl.verticeTimbro }),
+      muro, piano: piano(0), tappeto: piano(1), coni, portatile: this.programma(glsl.tastiera, { ...scatola, uTasti: this.tasti }, { vertex: glsl.verticeTimbro }), brodo: this.programma(glsl.brodo, { ...scatola, uMacchie: this.macchie, uAste: this.aste, uAlte: this.alte }, { vertex: glsl.verticeTimbro }),
       tazza: this.programma(glsl.tazza, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }), quaderno_copertina: this.programma(glsl.copertina, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }),
       biglietto: this.programma(glsl.biglietto, { ...scatola, ...stampato }, { vertex: glsl.verticeTimbro }),
-      tovagliolo: this.programma(glsl.tovagliolo, { ...scatola, ...fermo, uPenna: this.penna, uInchiostro: { value: rapporto(NAPKIN.penna, NAPKIN.carta) } }, { vertex: glsl.verticeTimbro }),
+      tovagliolo: this.programma(glsl.tovagliolo, { ...scatola, ...fermo, uPenna: this.penna, uTempo: this.tempoPenna, uInchiostro: { value: rapporto(NAPKIN.penna, NAPKIN.carta) } }, { vertex: glsl.verticeTimbro }),
       ...Object.fromEntries(['dietro', 'centro', 'davanti', 'nome'].map((n, i) => [`segno_${n}`, this.programma(glsl.rilievo, { ...parete, uTinta: insegna.tinte[i], uStrato: { value: i } })])),
     };
     for (const p of Object.values(modello.pezzi)) {
       const program = speciali[p.nome] ?? (/^(mensola|razzo|torii)/.test(p.nome) ? lego : p.posto ? due : oggetti);
       const m = (this.pezzi[p.nome] = new Mesh(gl, { geometry: this.geometria(p), program, frustumCulled: false }));
-      // Il piano e poi il tappetino, che non scrive la profondità: il suo bordo sottile bucava le pagine del taccuino.
-      if (p.nome === 'piano') m.renderOrder = -2; else if (p.nome === 'tappeto') { m.renderOrder = -1; program.depthWrite = false; }
+      // Il piano, il muro e poi il tappetino, che non scrive la profondità: il suo bordo sottile bucava le pagine del taccuino.
+      // Sopra questi tre cade l'alone (alone.ts), sotto tutto il resto.
+      if (p.nome === 'piano') m.renderOrder = -4; else if (p.nome === 'muro') m.renderOrder = -3; else if (p.nome === 'tappeto') { m.renderOrder = -2; program.depthWrite = false; }
       if (p.posto) { m.position.set(...p.posto); m.quaternion.set(...p.giro!); }
       m.setParent(this.scena);
     }
@@ -133,6 +153,12 @@ export class Palco {
   }
   /** Il segno di Napkin, che sta sul tovagliolo piegato e su quello aperto. */
   penna = { value: null as unknown as Texture };
+  /** A che punto è la penna sul tovagliolo piegato: da 1,05 in poi il segno è intero. */
+  tempoPenna = { value: 1.05 };
+  /** Lo stilo alzato: di quanto spostarsi, in coordinate dell'immagine, per trovare feltro senza la sua ombra; quanto (0-1). */
+  stilo = { value: [0, 0, 0] };
+  /** La luce sotto i tasti del portatile: fin dove è arrivata, quanto è forte. */
+  tasti = { value: [0, 0] };
   /** Le ombre sul brodo: x, z, raggio e forza di ogni ingrediente; poi le due bacchette, da punto a punto, con la loro forza. */
   macchie = { value: Array.from({ length: 10 }, () => [0, 0, 1, 0]) }; aste = { value: [[0, 0, 1, 0], [0, 0, 1, 0]] as number[][] }; alte = { value: [0, 0] };
   scatola = { da: { value: [9, 9, 9] as number[] }, a: { value: [9, 9, 9] as number[] }, forza: { value: 0 } };
