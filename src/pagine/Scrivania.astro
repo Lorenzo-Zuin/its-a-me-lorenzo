@@ -19,9 +19,9 @@ const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin
 
 /** Le tre aperture del taccuino. La nota parla di ciò che c'è disegnato. */
 const chi = [
-  { nome: t('Lavoro', 'Work'), testo: t('Software engineer a Venezia. Sviluppo app, siti e plugin per Claude Code.', 'Software engineer in Venice. I build apps, sites and plugins for Claude Code.'), nota: t('Il taccuino cambia pagina anche trascinando un foglio.', 'Drag a page of the notebook to turn it.') },
-  { nome: t('Scienza', 'Science'), testo: t('Le mie materie preferite sono astronomia, fisica e chimica.', 'My favourite subjects are astronomy, physics and chemistry.'), nota: t('Nel taccuino i pianeti sono nella posizione di oggi e la luna è nella fase di oggi.', 'In the notebook the planets are where they are today, and the moon is in today’s phase.') },
-  { nome: t('Hobby', 'Hobbies'), testo: t('Suono la batteria da un paio d’anni. Gioco da tavolo e su PC, costruisco con i Lego e colleziono monete, carte da gioco e carte Pokémon.', 'I have been playing the drums for a couple of years. I play board games and PC games, build with Lego, and collect coins, playing cards and Pokémon cards.'), nota: t('Il rullante sulla scrivania suona la battuta scritta nel taccuino.', 'The snare drum on the desk plays the bar written in the notebook.') },
+  { nome: t('Lavoro', 'Work'), testo: t('Sono software engineer a Venezia. Faccio app e siti. Scrivo anche plugin per Claude Code.', 'I am a software engineer in Venice. I build apps and websites. I also write plugins for Claude Code.'), nota: t('Per cambiare pagina, trascinare il foglio.', 'Drag a page to turn it.') },
+  { nome: t('Scienza', 'Science'), testo: t('Le mie materie preferite sono astronomia, fisica e chimica.', 'My favourite subjects are astronomy, physics and chemistry.'), nota: t('Nel disegno la posizione dei pianeti e la fase della luna sono quelle di oggi.', 'The drawing shows today’s planet positions and moon phase.') },
+  { nome: t('Hobby', 'Hobbies'), testo: t('Suono la batteria da un paio d’anni. Mi piacciono i giochi da tavolo e quelli su PC, costruisco con i Lego e colleziono monete, carte da gioco e carte Pokémon.', 'I have been playing the drums for a couple of years. I play board games and PC games, build with Lego, and collect coins, playing cards and Pokémon cards.'), nota: t('Il rullante sulla scrivania suona la battuta scritta nel taccuino.', 'The snare drum on the desk plays the bar written in the notebook.') },
 ];
 /** Gli ingredienti della ciotola, nell'ordine di `voci.ts`. */
 const ramen = [
@@ -104,10 +104,10 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   <main>
     <section id="bucklet" aria-labelledby="t-bucklet">
       <h2 id="t-bucklet" tabindex="-1">Bucklet</h2>
-      <p>{t('App Android per le spese di casa, di coppia e di gruppo. Legge uno scontrino, una email inoltrata o una frase scritta a Backy, il secchiello.', 'An Android app for household, couple and group expenses. It reads a receipt, a forwarded email or a sentence written to Backy, the little bucket.')}</p>
-      <p>{t('È in prova chiusa su Android.', 'It is in closed testing on Android.')}</p>
-      {siti.bucklet.dentro && <p class="solo-viva se-risponde">{t('Sul telefono c’è il sito vero, da scorrere e da usare.', 'The phone runs the live site: scroll it and use it.')}</p>}
-      <p class="solo-viva se-foto">{t('Sul telefono c’è una fotografia del sito, da scorrere trascinandola.', 'The phone shows a picture of the site. Drag it to scroll.')}</p>
+      <p>{t('App Android per le spese di casa, di coppia e di gruppo. Legge uno scontrino, un’email inoltrata o una frase scritta a Backy, il secchiello.', 'An Android app for household, couple and group expenses. It reads a receipt, a forwarded email or a sentence written to Backy, the little bucket.')}</p>
+      <p>{t('Per ora è in prova chiusa.', 'It is in closed testing for now.')}</p>
+      {siti.bucklet.dentro && <p class="solo-viva se-risponde">{t('Il sito sul telefono è quello vero, e funziona.', 'The site on the phone is the real one, and it works.')}</p>}
+      <p class="solo-viva se-foto">{t('Il telefono mostra una fotografia del sito, che scorre con il dito o con il mouse.', 'The phone shows a picture of the site. Drag it to scroll.')}</p>
       <p class="guasto" role="status">{guasto}</p>
       <div class="azioni">
         {siti.bucklet.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>}
@@ -119,7 +119,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     <section id="docs" aria-labelledby="t-docs">
       <h2 id="t-docs" tabindex="-1">Docs Review</h2>
       <p>{t('Pagina web per annotare un documento. Ogni segno diventa una riga del brief da dare a un’AI. Il documento resta nel browser.', 'A web page for annotating a document. Every mark becomes a line of the brief to give to an AI. The document stays in the browser.')}</p>
-      {siti.docs.dentro && <p class="solo-viva se-risponde">{t('Sul tablet c’è l’app vera, da provare.', 'The tablet runs the live app: try it.')}</p>}
+      {siti.docs.dentro && <p class="solo-viva se-risponde">{t('L’app sul tablet è quella vera, e funziona.', 'The app on the tablet is the real one, and it works.')}</p>}
       <p class="carica" role="status">{t('Caricamento dell’app in corso.', 'The app is loading.')}</p>
       <p class="guasto" role="status">{guasto}</p>
       <div class="azioni">
@@ -131,8 +131,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
 
     <section id="zenit" aria-labelledby="t-zenit">
       <h2 id="t-zenit" tabindex="-1">ZENIT Lab</h2>
-      <p>{t('Il sito di uno studio di pole dance e discipline aeree a Mestre. HTML e CSS, senza framework.', 'The website of a pole dance and aerial arts studio in Mestre. HTML and CSS, no framework.')}</p>
-      {siti.zenit.dentro && <p class="solo-viva se-risponde">{t('Sul portatile c’è il sito vero, da scorrere e da usare.', 'The laptop runs the live site: scroll it and use it.')}</p>}
+      <p>{t('Il sito di uno studio di pole dance e discipline aeree a Mestre, scritto in HTML e CSS senza framework.', 'The website of a pole dance and aerial arts studio in Mestre, written in HTML and CSS without a framework.')}</p>
+      {siti.zenit.dentro && <p class="solo-viva se-risponde">{t('Il sito sul portatile è quello vero, e funziona.', 'The site on the laptop is the real one, and it works.')}</p>}
       <p class="carica" role="status">{carica}</p>
       <p class="guasto" role="status">{guasto}</p>
       <div class="azioni">
@@ -145,7 +145,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     <section id="napkin" aria-labelledby="t-napkin">
       <h2 id="t-napkin" tabindex="-1">Napkin</h2>
       <p>{t('App web per segnare i piatti su un menu di ristorante. Il menu arriva da una foto, un PDF o un link.', 'A web app for marking dishes on a restaurant menu. The menu comes from a photo, a PDF or a link.')}</p>
-      <p class="solo-viva se-risponde">{t('Sul tovagliolo c’è il sito vero, da scorrere e da usare.', 'The napkin runs the live site: scroll it and use it.')}</p>
+      <p class="solo-viva se-risponde">{t('Il sito sul tovagliolo è quello vero, e funziona.', 'The site on the napkin is the real one, and it works.')}</p>
       <p class="carica" role="status">{carica}</p>
       <p class="guasto" role="status">{guasto}</p>
       <div class="azioni">
@@ -188,7 +188,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
 
     <section id="giappone" aria-labelledby="t-giappone">
       <h2 id="t-giappone" tabindex="-1">{t('Giappone', 'Japan')}</h2>
-      <p>{t('Mi piacciono il Giappone, la sua cultura e la sua cucina.', 'I like Japan, its culture and its food.')} <span class="solo-viva">{t('Nella ciotola c’è un ramen: un tocco su un ingrediente lo solleva.', 'The bowl holds ramen: tap an ingredient to lift it.')}</span></p>
+      <p>{t('Mi piacciono il Giappone e la sua cultura.', 'I like Japan and its culture.')} <span class="solo-viva">{t('Nella ciotola c’è un ramen: un tocco su un ingrediente lo solleva.', 'There is ramen in the bowl: tap an ingredient to lift it.')}</span></p>
       <div class="schede solo-viva-riga" role="tablist" aria-label={t('Ingredienti del ramen', 'Ramen ingredients')} data-ciotola>
         {ramen.map((x, i) => <button type="button" role="tab" id={`tab-ramen-${i}`} aria-controls={`ramen-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{x.nome}</button>)}
       </div>
@@ -205,7 +205,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
 
     <section id="lego" aria-labelledby="t-lego">
       <h2 id="t-lego" tabindex="-1">Lego</h2>
-      <p>{t('I Lego sono un altro mio hobby. Sulla mensola ci sono un razzo e un torii, il portale dei santuari giapponesi.', 'Lego is another hobby of mine. On the shelf there are a rocket and a torii, the gate of a Japanese shrine.')}</p>
+      <p>{t('Un altro dei miei hobby. Sulla mensola ci sono un razzo e un torii, il portale dei santuari shintoisti.', 'Another of my hobbies. On the shelf there are a rocket and a torii, the gate of a Shinto shrine.')}</p>
       <p class="solo-viva">{t('Un tocco li smonta, un altro li rimonta.', 'Tap one to take it apart, tap it again to rebuild it.')}</p>
       <div class="azioni solo-viva-riga">
         {[[t('Smonta il razzo', 'Take the rocket apart'), t('Rimonta il razzo', 'Rebuild the rocket')], [t('Smonta il torii', 'Take the torii apart'), t('Rimonta il torii', 'Rebuild the torii')]].map(([via, su]) => <button type="button" class="tasto sobrio doppio" data-lego><span class="se-intero">{via}</span><span class="se-smontato">{su}</span></button>)}
@@ -222,13 +222,13 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
 
     <section id="musica" aria-labelledby="t-musica">
       <h2 id="t-musica" tabindex="-1">{t('Musica', 'Music')}</h2>
-      <p>{t('Quattro brani tranquilli per il sottofondo, uno dopo l’altro.', 'Four quiet tracks for the background, one after the other.')}</p>
+      <p>{t('Musica di sottofondo: quattro brani tranquilli, uno dopo l’altro.', 'Background music: four quiet tracks, one after the other.')}</p>
       <div class="brani" role="group" aria-label={t('Genere', 'Genre')}>
         {brani.map((b) => <button type="button" data-brano={b.id} aria-pressed="false"><b>{b.genere}</b><span lang="en">{b.titolo}</span></button>)}
       </div>
       <button type="button" class="tasto" data-musica aria-pressed="false"><span class="se-ferma">{t('Suona', 'Play')}</span><span class="se-suona">{t('Ferma', 'Stop')}</span></button>
       <p role="status" data-guasto hidden>{t('Il brano non è disponibile. Riprovare più tardi.', 'This track is not available. Please try again later.')}</p>
-      <p class="crediti">{t('Musica di', 'Music by')} <a href="https://incompetech.com" {...fuori}>Kevin MacLeod</a>, {t('licenza', 'licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" {...fuori}>CC BY 4.0</a>. {t('Volume e formato adattati.', 'Volume and format adapted.')}</p>
+      <p class="crediti">{t('Musica di', 'Music by')} <a href="https://incompetech.com" {...fuori}>Kevin MacLeod</a>, {t('licenza', 'licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" {...fuori}>CC BY 4.0</a>. {t('Volume e formato modificati.', 'Volume and format changed.')}</p>
       <Spotify />
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
@@ -236,7 +236,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     <section id="contatti" aria-labelledby="t-contatti">
       <h2 id="t-contatti" tabindex="-1">{t('Contatti', 'Contact')}</h2>
       <ul class="canali" role="list">{contatti.map((c) => <li><a href={c.href} target="_blank" rel="me noopener"><i aria-hidden="true" set:html={icone[c.nome]} /><b>{c.nome}</b><span>{c.testo}</span></a></li>)}</ul>
-      <p>{t('Il codice di questo sito è', 'The code of this site is')} <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo" {...fuori}>{t('pubblico', 'public')}</a>.</p>
+      <p>{t('Il codice di questo sito è su', 'The code for this site is on')} <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo" {...fuori}>GitHub</a>.</p>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
   </main>

@@ -10,7 +10,7 @@ export const persona = (l?: string) => {
     nome: 'Lorenzo Zuin',
     mestiere: 'Software engineer',
     luogo: t('Venezia', 'Venice'),
-    descrizione: t('La scrivania di Lorenzo Zuin, software engineer a Venezia: ogni oggetto apre un progetto o una passione.', 'The desk of Lorenzo Zuin, software engineer in Venice: every object opens a project or an interest.'),
+    descrizione: t('Lorenzo Zuin, software engineer a Venezia: app, siti, plugin per Claude Code e hobby, sugli oggetti di una scrivania in 3D.', 'Lorenzo Zuin, software engineer in Venice: apps, websites, Claude Code plugins and hobbies, on the objects of a 3D desk.'),
   };
 };
 

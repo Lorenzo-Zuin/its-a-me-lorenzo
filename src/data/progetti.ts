@@ -47,10 +47,10 @@ export const repositoryPlugin = (l?: string) => ({ testo: dice(l)('Apri il repos
 
 export interface Plugin { nome: string; fa: string }
 export const plugin = (l?: string): Plugin[] => { const t = dice(l); return [
-  { nome: 'recap', fa: t('Dà una forma fissa al messaggio finale: prima ciò che manca, poi i passi da fare, in fondo ciò che è fatto.', 'Gives the closing message a fixed shape: first what is missing, then the steps to take, last what is done.') },
-  { nome: 'flow', fa: t('Porta lo sviluppo avanti una fase alla volta, dalla specifica alla pull request.', 'Moves development forward one phase at a time, from the spec to the pull request.') },
+  { nome: 'recap', fa: t('Mette in ordine il messaggio finale di Claude: prima ciò che manca, poi i passi da fare, in fondo ciò che è fatto.', 'Puts Claude’s closing message in order: first what is missing, then the steps to take, last what is done.') },
+  { nome: 'flow', fa: t('Divide lo sviluppo in fasi, dalla specifica alla pull request.', 'Splits development into phases, from the spec to the pull request.') },
   { nome: 'orchestra', fa: t('La sessione principale pianifica, affida il lavoro ai subagent e lo rilegge.', 'The main session plans, hands the work to subagents and reviews it.') },
   { nome: 'plancia', fa: t('Un pannello accanto alla chat con consumo, limiti, sessioni attive, diario e cose da fare.', 'A panel beside the chat with usage, limits, active sessions, a log and a to-do list.') },
-  { nome: 'audit-fix', fa: t('Prende un rapporto di audit, verifica ogni voce alla fonte e corregge quelle vere.', 'Takes an audit report, checks every item at the source and fixes the real ones.') },
+  { nome: 'audit-fix', fa: t('Legge un rapporto di audit, verifica ogni voce alla fonte e corregge i problemi confermati.', 'Reads an audit report, checks every item at the source and fixes the confirmed problems.') },
   { nome: 'scrittura-testi', fa: t('Regole per scrivere in italiano testi corti e chiari.', 'Rules for writing short, clear texts in Italian.') },
 ]; };

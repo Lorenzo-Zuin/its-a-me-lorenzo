@@ -1,7 +1,7 @@
 # its-a-me-lorenzo
 
-Il sito personale di Lorenzo Zuin, per lorenzozuin.com: una scrivania in 3D con il logo sul muro. Ogni progetto e ogni passione è un
-oggetto con la sua animazione, e gli schermi mostrano i siti veri. L'inglese, la lingua predefinita, è in `/`; l'italiano in `/it/`.
+Il sito personale di Lorenzo Zuin, per lorenzozuin.com: una scrivania in 3D con il logo sul muro. Ogni progetto e ogni hobby è un
+oggetto con la sua animazione. Gli schermi mostrano i siti veri. L'inglese, la lingua predefinita, è in `/`; l'italiano in `/it/`.
 
 Con che cosa è fatto:
 
@@ -60,7 +60,7 @@ passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del
 Gli oggetti da aprire sono undici: telefono, tablet, portatile, tovagliolo, mazzo, cassa, rullante, taccuino, ciotola di
 ramen, mensola con i Lego e biglietto da visita. Tazza, pianta e dadi sono di scena; la lampada cambia la luce. Ogni oggetto
 è una `Voce` di `voci.ts`: la funzione `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto.
-Così la chiusura può partire anche a metà strada.
+La chiusura può quindi partire anche con l'oggetto aperto a metà.
 
 ### Come capire che cosa aprire
 
@@ -121,7 +121,7 @@ indirizzi, comprese le anteprime di Cloudflare Pages e il proprio computer, sul 
 
 Il taccuino ha tre aperture: lavoro, scienza e hobby. I testi del pannello stanno in `src/pagine/Scrivania.astro`, i disegni in
 `src/scrivania/taccuino.ts`. Ogni disegno è un elenco di tratti nell'ordine in cui la penna li fa: `tracciato.ts` ne ricava
-un'immagine che dice, punto per punto, quando arriva l'inchiostro. La stessa sequenza muove la penna.
+un'immagine che indica, punto per punto, quando arriva l'inchiostro. La stessa sequenza muove la penna.
 
 La pagina del cielo usa la data del giorno: i pianeti sono alla loro longitudine e la luna nella sua fase.
 
@@ -156,7 +156,7 @@ La pianta e i legni sono di [Poly Haven](https://polyhaven.com), con licenza CC0
 `scripts/scrivania/mod.py` e `mensola.py`. Le icone, e la corona sulla sterlina, sono di [Phosphor](https://phosphoricons.com), con licenza MIT.
 La musica di sottofondo è di [Kevin MacLeod](https://incompetech.com), con licenza
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): «Cool Vibes», «Smooth Lovin», «Nile's Blues» e «Drankin Song», in
-`public/musica`. Il volume è stato portato a -20 LUFS per tutti e i file sono stati ricodificati. La licenza chiede il nome dell'autore: sta nel
+`public/musica`. I file sono ricodificati e hanno tutti lo stesso volume, -20 LUFS. La licenza chiede il nome dell'autore: è nel
 pannello della musica. Per cambiare i brani: `src/data/brani.ts`.
 I caratteri Outfit, Archivo (solo nella scena) ed EMS Tech hanno licenza OFL: i testi sono in `public/font` e in
 `scripts/scrivania/font`.
