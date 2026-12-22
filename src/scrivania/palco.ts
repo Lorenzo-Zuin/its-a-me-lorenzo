@@ -6,8 +6,8 @@ import colori from '@/marchio/colori.json';
 
 export const FILE = '/scrivania/';
 export type Ora = 'giorno' | 'sera';
-/** Dov'è la lampadina: da lì vengono le ombre della sera. */
-const LAMPADINA = [0.4997, 0.5165, -0.1783];
+/** Il centro del globo: da lì vengono le ombre della sera. */
+export const LAMPADINA: Terna = [0.585, 0.4385, -0.255];
 
 /** Tutto ciò che sta sulla scheda grafica: tela, immagini, programmi e pezzi della scrivania. */
 export class Palco {
@@ -15,7 +15,9 @@ export class Palco {
   modello!: Modello; pezzi: Record<string, Mesh> = {};
   /** Valori comuni a più programmi: cambiarli qui li cambia ovunque. */
   ora = { value: [1, 0] }; tinta = { value: [1, 1, 1] };
-  zone = { value: [[0.15, 0.075, 0.285, 0.255], [0.303, 0.219, 0.392, 0.306], [-0.155, 0.07, -0.09, 0.235], [-0.9, 0.222, -0.4085, 0.42], [0.5, 0.262, 0.705, 0.42], [9, 9, 9, 9]] };
+  zone = { value: [[0.15, 0.075, 0.285, 0.255], [0.303, 0.219, 0.392, 0.306], [-0.425, 0.03, -0.111, 0.285], [-0.9, 0.222, -0.4305, 0.42], [0.53, 0.27, 0.68, 0.4], [9, 9, 9, 9]] };
+  /** Finestra stretta e alta, come un telefono in verticale: il tablet si tiene in piedi. */
+  stretta = false;
   zona = { value: [1, 1, 1, 1, 1, 0] };
   luce = { giorno: null as unknown as Record<string, { value: Texture }>, sera: null as unknown as Record<string, { value: Texture }> };
   carica: Record<Ora, Promise<void> | null> = { giorno: null, sera: null };
@@ -81,23 +83,27 @@ export class Palco {
     const insegna = (this.insegna = new Insegna(this)), logo = { uSegno: insegna.segno, uGiro: insegna.giro };
     const parete = { ...logo, uPosa: insegna.posa, uCurva: { value: curva }, uGiorno: g.muro, uSera: s.muro, uLampada: { value: LAMPADINA } };
     const muro = this.programma(glsl.muro, { ...parete, uTinta: { value: lineare(colori.muro) } });
-    // Il logo stampato sugli oggetti è fermo: i tre strati della tazza, uno solo impresso sul taccuino.
-    const fermo = { uSegno: insegna.segno, uGiro: { value: [-0.07, 0.07] }, uTinte: { value: [colori.chiaro.dietro, colori.chiaro.centro, colori.chiaro.davanti].map(lineare) } };
+    // Il logo stampato sugli oggetti è fermo: i tre strati della tazza, uno solo impresso sul taccuino. Sul biglietto è a colori, su fondo blu.
+    const fermo = { uSegno: insegna.segno, uGiro: { value: [-0.07, 0.07] }, uTinte: { value: [colori.chiaro.dietro, colori.chiaro.centro, colori.chiaro.davanti, colori.chiaro.davanti].map(lineare) } };
+    const { tessera } = colori, stampato = { ...fermo, uTinte: { value: [tessera.dietro, tessera.centro, tessera.davanti, colori.muro].map(lineare) } };
     const speciali: Record<string, Program> = {
       muro, piano: piano(0), tappeto: piano(1), coni,
       tazza: this.programma(glsl.tazza, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }), quaderno_copertina: this.programma(glsl.copertina, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }),
+      biglietto: this.programma(glsl.biglietto, { ...scatola, ...stampato }, { vertex: glsl.verticeTimbro }),
       ...Object.fromEntries(['dietro', 'centro', 'davanti', 'nome'].map((n, i) => [`segno_${n}`, this.programma(glsl.rilievo, { ...parete, uTinta: insegna.tinte[i], uStrato: { value: i } })])),
     };
     for (const p of Object.values(modello.pezzi)) {
       const program = speciali[p.nome] ?? (p.posto ? due : oggetti);
       const m = (this.pezzi[p.nome] = new Mesh(gl, { geometry: this.geometria(p), program, frustumCulled: false }));
+      // Il piano e poi il tappetino, che non scrive la profondità: il suo bordo sottile bucava le pagine del taccuino.
+      if (p.nome === 'piano') m.renderOrder = -2; else if (p.nome === 'tappeto') { m.renderOrder = -1; program.depthWrite = false; }
       if (p.posto) { m.position.set(...p.posto); m.quaternion.set(...p.giro!); }
       m.setParent(this.scena);
     }
     insegna.pezzi = ['dietro', 'centro', 'davanti', 'nome'].map((n) => this.pezzi[`segno_${n}`]!);
     // Questa moneta sta sotto un'altra: la sua faccia è al buio, quindi in volo usa quella della vicina.
     this.pezzi.moneta_1!.geometry = this.pezzi.moneta_3!.geometry;
-    // I due coni: metà sinistra e metà destra dei vertici delle casse, misurate lungo il fronte dello stereo.
+    // I due coni: metà sinistra e metà destra dei vertici, misurate lungo il fronte della cassa.
     const q = modello.pezzi.coni!.posizioni, lungo: Terna = [Math.cos(0.2618), 0, -Math.sin(0.2618)], lati = [[], []] as Terna[][];
     let medio = 0; for (let i = 0; i < q.length; i += 3) medio += q[i]! * lungo[0] + q[i + 2]! * lungo[2]; medio /= q.length / 3;
     for (let i = 0; i < q.length; i += 3) lati[q[i]! * lungo[0] + q[i + 2]! * lungo[2] < medio ? 0 : 1]!.push([q[i]!, q[i + 1]!, q[i + 2]!]);

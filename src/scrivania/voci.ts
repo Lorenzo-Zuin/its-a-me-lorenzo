@@ -1,6 +1,6 @@
 import type { Terna } from './geometria';
 import * as glsl from './ombreggiatori';
-import { Geometry, Mat4, Mesh, Quat, Transform, Vec3, giraX, giraY, giraZ, lungoX, per, verso, type Palco, type Program, type Texture } from './palco';
+import { Geometry, LAMPADINA, Mat4, Mesh, Quat, Transform, Vec3, giraX, giraY, giraZ, lungoX, per, verso, type Palco, type Program, type Texture } from './palco';
 import { esce, limita, liscia, misto, morbida, rimbalza, tratto } from './moto';
 import * as fogli from './fogli';
 import type { Schermi, Sito } from './schermi';
@@ -35,7 +35,7 @@ export class Ombre {
     }
     this.usate++;
     const [g, s] = this.palco.ora.value as [number, number], peso = s / (g + s + 1e-6), k = Math.max(alto, 0);
-    const lx = (x - 0.5) / (0.5 - Math.min(k, 0.4)), lz = (z + 0.18) / (0.5 - Math.min(k, 0.4));
+    const [bx, by, bz] = LAMPADINA, lx = (x - bx) / (by - Math.min(k, 0.34)), lz = (z - bz) / (by - Math.min(k, 0.34));
     const sfuma = 0.0035 + k * 0.3, m = o.m;
     m.visible = true; m.position.set(x + k * misto(0.96, lx, peso), 0.0042, z + k * misto(-0.39, lz, peso)); m.rotation.y = giro; m.scale.set(l + 2 * sfuma, 1, a + 2 * sfuma);
     o.p.uniforms.uMezzo!.value = [l / 2, a / 2]; o.p.uniforms.uSfuma!.value = sfuma; o.p.uniforms.uForza!.value = forza * 0.62 * Math.exp(-k * 3.2);
@@ -57,7 +57,7 @@ function sulPiano(r: Raggio, m: Mesh): [number, number, number] | null {
   return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, t];
 }
 
-export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<'bucklet' | 'docs' | 'zenit', Sito>; righe: string[]; plugin: string[]; canali: { nome: string; testo: string }[]; segna(n: number): void; adesso(): number; bande(): number[]; scegli(i: number): void }): Voce[] {
+export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<'bucklet' | 'docs' | 'zenit', Sito>; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; bande(): number[]; scegli(i: number): void }): Voce[] {
   const { pezzi, modello, zona } = palco, B = modello.scatole;
   const scatola = (...n: string[]): [Terna, Terna][] => n.map((x) => B[x]!);
   const base = { q: 0, t: 0 }, INTERO = [0, 0, 1, 1];
@@ -100,32 +100,22 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     };
   })();
 
-  // ---- Cartellina: la penna rossa annota il documento ---------------------------------------------------------------
+  // ---- Tablet: a riposo mostra già Docs Review. Si alza davanti a chi guarda e l'app diventa quella vera -------------
   const docs = ((): Voce => {
-    const penna = pezzi.penna_rossa!, casa = riposo(penna), tempo = { value: 0 }, inchiostro = { value: 0 }, segni = { value: null as unknown as Texture };
-    const foglio = new Transform(); foglio.position.set(-0.2955, 0.0084, 0.16); foglio.rotation.y = 8.6 * G; foglio.setParent(palco.scena);
-    let testo: ReturnType<typeof fogli.documento> | null = null, fatti = -1;
-    const dir = new Vec3(0.66, 0.6, 0.45).normalize(), giro = lungoX(dir), INIZIO = 1.0, DURA = 5.2;
+    const tab = pezzi.tavoletta!, casa = riposo(tab), vetro = schermi.tavoletta, alto = 36 * G, su = v3([-0.262, 0.205, 0.12]); let sdraiata: Texture | null = null, dritta: Texture | null = null;
     return {
-      ...base, id: 'docs', vista: { mira: [-0.295, 0.01, 0.15], angolo: 6 * G, alto: 62 * G, largo: 0.25, alta: 0.31 }, scatole: scatola('cartellina', 'penna_rossa'),
-      async prepara() {
-        testo = fogli.documento(dati.righe); segni.value = palco.tessuto(testo.c, { premultiplyAlpha: false });
-        const p = palco.programma(glsl.foglio, { uSegni: segni, uTempo: tempo, uInchiostro: inchiostro, uCarta: { value: 0 }, uPenna: { value: [0.79, 0.1, 0.07] }, uTinta: palco.tinta, uCampo: { value: [0, 0, 1, 1] }, uPiega: { value: [0, 0] } }, { trasparente: true });
-        palco.piano(p, 0.19, 0.262, foglio, 2);
-      },
-      posa(q, t) {
-        const u = tratto(t, INIZIO, INIZIO + DURA), fine = INIZIO + DURA + 0.25;
-        inchiostro.value = liscia(tratto(q, 0.1, 0.8)); tempo.value = u;
-        const k = morbida(tratto(t, 0.05, INIZIO - 0.1)) * (1 - morbida(tratto(t, fine, fine + 0.9))) * liscia(tratto(q, 0, 0.9));
-        if (testo && k > 0) {
-          const [x, y, su] = testo.t.punta(u), p = v3([(x - 0.5) * 0.19, 0, (y - 0.5) * 0.262]); foglio.updateMatrixWorld(); p.applyMatrix4(foglio.worldMatrix);
-          const punta = v3([p.x, p.y + 0.0006 + su * 0.012, p.z]);
-          porta(penna, casa.p, casa.g, new Vec3().copy(dir).multiply(0.0706).add(punta), giro, k, 0.02);
-          ombre.sotto(penna.position.x - 0.01 * k, penna.position.z, penna.position.y - 0.004, misto(0.008, 0.05, k), misto(0.13, 0.012, k), casa.g.y * 0, tratto(k, 0, 0.1) * 0.8);
-        } else { penna.position.copy(casa.p); penna.quaternion.copy(casa.g); }
-        zona.value[2] = 1 - tratto(k, 0, 0.1);
-        const n = q > 0.5 && testo ? testo.momenti.filter((m) => u >= m - 0.005).length : 0;
-        if (n !== fatti) dati.segna((fatti = n));
+      ...base, id: 'docs', scatole: scatola('tavoletta', 'stilo'),
+      get vista(): Vista { return { mira: [su.x, su.y, su.z], angolo: 0, alto: alto + 3 * G, ...(palco.stretta ? { largo: 0.186, alta: 0.255 } : { largo: 0.262, alta: 0.19 }) }; },
+      async prepara() { sdraiata = await palco.immagine(dati.siti.docs.immagine).catch(() => null); void palco.immagine(dati.siti.docs.alta!).then((x) => { dritta = x; }, () => {}); },
+      sempre() { if (this.q <= 0) { vetro.girato = false; if (sdraiata) vetro.metti(sdraiata, INTERO, 1, undefined, luceSchermo.value); } },
+      posa(q) {
+        const k = morbida(q), piedi = palco.stretta && !!dritta, giro = piedi ? 90 * G * morbida(tratto(q, 0.15, 0.95)) : 0, girata = giro > 45 * G;
+        porta(tab, casa.p, per(casa.g, giraY(giro)), su, per(verso(0, alto), giraY(giro)), k, 0.02); vetro.girato = girata; vetro.via = q >= 1;
+        // Mentre passa in verticale lo schermo si spegne un istante e l'app si ridispone, come su un tablet vero.
+        const buio = piedi ? Math.exp(-(((giro / G - 45) / 13) ** 2)) : 0;
+        if (sdraiata) vetro.metti(girata ? dritta! : sdraiata, INTERO, 1, undefined, misto(luceSchermo.value, 1, k) * (1 - 0.92 * buio), girata);
+        zona.value[2] = 1 - tratto(k, 0, 0.12);
+        ombre.sotto(tab.position.x, tab.position.z, tab.position.y - 0.003, misto(0.2476, palco.stretta ? 0.1785 : 0.2476, k), misto(0.1785, 0.13, k), casa.g.y * 2 * (1 - k), 1 - zona.value[2]!);
       },
     };
   })();
@@ -183,21 +173,17 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     } as Voce;
   })();
 
-  // ---- Stereo ---------------------------------------------------------------------------------------------------------
+  // ---- Cassa ----------------------------------------------------------------------------------------------------------
   const musica = ((): Voce => {
-    const fronte = 15 * G, bande = { value: new Array<number>(8).fill(0) }, acceso = { value: 0 }, bobine: Mesh[] = []; let gira = 0;
-    const davanti = verso(fronte, 0), avanti = v3([Math.sin(fronte) * 0.0009, 0, Math.cos(fronte) * 0.0009]);
-    const metti = (p: Program, l: number, a: number, c: Terna) => { const m = palco.piano(p, l, a, palco.scena, 2); m.position.copy(v3(c)).add(avanti); m.quaternion.copy(davanti); return m; };
-    const vetro = metti(palco.programma(glsl.spie, { uBande: bande, uAcceso: acceso }, { trasparente: true }), 0.0415, 0.0265, [-0.6003, 0.0622, -0.1899]);
-    const plastica = palco.programma(glsl.bobina, { uAcceso: acceso }, { trasparente: true });
-    for (const c of [[-0.5108, 0.0715, -0.2084], [-0.4814, 0.0715, -0.2163]] as Terna[]) bobine.push(metti(plastica, 0.0148, 0.0148, c));
+    const fronte = 15 * G, bande = { value: new Array<number>(8).fill(0) }, acceso = { value: 0 }, avanti = 0.0773;
+    const luci = palco.piano(palco.programma(glsl.spie, { uBande: bande, uAcceso: acceso }, { trasparente: true }), 0.056, 0.042, palco.scena, 2);
+    luci.position.set(-0.56 + Math.sin(fronte) * avanti, 0.081, -0.265 + Math.cos(fronte) * avanti); luci.quaternion.copy(verso(fronte, 0));
     return {
-      ...base, id: 'musica', vista: { mira: [-0.555, 0.105, -0.24], angolo: fronte, alto: 14 * G, largo: 0.5, alta: 0.27 }, scatole: scatola('stereo'), posa() {},
+      ...base, id: 'musica', vista: { mira: [-0.55, 0.088, -0.23], angolo: fronte, alto: 14 * G, largo: 0.44, alta: 0.25 }, scatole: scatola('cassa'), posa() {},
       sempre(dt) {
         const b = dati.bande(), suona = b.some((x) => x > 0.02) ? 1 : 0;
-        acceso.value += (suona - acceso.value) * (1 - Math.exp(-4 * dt)); vetro.visible = acceso.value > 0.01;
+        acceso.value += (suona - acceso.value) * (1 - Math.exp(-4 * dt)); luci.visible = acceso.value > 0.01;
         bande.value = bande.value.map((x, i) => Math.max(b[i] ?? 0, x - dt * 1.6));
-        gira -= dt * 2.1 * acceso.value; for (const m of bobine) { m.visible = vetro.visible; m.quaternion.copy(per(davanti, giraY(gira))); }
       },
     };
   })();
@@ -246,7 +232,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     const N = 18, L = 0.137, A = 0.203, pos = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx: number[] = [];
     for (let i = 0; i <= N; i++) { uv.set([i / N, 0, i / N, 1], i * 4); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }
     const sinistra = { value: 0 }, destra = { value: 0 }, vis = { value: 0 }; let pagina: Mesh | null = null, geo: Geometry;
-    const matita = { value: [0.12, 0.17, 0.2] };
+    const matita = { value: [0.05, 0.22, 0.42] };
     return {
       ...base, id: 'chi-sono', vista: { mira: [0.533, 0.02, 0.088], angolo: -14 * G, alto: 68 * G, largo: 0.33, alta: 0.25 }, scatole: scatola('quaderno'),
       async prepara() {
@@ -277,25 +263,29 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
   })();
   let fermaPagina: Mesh | null = null;
 
-  // ---- Cartolina: si alza e mostra il lato con l'indirizzo ----------------------------------------------------------------
+  // ---- Biglietto da visita: si alza e mostra il lato con i contatti ------------------------------------------------------
   const contatti = ((): Voce => {
-    const m = pezzi.cartolina!, casa = riposo(m), alto = 34 * G, su = new Vec3(0.6, 0.165, 0.29); let retro: Mesh | null = null;
+    const m = pezzi.biglietto!, casa = riposo(m), alto = 34 * G, su = new Vec3(0.605, 0.165, 0.29), L = 0.088, A = 0.056, grande = 1.75; let retro: Mesh | null = null;
+    // Sotto il biglietto ce n'è un altro uguale: stessa forma e stessa luce, più in basso di uno spessore.
+    const sotto = new Mesh(palco.gl, { geometry: m.geometry, program: m.program, frustumCulled: false }); sotto.position.copy(m.position); sotto.position.y -= 0.0005; sotto.quaternion.copy(m.quaternion); sotto.setParent(palco.scena); sotto.visible = false;
     return {
-      ...base, id: 'contatti', vista: { mira: [0.6, 0.165, 0.29], angolo: 0, alto, largo: 0.21, alta: 0.15 }, scatole: scatola('cartolina'),
+      ...base, id: 'contatti', vista: { mira: [0.605, 0.165, 0.29], angolo: 0, alto, largo: 0.2, alta: 0.145 }, scatole: scatola('biglietto', 'biglietti'),
       async prepara() {
-        const p = palco.programma(glsl.schermo, { uImmagine: { value: palco.tessuto(fogli.cartolina(dati.canali)) }, uCampo: { value: [0, 0, 1, 1] }, uMisura: { value: [0.158, 0.1] }, uRaggio: { value: 0.0006 }, uAcceso: { value: 1 }, uLuce: luceCarta, uOnda: { value: [0, 0, 0, 0] } }, { trasparente: true, scrivi: true });
-        retro = palco.piano(p, 0.158, 0.1, m, 2); retro.position.y = -0.0002; retro.rotation.x = Math.PI;
+        const p = palco.programma(glsl.schermo, { uImmagine: { value: palco.tessuto(fogli.biglietto(dati.persona, dati.canali)) }, uCampo: { value: [0, 0, 1, 1] }, uMisura: { value: [L, A] }, uRaggio: { value: 0.0022 }, uAcceso: { value: 1 }, uLuce: luceCarta, uGirato: { value: 0 }, uOnda: { value: [0, 0, 0, 0] } }, { trasparente: true, scrivi: true });
+        retro = palco.piano(p, L, A, m, 2); retro.position.y = -0.0002; retro.rotation.x = Math.PI;
       },
       posa(q, t, ora) {
-        const k = morbida(limita(q)), volta = morbida(tratto(t, 0.55, 1.45)) * tratto(q, 0, 0.7), g = per(verso(Math.sin(ora * 0.6) * 0.05 * k, alto + Math.sin(ora * 0.8) * 0.03 * k), giraX(volta * Math.PI));
-        porta(m, casa.p, casa.g, v3([su.x, su.y + Math.sin(ora) * 0.002, su.z]), g, k);
-        if (retro) retro.visible = k > 0.02;
-        zona.value[4] = 1 - tratto(k, 0, 0.08); ombre.sotto(m.position.x, m.position.z, m.position.y, 0.158, misto(0.1, 0.06, k), casa.g.y * 2 * (1 - k), 1 - zona.value[4]!);
+        const k = morbida(limita(q)), volta = morbida(tratto(t, 0.55, 1.45)) * tratto(q, 0, 0.7), g = per(verso(Math.sin(ora * 0.6) * 0.05 * k, alto + Math.sin(ora * 0.8) * 0.03 * k), giraX(volta * Math.PI)), z = misto(1, grande, k);
+        porta(m, casa.p, casa.g, v3([su.x, su.y + Math.sin(ora) * 0.002, su.z]), g, k); m.scale.set(z);
+        if (retro) retro.visible = k > 0.02; sotto.visible = k > 0;
+        zona.value[4] = 1 - tratto(k, 0, 0.08); ombre.sotto(m.position.x, m.position.z, m.position.y, L * z, A * z * misto(1, 0.6, k), casa.g.y * 2 * (1 - k), 1 - zona.value[4]!);
       },
     };
   })();
 
   return [bucklet, docs, zenit, plugin, musica, batteria, chi, contatti];
 }
-/** Quanta luce prende la carta bianca della cartolina: la aggiorna il ciclo insieme all'ora. */
+/** Quanto sono luminosi gli schermi a riposo: di sera meno. */
+export const luceSchermo = { value: 1 };
+/** Quanta luce prende la carta bianca del biglietto: la aggiorna il ciclo insieme all'ora. */
 export const luceCarta = { value: 1 };

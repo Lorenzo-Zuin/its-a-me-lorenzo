@@ -68,6 +68,10 @@ def tornio(nome, profilo, m, n=48, asse='Z'):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if asse == 'X': bmesh.ops.rotate(bm, verts=bm.verts, matrix=Matrix.Rotation(math.pi/2, 3, 'Y'))
     return oggetto(nome, bm, m, 40)
+def avanti(o):
+    """Una superficie aperta non ha un fuori: qui la si gira verso l'alto, dov'è chi guarda."""
+    if sum(f.normal.z*f.area for f in o.data.polygons) < 0: o.data.flip_normals()
+    return o
 def scritta(testo, alta, m, font='archivo.ttf', dove=(0, 0, 0), allinea='CENTER', gira=0.):
     c = bpy.data.curves.new('scritta', 'FONT'); c.body = testo; c.size = alta; c.font = bpy.data.fonts.load(RIS+'/'+font, check_existing=True)
     c.align_x = allinea; c.align_y = 'CENTER'; c.resolution_u = 2; c.fill_mode = 'FRONT'
@@ -91,7 +95,12 @@ def importa(cartella, nome, solo=None):
 
 # I colori del marchio (tavola Oceano) sugli oggetti: cambiarli qui e ricuocere. Il feltro sta anche nell'ombreggiatore del piano.
 COLORI = dict(muro=hexa('#0f3d6e'), tazza=(.80, .81, .82), taccuino=hexa('#c8412c'), filo=hexa('#1f9bb5'), feltro=(hexa('#1c2836'), hexa('#2c3b4d')))
-FELTRO = (.018, .029, .047)  # il tono medio, per la cottura della luce
+FELTRO = (.018, .029, .047); LEGNO = (.52, .44, .345)  # i toni medi, per la cottura della luce
+def schiarisci(da, a):
+    """Il rovere diventa frassino chiaro: resta la venatura, cambia il tono."""
+    import numpy as np; from PIL import Image
+    x = (np.asarray(Image.open(da).convert('RGB'))/255.)**2.2; l = x @ np.array([.3, .55, .15]); l = (l/l.mean())**.62; l /= l.mean()
+    y = np.array(LEGNO)*l[..., None]*(1+(1-l[..., None])*np.array([-.06, 0, .10])); Image.fromarray((np.clip(y, 0, 1)**(1/2.2)*255+.5).astype('u1')).save(a, quality=95)
 
 # Oggetti ---------------------------------------------------------------------------------------------------------------
 def portatile():
@@ -128,7 +137,7 @@ def telefono():
     fc = tornio('fc', [(0, 0), (.0019, 0)], mat('lente', (.01, .012, .03), .03)); fc.location = (0, .0665, .00815)
     return unisci('telefono', [c, v, fc])
 def quaderno():
-    pelle = rilievo(mat('copertina', COLORI['taccuino'], .5), 900, .35, .0002, dettaglio=8); carta = mat('pagine', (.80, .77, .69), .9); el = mat('elastico', (.03, .012, .01), .7)
+    pelle = rilievo(mat('copertina', COLORI['taccuino'], .5), 900, .35, .0002, dettaglio=8); carta = mat('pagine', (.80, .81, .82), .9); el = mat('elastico', (.03, .012, .01), .7)
     L, H, S = .142, .210, .015
     rilievo(carta, 1, .5, .0002, 'ShaderNodeTexWave', stira=(0, 0, 3500))
     sotto = lastra('q', L, H, .0022, .006, pelle, .0006); dorso = lastra('d', .004, H, S, .0015, pelle, .0008); dorso.location.x = -L/2+.002
@@ -170,12 +179,55 @@ def moneta(nome, tipo, r):
     c = tornio('c', [(0, 0), (r-.0004, 0), (r, .0004), (r, h-.0004), (r-.0004, h), (r-.0014, h), (r-.0017, h-.00035), (r*.7, h-.00035)], est, 48); d = tornio('d', [(0, h-.0003), (r*.7, h-.0003)], cen, 48)
     return unisci(nome, [c, d, scritta(s, r*1.05, cen if tipo in '12' else est, 'archivo-nero.ttf', (0, 0, h-.00012))])
 def dado(nome):
-    b = mat('dado', hexa('#efe9dc'), .25); p = mat('punti', (.02, .02, .025), .5); l = .0155; o = lastra('d', l, l, l, .0022, b, .0021, 5, 3, z=-l/2); pezzi = [o]
+    b = mat('dado', hexa('#eef1f4'), .25); p = mat('punti', (.02, .02, .025), .5); l = .0155; o = lastra('d', l, l, l, .0022, b, .0021, 5, 3, z=-l/2); pezzi = [o]
     facce = {1: Matrix(), 6: Matrix.Rotation(math.pi, 4, 'X'), 2: Matrix.Rotation(math.pi/2, 4, 'X'), 5: Matrix.Rotation(-math.pi/2, 4, 'X'), 3: Matrix.Rotation(math.pi/2, 4, 'Y'), 4: Matrix.Rotation(-math.pi/2, 4, 'Y')}
     a = .0042; dis = {1: [(0, 0)], 2: [(-a, a), (a, -a)], 3: [(-a, a), (0, 0), (a, -a)], 4: [(-a, a), (a, a), (-a, -a), (a, -a)], 5: [(-a, a), (a, a), (0, 0), (-a, -a), (a, -a)], 6: [(-a, a), (-a, 0), (-a, -a), (a, a), (a, 0), (a, -a)]}
     for n, M in facce.items():
-        for x, y in dis[n]: q = tornio('q', [(0, 0), (.00135, 0)], p, 14); q.data.transform(M @ Matrix.Translation((x, y, l/2+.00006))); pezzi.append(q)
+        for x, y in dis[n]: q = avanti(tornio('q', [(0, 0), (.00135, 0)], p, 14)); q.data.transform(M @ Matrix.Translation((x, y, l/2+.00006))); pezzi.append(q)
     return unisci(nome, pezzi)
+
+def buca(o, dove, r, fondo, alto=.05):
+    """Fori tondi lungo z, dalla quota `fondo` in su."""
+    for x, y in dove:
+        c = tornio('foro', [(0, fondo), (r, fondo), (r, fondo+alto), (0, fondo+alto)], o.data.materials[0], 72); c.location = (x, y, 0)
+        m = o.modifiers.new('b', 'BOOLEAN'); m.object = c; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='b'); bpy.data.objects.remove(c)
+    o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=math.radians(30)); return o
+def cassa():
+    """Una cassa sola con due altoparlanti. I coni sono un pezzo a parte: la pagina li fa muovere. La faccia guarda chi sta seduto."""
+    bianco = mat('cassa_bianco', (.78, .79, .80), .38); nero = rilievo(mat('cassa_faccia', (.020, .023, .028), .62), 2600, .12, .0002); gomma = mat('cassa_gomma', (.012, .012, .014), .42); cono = rilievo(mat('cassa_cono', (.055, .060, .068), .5), 1800, .2, .0002); allu = mat('cassa_allu', (.60, .61, .62), .3, 1.); punta = mat('cassa_punta', (.030, .033, .038), .30)
+    L, H, P, X, R = .350, .152, .150, .0955, .0560
+    corpo = buca(lastra('c', L, H, P, H/2-.0005, bianco, .006, 24, 5), ((-X, 0), (X, 0)), R+.004, P-.03); faccia = buca(lastra('f', L-.017, H-.017, .0016, (H-.017)/2-.0005, nero, .0005, 24, 2, z=P-.0002), ((-X, 0), (X, 0)), R, P-.02)
+    pezzi, coni = [corpo, faccia], []
+    for x in (-X, X):
+        a = tornio('a', [(R+.0004, P-.03), (R+.0004, P+.0012), (R-.0008, P+.0024), (R-.0026, P+.0018), (R-.0030, P-.002)], allu, 72); a.location.x = x; pezzi.append(a)
+        g = tornio('g', [(R-.0028, P-.0020)]+[(R-.0070+.0042*math.cos(t), P-.0020+.0046*math.sin(t)) for t in [math.pi*i/8 for i in range(1, 8)]]+[(R-.0112, P-.0020)], gomma, 64)
+        c = tornio('c', [(R-.0112, P-.0020), (.030, P-.0095), (.0165, P-.0165)], cono, 64); d = tornio('d', [(.0165, P-.0165)]+[(.0165*math.cos(t), P-.0165+.0085*math.sin(t)) for t in [math.pi/2*i/7 for i in range(1, 8)]], punta, 48)
+        for o in (g, c, d): avanti(o).location.x = x; coni.append(o)
+    m = tornio('m', [(0, .008), (.0125, .008), (.0135, .0072), (.0138, 0)], allu, 48); m.rotation_euler.x = -math.pi/2; m.location = (.040, H/2-.0006, P*.5); pezzi.append(m)
+    for x in (-.03, -.012): b = tornio('b', [(0, .0012), (.0046, .0012), (.0052, 0)], nero, 32); b.rotation_euler.x = -math.pi/2; b.location = (x, H/2-.0002, P*.5); pezzi.append(b)
+    piede = lastra('p', .17, .10, .006, .03, nero, .001, 8); piede.rotation_euler.x = -math.pi/2; piede.location = (0, -H/2-.005, P*.5); pezzi.append(piede)
+    a, b = unisci('cassa', pezzi), unisci('coni', coni)
+    for o in (a, b): o.data.transform(Matrix.Rotation(math.pi/2, 4, 'X')); o.data.transform(Matrix.Translation((0, P/2, H/2+.005)))
+    return a, b
+def lampada():
+    """Un globo opalino su uno stelo sottile. Il globo è un pezzo a parte: di sera è lui la luce."""
+    v = mat('lampada', COLORI['taccuino'], .36); G, A = .062, .372
+    base = tornio('b', [(0, .0105), (.060, .0105), (.0655, .0088), (.0670, .005), (.0670, 0)][::-1], v, 72); base.location.x = .036
+    stelo = tornio('s', [(.0042, .008), (.0042, A)], v, 24); coppa = tornio('c', [(0, A-.006), (.0068, A-.006), (.0215, A+.0050), (.0222, A+.0068), (.0210, A+.0068)], v, 48)
+    globo = tornio('globo', [(G*math.sin(t), A+.0045+G-G*math.cos(t)) for t in [math.pi*i/40 for i in range(41)]], mat('globo', (.84, .84, .82), .22), 72)
+    return unisci('lampada', [base, stelo, coppa]), globo
+CENTRO_GLOBO = .372+.0045+.062
+def tavoletta():
+    allu = mat('tav_bordo', (.50, .51, .53), .32, 1.); vetro = mat('tav_vetro', (.004, .004, .006), .05); L, H = .2476, .1785
+    c = lastra('c', L, H, .0058, .0125, allu, .0013, 12, 4); v = lastra('v', L-.0024, H-.0024, .0003, .0114, vetro, z=.0057, n=12); o = avanti(tornio('o', [(0, 0), (.0014, 0)], mat('tav_lente', (.01, .012, .03), .03), 20)); o.location = (0, H/2-.0046, .00604)
+    return unisci('tavoletta', [c, v, o])
+def stilo():
+    b = mat('stilo', (.80, .80, .81), .34); p = [(0, 0), (.0034, .0002), (.0044, .0014), (.0044, .1480), (.0036, .1545), (.0014, .1642), (.0007, .1658), (0, .1661)]
+    return tornio('stilo', p, b, 28, 'X')
+def biglietti():
+    """Il mazzetto di biglietti da visita e quello in cima, che si alza."""
+    carta = mat('biglietto', (.82, .82, .82), .62); taglio = rilievo(mat('biglietti', (.80, .80, .80), .8), 1, .7, .0003, 'ShaderNodeTexWave', stira=(0, 0, 2400)); L, H = .088, .056
+    pila = lastra('biglietti', L, H, .0062, .0022, taglio, .0001, 5, 1); uno = lastra('biglietto', L, H, .00055, .0022, carta, .0001, 5, 1); return pila, uno
 
 def insegna(segno, spesso=4.2, smusso=.55):
     """Il logo in rilievo: tre strati e il nome, nelle unità del disegno, con l'origine al centro del segno e la faccia verso chi guarda."""

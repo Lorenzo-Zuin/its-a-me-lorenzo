@@ -5,7 +5,7 @@ import Musica from '@/componenti/Musica.astro';
 import Spotify from '@/componenti/Spotify.astro';
 import { contatti, persona } from '@/data/persona';
 import { plugin, progetto } from '@/data/progetti';
-import { collegamento, righe, ritorno, segni } from '@/data/moka';
+import { collegamento, ritorno } from '@/data/moka';
 import Marchio from '@/marchio/Marchio.astro';
 import Strati from '@/marchio/Strati.astro';
 import colori from '@/marchio/colori.json';
@@ -13,8 +13,8 @@ import colori from '@/marchio/colori.json';
 const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['plugin', 'Plugin'], ['chi-sono', 'Chi sono'], ['batteria', 'Batteria'], ['musica', 'Musica'], ['contatti', 'Contatti']] as const;
 const link = (id: 'bucklet' | 'docs' | 'zenit' | 'plugin') => progetto(id).link!;
 const sito = (id: 'bucklet' | 'docs' | 'zenit') => ({ id, nome: progetto(id).nome, ...progetto(id).sito! });
-const docs = sito('docs'), siti = { bucklet: sito('bucklet'), zenit: sito('zenit'), docs: { ...docs, pagina: docs.href + collegamento, ritorno: docs.href + ritorno, largo: 1200 } };
-const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.map((c) => ({ nome: c.nome, testo: c.testo })) };
+const docs = sito('docs'), siti = { bucklet: sito('bucklet'), zenit: sito('zenit'), docs: { ...docs, pagina: docs.href + collegamento, ritorno: docs.href + ritorno, alta: '/scrivania/docs-alta.webp' } };
+const dati = { siti, plugin: plugin.map((p) => p.nome), persona: { nome: persona.nome, mestiere: persona.mestiere, luogo: persona.luogo }, canali: contatti.map((c) => ({ nome: c.nome, testo: c.testo })) };
 ---
 
 <Base titolo={`${persona.nome}, la scrivania`} descrizione="La scrivania di Lorenzo Zuin, software engineer a Venezia: ogni oggetto apre un progetto o una passione." carattere="outfit" tinta={colori.muro} immagine="/scrivania/anteprima.jpg">
@@ -28,7 +28,7 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
         r.classList.add('viva');
         // I file della scena partono subito, senza aspettare il programma che li usa.
         var o = r.dataset.ora, larga = matchMedia('(min-width: 1000px)').matches;
-        ['geometria.bin', 'legno.webp', 'ombre.webp', 'curva.png', 'luce-' + o + '.webp', 'muro-' + o + '.webp', 'oggetti-' + o + (larga ? '-4' : '-2') + '.webp'].forEach(function (f) {
+        ['geometria.bin', 'docs.webp', 'legno.webp', 'ombre.webp', 'curva.png', 'luce-' + o + '.webp', 'muro-' + o + '.webp', 'oggetti-' + o + (larga ? '-4' : '-2') + '.webp'].forEach(function (f) {
           var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '/scrivania/' + f; document.head.append(l);
         });
         r.riserva = setTimeout(function () { if (!r.classList.contains('pronta')) r.classList.remove('viva'); }, 20000);
@@ -40,7 +40,7 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
   <header class="scena">
     <picture>
       <source media="(max-width: 999px) and (orientation: portrait)" srcset="/scrivania/ferma-alta.webp" width="1080" height="1080" />
-      <img class="ferma" src="/scrivania/ferma.webp" width="1920" height="1200" alt="La scrivania vista dall’alto: portatile, telefono, stereo, taccuino, cartellina, mazzo di carte, bacchette e una cartolina di Venezia." loading="lazy" />
+      <img class="ferma" src="/scrivania/ferma.webp" width="1920" height="1200" alt="La scrivania vista dall’alto: portatile, telefono, tablet, cassa, taccuino, mazzo di carte, bacchette e biglietti da visita." loading="lazy" />
     </picture>
     <canvas id="scena" aria-hidden="true"></canvas>
     <h1>{persona.nome}</h1>
@@ -49,7 +49,7 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
   </header>
 
   <div class="schermi">
-    {(['portatile', 'telefono'] as const).map((s) => <div class="schermo" data-schermo={s}><div class="telo"><Marchio class="gira" /></div></div>)}
+    {(['portatile', 'telefono', 'tavoletta'] as const).map((s) => <div class="schermo" data-schermo={s}><div class="telo"><Marchio class="gira" /></div></div>)}
     <div class="cornice" inert>
       <Marchio /><b></b>
       <a href={link('zenit').href} rel="noopener" target="_blank"><span></span><i>Apri</i></a>
@@ -86,11 +86,11 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
     <section id="docs" aria-labelledby="t-docs">
       <h2 id="t-docs" tabindex="-1">Docs Review</h2>
       <p>Pagina web per annotare un documento. Ogni segno diventa una riga del brief da dare a un’AI. Il documento resta nel browser.</p>
-      <ol class="brief" role="list" data-brief>{segni.map((s) => <li><b>{s.dove}</b> {s.che}</li>)}</ol>
+      {siti.docs.dentro && <p class="solo-viva se-risponde">Sul tablet c’è l’app vera, con un documento già annotato.</p>}
+      <p class="carica" role="status">L’app si sta caricando.</p>
       <p class="guasto" role="status">Il sito non risponde.</p>
       <div class="azioni">
-        {siti.docs.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto hidden>A tutto schermo</button>}
-        {siti.docs.dentro && <button type="button" class="tasto solo-viva" data-sul-portatile>Provalo sul portatile</button>}
+        {siti.docs.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>A tutto schermo</button>}
         <a class="tasto sobrio" href={link('docs').href}>{link('docs').testo}</a>
       </div>
       <a class="chiudi" href="#">Chiudi</a>
@@ -99,7 +99,7 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
     <section id="zenit" aria-labelledby="t-zenit">
       <h2 id="t-zenit" tabindex="-1">ZENIT Lab</h2>
       <p>Il sito di uno studio di pole dance e discipline aeree a Mestre. HTML e CSS, senza framework.</p>
-      {siti.zenit.dentro && <p class="solo-viva se-risponde">Sullo schermo del portatile c’è il sito vero: si scorre e si usa da lì.</p>}
+      {siti.zenit.dentro && <p class="solo-viva se-risponde">Sul portatile c’è il sito vero: si scorre e si usa da lì.</p>}
       <p class="guasto" role="status">Il sito non risponde.</p>
       <div class="azioni">
         {siti.zenit.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>A tutto schermo</button>}
@@ -220,8 +220,6 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
   main h2:focus-visible { outline: none; }
   main p a { text-underline-offset: 0.2em; }
   .azioni { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .brief { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-  .brief b { font-weight: 600; }
   .schede { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .schede button { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--tenue); color: var(--scritto); font-weight: 500; cursor: pointer; transition: background-color 0.2s, scale 0.35s var(--molla); }
   .schede button:hover { background: var(--tenue-su); }
@@ -257,10 +255,10 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
   .viva .cartello.su { opacity: 1; }
   .viva .solo-viva:not([hidden]) { display: block; }
   .viva span.solo-viva:not([hidden]) { display: inline; }
-  .viva [data-guasto] .se-risponde, section:not([data-guasto]) .guasto { display: none !important; }
+  .viva [data-guasto] .se-risponde, section:not([data-guasto]) .guasto, section:not([data-attesa]) .carica { display: none !important; }
   .viva .tasto.solo-viva:not([hidden]) { display: inline-flex; }
 
-  /* I siti veri, distesi sul vetro del portatile e del telefono. */
+  /* I siti veri, distesi sul vetro del portatile, del telefono e del tablet. */
   .viva .schermi { position: fixed; inset: 0; z-index: 1; display: block; overflow: hidden; pointer-events: none; }
   .schermo { position: absolute; top: 0; left: 0; overflow: hidden; transform-origin: 0 0; visibility: hidden; opacity: 0; background: var(--notte); transition: opacity 0.2s, visibility 0s 0.2s; }
   .schermo.su { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.45s, visibility 0s; }
@@ -285,7 +283,7 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
   .cornice :focus-visible { outline-offset: -5px; }
   .cornice button:focus-visible { outline-color: var(--notte); }
 
-  .viva .alto { position: fixed; z-index: 2; top: max(0.75rem, env(safe-area-inset-top)); right: max(0.75rem, env(safe-area-inset-right)); display: flex; gap: 0.5rem; }
+  .viva .alto { transition: opacity 0.3s, translate 0.5s var(--esce), visibility 0.3s; position: fixed; z-index: 2; top: max(0.75rem, env(safe-area-inset-top)); right: max(0.75rem, env(safe-area-inset-right)); display: flex; gap: 0.5rem; }
   .viva .alto .musica { position: static; border-radius: 999px; font-weight: 500; }
   .viva .luce { display: flex; align-items: center; min-height: 48px; padding: 0 1.15rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.2s; }
   .viva .luce:hover { background: var(--comando-su); }
@@ -307,8 +305,6 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
   .viva main > section.aperto { visibility: visible; opacity: 0.999; translate: 0 0; transition: translate 0.65s var(--esce) 0.15s, opacity 0.35s 0.15s, visibility 0s; }
   .viva .chiudi { position: absolute; top: clamp(1.15rem, 1.9vw, 1.7rem); right: clamp(0.9rem, 1.5vw, 1.4rem); display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--tenue); color: var(--scritto); font-weight: 500; text-decoration: none; }
   .viva .chiudi:hover { background: var(--tenue-su); }
-  .viva .brief li { opacity: 0.32; transition: opacity 0.4s; }
-  .viva .brief li.fatto { opacity: 1; }
   /* Sotto un sito a tutto schermo il resto della pagina non si vede e non si tocca. */
   .viva.grande :is(.barra, .alto), .viva.grande main > section { visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0s 0.2s; }
 
@@ -322,6 +318,8 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
     .viva .voci li { scroll-snap-align: start; }
     .viva .voci a { background: #11314f; }
     .aperta .barra { opacity: 0; translate: 0 100%; pointer-events: none; }
+    /* Con un pannello aperto lo spazio in alto è dell'oggetto. */
+    .viva.aperta .alto { visibility: hidden; opacity: 0; translate: 0 -120%; }
     .viva main > section.larga { width: auto; }
     .viva main > section { inset: auto 0 0; width: auto; max-height: 56svh; padding: 1.3rem 1.1rem max(1.3rem, env(safe-area-inset-bottom)); border-radius: var(--pannello) var(--pannello) 0 0; gap: 0.8rem; translate: 0 100%; }
     .viva main h2 { font-size: clamp(1.9rem, 8.6vw, 2.5rem); padding-right: 6rem; line-height: 1.1; }
@@ -331,6 +329,6 @@ const dati = { siti, righe, plugin: plugin.map((p) => p.nome), canali: contatti.
     .cornice i { display: inline; }
   }
   @media (min-width: 1000px) and (max-width: 1240px) { .viva .barra p { display: none; } }
-  @media (max-width: 999px) and (min-aspect-ratio: 5/4) { .viva .barra p { display: none; } .viva .barra { min-height: 56px; overflow-x: auto; justify-content: start; gap: 0.6rem; } .viva main > section { max-height: calc(100% - 56px - 1.5rem); top: 0.75rem; width: min(24rem, 46vw); } }
+  @media (max-width: 999px) and (min-aspect-ratio: 5/4) { .viva .barra p { display: none; } .viva .barra { min-height: 56px; overflow-x: auto; justify-content: start; gap: 0.6rem; } .viva main > section { max-height: calc(100% - 56px - 1.5rem); top: 0.75rem; width: min(24rem, 46vw); padding-block: 1.1rem; gap: 0.7rem; } .viva main > section p { font-size: 1rem; line-height: 1.4; } }
   @media (prefers-reduced-motion: reduce) { .marchio use { animation: none !important; } }
 </style>

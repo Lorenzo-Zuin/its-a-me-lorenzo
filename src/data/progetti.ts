@@ -51,7 +51,7 @@ export const progetti: Progetto[] = [
       ['Oggi', 'Online, senza account'],
     ],
     link: { testo: 'Apri Docs Review', href: 'https://docs-review.lorenzozuin.com' },
-    sito: { href: 'https://docs-review.lorenzozuin.com/', dentro: true, immagine: '' },
+    sito: { href: 'https://docs-review.lorenzozuin.com/', dentro: true, immagine: '/scrivania/docs.webp' },
   },
   {
     id: 'zenit',

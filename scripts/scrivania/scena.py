@@ -4,22 +4,17 @@ from mathutils import Vector, Matrix
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI)
 import mod; from mod import *
 mod.RIS = QUI+'/font'; PH = QUI+'/modelli'; SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
-FERMI = []; MOSSI = []
+CASSA = (-.56, .265, 0, 15); LAMPADA = (.585, .255, 0, 20)
 
-def poggia(o, x, y, z=0., gradi=0., scala=1., corica=None):
-    """Origine al centro della base, poi appoggia l'oggetto a quota z."""
-    o.data.transform(o.matrix_world); o.matrix_world = Matrix()
-    if corica: o.data.transform(Matrix.Rotation(math.radians(corica[1]), 4, corica[0]))
-    c = [v.co for v in o.data.vertices]; mi = [min(q[i] for q in c) for i in range(3)]; ma = [max(q[i] for q in c) for i in range(3)]
-    o.data.transform(Matrix.Translation((-(mi[0]+ma[0])/2, -(mi[1]+ma[1])/2, -mi[2]))); return metti(o, x, y, z, gradi, scala)
 def costruisci():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     O = {}
     # Piano, tappetino, muro
     legno = mat('legno', rug=.42); n, l = legno.node_tree.nodes, legno.node_tree.links
     c = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value[2] = math.pi/2; mp.inputs['Scale'].default_value = (1/.95,)*3; l.new(c.outputs['Object'], mp.inputs[0])
+    chiaro = QUI+'/out/legno_2k.jpg'; os.makedirs(QUI+'/out', exist_ok=True); schiarisci(f'{PH}/oak_veneer_01/textures/oak_veneer_01_diff_2k.jpg', chiaro)
     for k, su in (('diff', 'Base Color'), ('arm', None), ('nor_gl', None)):
-        t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(f'{PH}/oak_veneer_01/textures/oak_veneer_01_{k}_2k.jpg'); l.new(mp.outputs[0], t.inputs[0])
+        t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(chiaro if k == 'diff' else f'{PH}/oak_veneer_01/textures/oak_veneer_01_{k}_2k.jpg'); l.new(mp.outputs[0], t.inputs[0])
         if k == 'diff': l.new(t.outputs[0], n['Principled BSDF'].inputs[su])
         else: t.image.colorspace_settings.name = 'Non-Color'
         if k == 'arm': sp = n.new('ShaderNodeSeparateColor'); l.new(t.outputs[0], sp.inputs[0]); l.new(sp.outputs[1], n['Principled BSDF'].inputs['Roughness'])
@@ -41,30 +36,14 @@ def costruisci():
     O['tazza'] = metti(tazza(), .315, .105, 0, -35)
     for i, (t, r, x, y, z, g) in enumerate((('2', .0129, .335, -.245, .003, 20), ('1', .0116, .3345, -.2445, .0052, -40), ('50', .0121, .362, -.262, .003, 75), ('5', .0106, .325, -.285, .003, 10))): O[f'moneta_{i+1}'] = metti(moneta(f'moneta_{i+1}', t, r), x, y, z, g)
     for i, (x, y, g, r) in enumerate(((-.055, -.300, 25, (0, 0, 0)), (-.026, -.318, -17, (math.pi/2, 0, 0)))): d = metti(dado(f'dado_{i+1}'), x, y, .003+.00775, g); d.data.transform(Matrix.Rotation(r[0], 4, 'X')); O[f'dado_{i+1}'] = d
-    # Modelli CC0 di Poly Haven
-    st = importa(PH, 'boombox')[0]; st.name = 'stereo'; metti(st, -.56, .255, 0, 15, .60); O['stereo'] = st
-    la = importa(PH, 'desk_lamp_arm_01')[0]; la.name = 'lampada'; metti(la, .640, .285, 0, 122, .84); O['lampada'] = la
+    # La cassa, la lampada, il tablet con la sua penna, i biglietti da visita
+    ca, co = cassa(); metti(ca, *CASSA); metti(co, *CASSA); O['cassa'] = ca; O['coni'] = co
+    la, gl = lampada(); metti(la, *LAMPADA); metti(gl, *LAMPADA); O['lampada'] = la; O['globo'] = gl
+    O['tavoletta'] = metti(tavoletta(), -.262, -.158, .003, 5)
+    O['stilo'] = metti(stilo(), -.098, -.245, .003+.0044, 80)
+    pi, bi = biglietti(); metti(pi, .605, -.335, 0, 13); metti(bi, .605, -.335, .0062, 13); O['biglietti'] = pi; O['biglietto'] = bi
+    # Un modello CC0 di Poly Haven
     pi = unisci('pianta', importa(PH, 'potted_plant_04')); metti(pi, .815, .13, 0, 40, .95); O['pianta'] = pi
-    cl = importa(PH, 'clipboard')[0]; cl.name = 'cartellina'; metti(cl, -.300, -.140, .0032, 8, .92); O['cartellina'] = cl
-    # Il foglio nella cartellina: bianco, il testo e i segni li disegna la pagina.
-    carta = mat('foglio', (.82, .82, .80), .85); fo = lastra('foglio', .190, .262, .0006, .0008, carta, 0, 2); uv = fo.data.uv_layers.new(name='foglio')
-    for l in fo.data.loops: v = fo.data.vertices[l.vertex_index].co; uv.data[l.index].uv = (v.x/.190+.5, v.y/.262+.5)
-    fo.location = (-.300+.0045, -.140-.0125*1.6, .0075); fo.rotation_euler.z = math.radians(8.6); O['foglio'] = fo
-    per = {o.name.replace('stationery_supplies_', ''): o for o in importa(PH, 'stationery_supplies', ['pencilcup', 'pencil_new_a', 'pencil_new_b', 'pencil_used', 'pen_blue', 'pen_red', 'eraser'])}
-    O['portapenne'] = poggia(per['pencilcup'], .335, .325, 0, 20, 1.05); O['portapenne'].name = 'portapenne'
-    for i, (k, gx, gy, gz) in enumerate((('pencil_new_a', 14, 5, 0), ('pencil_new_b', -9, 12, 90), ('pencil_used', 6, -14, 200), ('pen_blue', -13, -6, 300))):
-        o = per[k]; poggia(o, 0, 0, corica=('Y', 90 if k.startswith('pencil') else -90)); o.rotation_euler = (math.radians(gx), math.radians(gy), math.radians(gz)); o.location = (.335+math.radians(gy)*.03, .325-math.radians(gx)*.03, .004); o.name = f'matita_{i+1}'; O[o.name] = o
-    O['penna_rossa'] = poggia(per['pen_red'], -.125, -.150, .003, 78); O['penna_rossa'].name = 'penna_rossa'
-    O['gomma'] = poggia(per['eraser'], .245, .235, 0, -25); O['gomma'].name = 'gomma'
-    fg = importa(PH, 'office_notepads', ['sticky_stack'])[0]; O['foglietti'] = poggia(fg, -.265, .125, 0, -8); fg.name = 'foglietti'
-    ca = importa(PH, 'postcard_set_01', ['postcard_13'])[0]; ca.name = 'cartolina'; poggia(ca, .60, -.345, 0, 13, .95, ('X', -90)); O['cartolina'] = ca
-    ch = importa(PH, 'chess_set', ['piece_knight_white_01'])[0]; ch.name = 'cavallo'; poggia(ch, .475, .085, 0, 150, .95); O['cavallo'] = ch
-    # Il cavo del portatile, che scende dietro il piano
-    cu = bpy.data.curves.new('cavo', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .0021; cu.bevel_resolution = 3; sp = cu.splines.new('BEZIER'); pp = [(-.168, .235, .006), (-.235, .262, .0022), (-.262, .335, .0022), (-.215, .40, .0022), (-.235, .462, .0022), (-.235, .475, -.05)]
-    sp.bezier_points.add(len(pp)-1)
-    for b_, p_ in zip(sp.bezier_points, pp): b_.co = p_; b_.handle_left_type = b_.handle_right_type = 'AUTO'
-    cv = bpy.data.objects.new('cavo', cu); bpy.context.collection.objects.link(cv); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(cv.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(cv)
-    me.materials.clear(); me.materials.append(mat('cavo', (.62, .62, .62), .5)); cv = bpy.data.objects.new('cavo', me); bpy.context.collection.objects.link(cv); O['cavo'] = cv
     return O
 
 def luce(modo, O):
@@ -90,14 +69,10 @@ def luce(modo, O):
         asse(-W, W, .12-t, .12+t); o = oggetto('finestra', bm, nero, None); o.visible_camera = False; o.visible_glossy = False; o.visible_diffuse = False
     else:
         bg.inputs[0].default_value = (.20, .27, .46, 1); bg.inputs[1].default_value = .46
-        L = O['lampada']; q = L.matrix_world; testa, verso = lampadina(L); print('lampadina', [round(x, 4) for x in testa], [round(x, 3) for x in verso])
-        nuova('bulbo', 'SPOT', testa, testa+verso, energy=15, spot_size=math.radians(150), spot_blend=.55, shadow_soft_size=.028, color=(1, .66, .36))
+        # Il globo è acceso e non fa ombra a sé stesso
+        g = O['globo']; g.visible_shadow = False; m = g.data.materials[0].node_tree.nodes['Principled BSDF'].inputs; m['Emission Color'].default_value = (1, .80, .56, 1); m['Emission Strength'].default_value = 1.9
+        x, y, z = LAMPADA[0], LAMPADA[1], CENTRO_GLOBO; nuova('bulbo', 'POINT', (x, y, z), (x, y, 0), energy=17, shadow_soft_size=.055, color=(1, .72, .45))
         nuova('luna', 'AREA', (-2.0, -.6, 1.7), (0, 0, 0), energy=34, size=1.3, color=(.52, .66, 1))
-def lampadina(L):
-    """Centro della lampadina e direzione del paralume, misurati sul modello."""
-    M = L.matrix_world; c, d = Vector((-.012, .190, .655)), Vector((-.16, .42, -.89)).normalized()
-    return M @ (c+d*.045), (M.to_3x3() @ d).normalized()
-
 def camera(nome, dove, verso, fov, W, H, verticale=True):
     c = bpy.data.cameras.new(nome); o = bpy.data.objects.new(nome, c); bpy.context.collection.objects.link(o); o.location = dove
     o.rotation_euler = (Vector(verso)-Vector(dove)).to_track_quat('-Z', 'Y').to_euler(); c.sensor_fit = 'VERTICAL'; c.angle = math.radians(fov); c.clip_start = .02; return o

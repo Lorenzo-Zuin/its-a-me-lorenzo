@@ -5,12 +5,11 @@ QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; sys.path.i
 SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
 bpy.ops.wm.open_mainfile(filepath=QUI+'/scena.blend'); O = {o.name: o for o in bpy.data.objects if 'pezzo' in o}
 W = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # da Blender al web
-MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'penna_rossa', 'cartolina']
+MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'biglietto']
 pezzi, dati, scatole = [], [], {}
-def triangoli(o, M, tieni=lambda f: True):
+def triangoli(o, M):
     me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['atlante'].data if 'atlante' in me.uv_layers else None; P, U = [], []; gira = M.determinant() < 0
     for t in me.loop_triangles:
-        if not tieni(t): continue
         for l in (t.loops[::-1] if gira else t.loops): P.append(M @ me.vertices[me.loops[l].vertex_index].co); U.append(tuple(uv[l].uv) if uv else (0, 0))
     return P, U
 def aggiungi(nome, P, U, dove=None, rot=None):
@@ -30,9 +29,9 @@ def aggiungi(nome, P, U, dove=None, rot=None):
 P, U = [], []
 for k, o in O.items():
     c = [W @ (o.matrix_world @ Vector(b)) for b in o.bound_box]; scatole[k] = [[round(min(q[i] for q in c), 4) for i in range(3)], [round(max(q[i] for q in c), 4) for i in range(3)]]
-    if k in MOBILI+['piano', 'tappeto', 'muro', 'tazza']: continue
-    p, u = triangoli(o, W @ o.matrix_world, (lambda f: f.material_index != 1) if k == 'stereo' else (lambda f: True)); P += p; U += u
-aggiungi('fissi', P, U); aggiungi('coni', *triangoli(O['stereo'], W @ O['stereo'].matrix_world, lambda f: f.material_index == 1))
+    if k in MOBILI+['piano', 'tappeto', 'muro', 'tazza', 'coni']: continue
+    p, u = triangoli(o, W @ o.matrix_world); P += p; U += u
+aggiungi('fissi', P, U); 
 for k in MOBILI:
     o = O[k]; M = o.matrix_world; loc, rot, sca = M.decompose(); S = Matrix.Diagonal((*sca, 1)); L = W @ S  # la mesh ruotata nel verso del web, il giro resta fuori
     q = (W.to_quaternion() @ rot @ W.to_quaternion().inverted()); p, u = triangoli(o, L)
@@ -40,7 +39,7 @@ for k in MOBILI:
         h = max(v.y for v in p); p2 = [Vector((v.x, h-v.y, v.z)) for v in p]
         for i in range(0, len(p), 3): p += [p2[i], p2[i+2], p2[i+1]]; u += [u[i], u[i+2], u[i+1]]
     aggiungi(k, p, u, W @ loc, (q.x, q.y, q.z, q.w))
-for k in ('piano', 'tappeto', 'muro', 'tazza'): aggiungi(k, *triangoli(O[k], W @ O[k].matrix_world))
+for k in ('coni', 'piano', 'tappeto', 'muro', 'tazza'): aggiungi(k, *triangoli(O[k], W @ O[k].matrix_world))
 # L'insegna: nelle unità del logo, la pagina la mette sul muro e la muove.
 for k, o in mod.insegna(json.load(open(SITO+'/src/marchio/segno.json'))).items(): aggiungi(k, *triangoli(o, W), (0, 0, 0), (0, 0, 0, 1))
 testa = json.dumps(dict(pezzi=pezzi, scatole=scatole), separators=(',', ':')).encode(); testa += b' '*(-len(testa) % 4)

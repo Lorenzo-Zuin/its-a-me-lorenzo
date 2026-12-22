@@ -1,6 +1,6 @@
 /** La scrivania: camera, tocchi, pannelli e ciclo di disegno. Gli oggetti e le loro animazioni stanno in voci.ts. */
-import { Palco, Vec3, giraX, type Ora } from './palco';
-import { Ombre, PORTATILE, crea, luceCarta, type Raggio, type Vista, type Voce } from './voci';
+import { LAMPADINA, Palco, Vec3, giraX, type Ora } from './palco';
+import { Ombre, crea, luceCarta, luceSchermo, type Raggio, type Vista, type Voce } from './voci';
 import { Schermi, type Sito } from './schermi';
 import colori from '@/marchio/colori.json';
 import { Inseguitore, limita, liscia, misto } from './moto';
@@ -14,7 +14,7 @@ const pannelli = new Map([...document.querySelectorAll<HTMLElement>('main > sect
 const legami = [...document.querySelectorAll<HTMLAnchorElement>('.voci a')];
 
 let ora: Ora = radice.dataset.ora === 'sera' ? 'sera' : 'giorno';
-const TINTE: Record<Ora, Terna> = { giorno: [0.985, 0.965, 0.925], sera: [0.87, 0.82, 0.78] };
+const TINTE: Record<Ora, Terna> = { giorno: [0.975, 0.97, 0.95], sera: [0.86, 0.83, 0.8] };
 
 async function avvia() {
   const palco = new Palco(tela, matchMedia('(min-width: 1000px)').matches), ombre = new Ombre(palco), { camera } = palco;
@@ -23,25 +23,25 @@ async function avvia() {
   let salto = 0; const adesso = () => performance.now() / 1000 + salto; // il salto serve solo alle prove
   let viva = true;
   let suono: typeof import('@/suoni/musica') | null = null; void import('@/suoni/musica').then((m) => { suono = m; });
-  const brief = [...document.querySelectorAll('[data-brief] li')], schede = [...document.querySelectorAll<HTMLButtonElement>('[data-plugin] [role=tab]')];
-  const leggiDati = JSON.parse($<HTMLScriptElement>('#dati').textContent!) as { righe: string[]; plugin: string[]; canali: { nome: string; testo: string }[]; siti: Record<'bucklet' | 'docs' | 'zenit', Sito> };
+  const schede = [...document.querySelectorAll<HTMLButtonElement>('[data-plugin] [role=tab]')];
+  const leggiDati = JSON.parse($<HTMLScriptElement>('#dati').textContent!) as { plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; siti: Record<'bucklet' | 'docs' | 'zenit', Sito> };
   const { insegna } = palco, schermi = new Schermi(palco, $('.schermi'), () => { contati = somma = 0; sveglia(); }), { siti } = leggiDati;
-  const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, bande: () => suono?.bande() ?? [], segna: (n) => brief.forEach((b, i) => b.classList.toggle('fatto', i < n)), scegli: (i) => schede[i]?.click() });
+  const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, bande: () => suono?.bande() ?? [], scegli: (i) => schede[i]?.click() });
   const voce = (id: string | null) => voci.find((v) => v.id === id) ?? null;
   const pronte = new Map<string, Promise<void>>();
-  const LAMPADA: [Terna, Terna][] = [[[0.39, 0.42, -0.31], [0.63, 0.68, -0.05]], [[0.6, 0, -0.33], [0.7, 0.3, -0.2]]];
+  const LAMPADA: [Terna, Terna][] = [[[0.52, 0.375, -0.32], [0.65, 0.505, -0.19]], [[0.57, 0.02, -0.27], [0.6, 0.38, -0.24]], [[0.53, 0, -0.355], [0.705, 0.02, -0.18]]];
   schede.forEach((s, i) => s.addEventListener('click', () => { (voce('plugin') as Voce & { scelta: number }).scelta = i; }));
 
-  await voce('docs')!.prepara!(); pronte.set('docs', Promise.resolve()); // il documento è già sulla cartellina
+  await voce('docs')!.prepara!(); pronte.set('docs', Promise.resolve()); // l'app è già sullo schermo del tablet
 
   // ---- Camera ------------------------------------------------------------------------------------------------------------
   let l = 1, a = 1, stretta = false, attiva: Voce | null = null, fascia = 0, pannelloL = 0, pannelloA = 0;
-  let prova = false; // Docs Review: dal foglio al portatile, dove c'è l'app vera
-  let pan = 0, panMeta = 0, panV = 0, girX = 0, girY = 0;
+  // Sul telefono la vista parte da qui: portatile, tablet, mazzo e telefono stanno tutti dentro.
+  const CENTRO = -0.068; let pan = CENTRO, panMeta = CENTRO, panV = 0, girX = 0, girY = 0;
   const tang = Math.tan((36 * G) / 2);
   const casa = (): number[] => {
     const asp = l / a;
-    if (stretta) { const d = limita(Math.max(0.335 / (tang * asp), (1.71 * a) / (a - fascia - 72)), 1.9, 2.8); return [panMeta, 0.13, -0.07, 0, 33 * G, d, 0, fascia / a - 0.05]; } // tra i pulsanti e la barra stanno il nome e il tappetino
+    if (stretta) { const d = limita(Math.max(0.382 / (tang * asp), (1.71 * a) / (a - fascia - 72)), 1.9, 2.9); return [panMeta, 0.13, -0.07, 0, 34 * G, d, 0, fascia / a - 0.05]; } // tra i pulsanti e la barra stanno il nome e il tappetino
     return [0, 0.15, -0.07, 0, 28 * G, limita(0.88 / (tang * asp), (1.5 / (1 - fascia / a)) * 1.01, 2.5), 0, fascia / a];
   };
   const inquadra = (v: Vista): number[] => {
@@ -50,7 +50,6 @@ async function avvia() {
     const d = Math.max(v.alta / 2 / tang / (lib.a / a), v.largo / 2 / (tang * (l / a)) / (lib.l / l)) * 1.1;
     return [...v.mira, v.angolo, v.alto, d, (2 * (lib.x + lib.l / 2)) / l - 1, (2 * (lib.y + lib.a / 2)) / a - 1];
   };
-  const vista = (v: Voce) => (prova && v.id === 'docs' ? PORTATILE : v.vista);
   const camera8 = new Inseguitore([0, 0.2, -0.1, 0, 40 * G, 3, 0, 0]);
   const punta = (x: Float64Array) => {
     const az = x[3]! + girX, el = limita(x[4]! + girY, 0.05, 1.45), d = x[5]!, m = [x[0]!, x[1]!, x[2]!] as const;
@@ -62,14 +61,14 @@ async function avvia() {
 
   const misura = () => {
     tela.style.width = tela.style.height = ''; // ogl scrive le sue misure sulla tela: valgono quelle del foglio di stile
-    l = tela.clientWidth || innerWidth; a = tela.clientHeight || innerHeight; stretta = l < 1000 && l / a < 1.25;
+    l = tela.clientWidth || innerWidth; a = tela.clientHeight || innerHeight; stretta = palco.stretta = l < 1000 && l / a < 1.25;
     palco.renderer.dpr = Math.min(devicePixelRatio, 2) * qualita; palco.renderer.setSize(l, a); tela.style.width = tela.style.height = '';
     fascia = $<HTMLElement>('.barra').offsetHeight;
     const p = attiva && pannelli.get(attiva.id); pannelloL = p ? p.offsetWidth + 24 : 0; pannelloA = p ? p.offsetHeight : 0;
     // L'insegna: centro del segno e metri per unità del disegno. Con il nome è larga 735 unità.
-    if (stretta) insegna.metti(-0.199, 0.36, 0.00077); else insegna.metti(-0.7, 0.402, 0.00099);
+    if (stretta) insegna.metti(-0.268, 0.385, 0.00088); else insegna.metti(-0.7, 0.402, 0.00099);
     schermi.finestra(l, a);
-    if (attiva) { const d = inquadra(vista(attiva))[5]!; for (const v of schermi.tutti) v.atteso = (v.l / (2 * tang * d)) * a; }
+    if (attiva) { const d = inquadra(attiva.vista)[5]!; for (const v of schermi.tutti) v.atteso = ((v === schermi.tavoletta && stretta ? v.a : v.l) / (2 * tang * d)) * a; }
   };
   let qualita = 1;
 
@@ -81,12 +80,12 @@ async function avvia() {
     const nuova = voce(id); if (nuova === attiva) return;
     const prima = attiva; attiva = nuova; indica(null);
     if (schermi.grande) schermi.riduci();
-    if (prima) { provaDocs(false); schermi.portatile.chiudi(); schermi.telefono.chiudi(); const p = pannelli.get(prima.id)!; p.classList.remove('aperto'); p.inert = true; }
+    if (prima) { for (const x of schermi.tutti) x.chiudi(); const p = pannelli.get(prima.id)!; p.classList.remove('aperto'); p.inert = true; }
     radice.classList.toggle('aperta', !!attiva);
     legami.forEach((x) => { if (x.hash === `#${attiva?.id}`) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
     if (attiva) {
       const v = attiva, p = pannelli.get(v.id)!; p.inert = false; p.classList.add('aperto'); p.scrollTop = 0; if (v.q <= 0) v.t = 0;
-      if (v.id === 'zenit') schermi.portatile.apri(siti.zenit); if (v.id === 'bucklet') schermi.telefono.apri(siti.bucklet);
+      if (v.id in siti) schermi.di(v.id).apri(siti[v.id as keyof typeof siti]);
       void prepara(v); if (gesto) { daFuoco ??= document.activeElement as HTMLElement; $<HTMLElement>('h2', p).focus({ preventScroll: true }); }
       if (stretta) panMeta = pan = limita(v.vista.mira[0], -0.6, 0.6);
       if (v.id === 'musica' && gesto) void import('@/suoni/musica').then((m) => { if (!m.suona()) void m.accendi(); });
@@ -94,18 +93,11 @@ async function avvia() {
     void import('@/suoni/musica').then((m) => { m.colora(({ docs: 'docs', zenit: 'zenit', bucklet: 'bucklet', plugin: 'plugin' } as Record<string, string>)[id ?? ''] ?? ''); m.tac(attiva ? 1 : 0.75); });
     misura(); sveglia();
   };
-  // Docs Review: il foglio è l'assaggio, sul portatile si apre l'app vera con lo stesso documento.
-  const tastoDocs = $<HTMLButtonElement>('[data-sul-portatile]'), tuttoDocs = $<HTMLButtonElement>('#docs [data-tutto]');
-  const provaDocs = (si: boolean) => {
-    if (si === prova) return; prova = si; tastoDocs.textContent = si ? 'Torna al foglio' : 'Provalo sul portatile'; tastoDocs.classList.toggle('sobrio', si); tuttoDocs.hidden = !si;
-    if (si) schermi.portatile.apri(siti.docs); else schermi.portatile.chiudi(); misura(); sveglia();
-  };
-  tastoDocs.addEventListener('click', () => { if (attiva?.id === 'docs') provaDocs(!prova); });
   // «Riduci» torna indietro anche nella cronologia, tranne quando nel sito si è cambiata pagina: allora il passo indietro è del sito.
   let passi = 0; const riduci = () => { if (!schermi.grande) return; const pulita = history.state?.grande && history.length === passi; schermi.riduci(); if (pulita) history.back(); };
   $('.cornice button').addEventListener('click', riduci);
   document.querySelectorAll<HTMLButtonElement>('[data-tutto]').forEach((b) => b.addEventListener('click', () => {
-    history.pushState({ grande: 1 }, '', location.href); passi = history.length; schermi.ingrandisci(b.closest('section')!.id === 'bucklet' ? schermi.telefono : schermi.portatile);
+    history.pushState({ grande: 1 }, '', location.href); passi = history.length; schermi.ingrandisci(schermi.di(b.closest('section')!.id));
   }));
   const vai = (id: string | null) => { if ((attiva?.id ?? null) === id) return; history.pushState(null, '', id ? `#${id}` : location.pathname + location.search); mostra(id, true); };
   addEventListener('popstate', () => {
@@ -177,7 +169,7 @@ async function avvia() {
     if (e.timeStamp - p.t > 60) panV = 0;
     if (p.mosso || annulla) return;
     const g = raggio(e); if (attiva?.tocca?.(g)) return;
-    const v = sotto(g, e.pointerType === 'mouse' ? 0.004 : 0.014); if (prova && v !== 'luce' && v?.id === 'zenit') return;
+    const v = sotto(g, e.pointerType === 'mouse' ? 0.004 : 0.014);
     if (!v && suLogo(g)) { insegna.gira(); void import('@/suoni/musica').then((m) => m.tac(0.9)); if (attiva) vai(null); return; } // il logo riporta alla scrivania
     if (v === 'luce') void cambiaOra(); else if (v) { daFuoco = legami.find((x) => x.hash === `#${v.id}`) ?? null; vai(v.id); } else if (attiva && !attiva.scatole.some((s) => colpisce(g, s, 0.05) < 9)) vai(null);
   };
@@ -189,9 +181,9 @@ async function avvia() {
   const { vapore } = await import('./ombreggiatori'), fumo = palco.programma(vapore, { uT: { value: 0 }, uForza: { value: 0 } }, { trasparente: true }), nube = palco.piano(fumo, 0.075, 0.17, palco.scena, 5);
   nube.position.set(0.315, 0.163, -0.105); nube.rotation.x = Math.PI / 2;
 
-  // La lampadina accesa: un alone dentro il paralume, solo di sera.
-  const { alone } = await import('./ombreggiatori'), brillio = palco.programma(alone, { uForza: { value: 1 } }, { trasparente: true }), luceAccesa = palco.piano(brillio, 0.3, 0.3, palco.scena, 6);
-  luceAccesa.position.set(0.5, 0.5, -0.17);
+  // Il globo acceso: la luce attorno, solo di sera.
+  const { alone } = await import('./ombreggiatori'), brillio = palco.programma(alone, { uForza: { value: 1 } }, { trasparente: true }), luceAccesa = palco.piano(brillio, 0.496, 0.496, palco.scena, 6);
+  luceAccesa.position.set(...LAMPADINA);
 
   // ---- Ciclo -----------------------------------------------------------------------------------------------------------------------
   let ultimo = 0, giro = 0, sveglioFino = 0, nata = adesso(), lente = 0, contati = 0, somma = 0;
@@ -206,13 +198,13 @@ async function avvia() {
     const da = o - cambio, sfarfalla = ora === 'sera' && da < 0.42 ? (da < 0.07 ? 0.5 : da < 0.16 ? 0.08 : da < 0.24 ? 0.8 : da < 0.32 ? 0.3 : 1) : 1;
     const nasce = liscia(limita((o - nata) / 0.9)), e = liscia(sera);
     palco.ora.value = [(1 - e) * nasce, (ora === 'sera' ? Math.max(e, da < 0.42 ? 0.55 : 0) * sfarfalla : e) * nasce];
-    palco.tinta.value = TINTE.giorno.map((x, i) => (x * (1 - e) + TINTE.sera[i]! * e) * nasce); luceCarta.value = palco.tinta.value[1]!;
+    palco.tinta.value = TINTE.giorno.map((x, i) => (x * (1 - e) + TINTE.sera[i]! * e) * nasce); luceCarta.value = palco.tinta.value[1]!; luceSchermo.value = misto(1, 0.78, e) * nasce;
     insegna.passo(dt, o - nata, m);
 
     // Camera
     if (stretta && !attiva) { if (!premuto) { panMeta += panV * dt; panV *= Math.exp(-3.2 * dt); if (Math.abs(panMeta) > 0.6) { panV = 0; panMeta += (Math.sign(panMeta) * 0.6 - panMeta) * (1 - Math.exp(-10 * dt)); } } pan = panMeta; }
-    const resta = camera8.passo(attiva ? inquadra(vista(attiva)) : casa(), premuto && stretta && !attiva ? 16 : attiva ? 5.2 : 5.6, dt);
-    const ampio = schermi.vivo || prova ? 0 : attiva ? 0.07 : 0.045, k = 1 - Math.exp(-5 * dt); girX += (mx * ampio - girX) * k; girY += (my * ampio * 0.7 - girY) * k;
+    const resta = camera8.passo(attiva ? inquadra(attiva.vista) : casa(), premuto && stretta && !attiva ? 16 : attiva ? 5.2 : 5.6, dt);
+    const ampio = schermi.vivo ? 0 : attiva ? 0.07 : 0.045, k = 1 - Math.exp(-5 * dt); girX += (mx * ampio - girX) * k; girY += (my * ampio * 0.7 - girY) * k;
     punta(camera8.x);
 
     // Oggetti
@@ -254,7 +246,7 @@ async function avvia() {
   misura();
   // Arrivo: la camera scende verso il piano. Sul telefono parte da sinistra, così si capisce che la scrivania continua.
   const c = casa(); camera8.metti(stretta ? [-0.5, c[1]!, c[2]!, 0, c[4]! + 6 * G, c[5]! * 1.12, 0, c[7]!] : [c[0]!, c[1]!, c[2]!, -7 * G, c[4]! + 9 * G, c[5]! * 1.22, 0, c[7]!]);
-  if (location.hash.length > 1) { mostra(location.hash.slice(1)); camera8.metti(attiva ? inquadra(vista(attiva as Voce)) : casa()); }
+  if (location.hash.length > 1) { mostra(location.hash.slice(1)); camera8.metti(attiva ? inquadra((attiva as Voce).vista) : casa()); }
   nata = adesso(); sveglia(); radice.classList.add('pronta'); window.clearTimeout((radice as HTMLElement & { riserva?: number }).riserva);
   // Il resto si carica con calma, un'immagine alla volta.
   const poi = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 400));

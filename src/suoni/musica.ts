@@ -140,7 +140,7 @@ export function livello(): number {
   return s / (12 * 255);
 }
 
-/** Otto bande da 90 a 1500 Hz, da 0 a 1: le spie dello stereo sulla scrivania. */
+/** Otto bande da 90 a 1500 Hz, da 0 a 1: le luci della cassa sulla scrivania. */
 const spettro = new Uint8Array(1024), BANDE = Array.from({ length: 9 }, (_, i) => 90 * (1500 / 90) ** (i / 8));
 export function bande(): number[] {
   if (!accesa || !ctx) return [];

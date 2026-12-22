@@ -1,4 +1,4 @@
-/** Le immagini che la pagina disegna da sé: il documento, le pagine del quaderno, le carte, la cartolina, il blocco schermo. */
+/** Le immagini che la pagina disegna da sé: le pagine del quaderno, le carte, il biglietto da visita, il blocco schermo. */
 import segno from '@/marchio/segno.json';
 import colori from '@/marchio/colori.json';
 type P = [number, number];
@@ -13,7 +13,7 @@ export class Tracciato {
   private lungo = 0;
   constructor(public l: number, public a: number, private spessore: number) {}
 
-  /** Una linea che passa per i punti, con il tremolio della mano. */
+  /** Una linea che passa per i punti, con un filo di tremolio. */
   linea(punti: P[], trema = 1) {
     const q: P[] = [];
     for (let i = 0; i < punti.length - 1; i++) {
@@ -22,18 +22,18 @@ export class Tracciato {
       for (let k = i ? 1 : 0; k <= n; k++) {
         const t = k / n, t2 = t * t, t3 = t2 * t;
         const f = (j: 0 | 1) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3);
-        const s = this.lungo + q.length * 0.31;
-        q.push([f(0) + Math.sin(s) * trema, f(1) + Math.sin(s * 0.73 + 2) * trema]);
+        const s = this.lungo + q.length * 0.31, m = trema * 0.4;
+        q.push([f(0) + Math.sin(s) * m, f(1) + Math.sin(s * 0.73 + 2) * m]);
       }
     }
     return this.metti(q);
   }
   /** Un segmento dritto, senza curva agli estremi. */
   retta(a: P, b: P, trema = 0.7) { return this.linea([a, b], trema); }
-  giro(x: number, y: number, rx: number, ry: number, da = -0.6, giri = 1.05, ruota = 0) {
+  giro(x: number, y: number, rx: number, ry: number, da = -0.6, giri = 1, ruota = 0) {
     const p: P[] = [];
-    for (let i = 0; i <= 26; i++) { const t = (da + (i / 26) * giri) * Math.PI * 2, a = Math.cos(t) * rx * (1 + i * 0.0012), b = Math.sin(t) * ry * (1 + i * 0.0016); p.push([x + a * Math.cos(ruota) - b * Math.sin(ruota), y + a * Math.sin(ruota) + b * Math.cos(ruota)]); }
-    return this.linea(p, 0.6);
+    for (let i = 0; i <= 26; i++) { const t = (da + (i / 26) * giri) * Math.PI * 2, a = Math.cos(t) * rx, b = Math.sin(t) * ry; p.push([x + a * Math.cos(ruota) - b * Math.sin(ruota), y + a * Math.sin(ruota) + b * Math.cos(ruota)]); }
+    return this.linea(p, 0);
   }
   private metti(p: P[]) {
     let l = 0;
@@ -43,26 +43,14 @@ export class Tracciato {
     return this;
   }
   get fine() { return this.lungo; }
-  /** Il momento in cui finisce il tratto i, fra 0 e 1. */
-  quando(i: number) { return this.tratti[i]!.a / this.lungo; }
-
   disegna(c: CanvasRenderingContext2D) {
     c.lineCap = c.lineJoin = 'round'; c.lineWidth = this.spessore;
-    for (const t of this.tratti) for (let i = 1; i < t.p.length; i++) {
+    // Dall'ultimo al primo: dove due tratti si incrociano resta il momento del più vecchio, e la linea non si interrompe.
+    for (const t of [...this.tratti].reverse()) for (let i = t.p.length - 1; i > 0; i--) {
       const k = (t.da + ((t.a - t.da) * i) / t.p.length) / this.lungo;
       c.strokeStyle = `rgb(${Math.round(k * 255)} 0 255)`;
       c.beginPath(); c.moveTo(...t.p[i - 1]!); c.lineTo(...t.p[i]!); c.stroke();
     }
-  }
-  /** Dove sta la punta al momento t: x e y da 0 a 1 sul foglio, e quanto è alzata. */
-  punta(t: number): [number, number, number] {
-    const s = t * this.lungo; let prima: P = this.tratti[0]!.p[0]!;
-    for (const q of this.tratti) {
-      if (s < q.da) { const f = 1 - (q.da - s) / 46, e = f * f * (3 - 2 * f), d = q.p[0]!; return [(prima[0] + (d[0] - prima[0]) * e) / this.l, (prima[1] + (d[1] - prima[1]) * e) / this.a, Math.sin(Math.max(0, Math.min(1, f)) * Math.PI)]; }
-      if (s <= q.a) { const i = Math.min(q.p.length - 1, Math.floor(((s - q.da) / (q.a - q.da)) * q.p.length)); return [q.p[i]![0] / this.l, q.p[i]![1] / this.a, 0]; }
-      prima = q.p.at(-1)!;
-    }
-    return [prima[0] / this.l, prima[1] / this.a, 0];
   }
 }
 
@@ -89,37 +77,17 @@ export function blocco(su: HTMLCanvasElement | null) {
   return c;
 }
 
-/** Il documento di Docs Review: quattro segni, uno per giudizio. */
-export function documento(righe: string[]) {
-  const l = 760, a = 1048, t = new Tracciato(l, a, 5.5), corpo = 31, x0 = 104, passo = 118, y0 = 330;
-  const [, m] = tela(8, 8); m.font = `${TESTO} ${corpo}px Outfit`;
-  const largo = (s: string) => m.measureText(s).width, dove = (i: number, parola: string) => { const r = righe[i]!, k = r.indexOf(parola); return [x0 + largo(r.slice(0, k)), x0 + largo(r.slice(0, k + parola.length)), y0 + (i - 1) * passo] as const; };
-  let [d, e, y] = [0, 0, y0]; // va bene: una spunta a margine
-  t.linea([[40, y - 14], [54, y + 6], [86, y - 40]]);
-  [d, e, y] = dove(2, 'con forza'); // non convince: un cerchio
-  t.giro((d + e) / 2, y - 11, (e - d) / 2 + 20, 30, -0.35);
-  [d, e, y] = dove(3, 'bassa'); // importante: due righe sotto
-  t.linea([[d - 3, y + 12], [(d + e) / 2, y + 15], [e + 5, y + 11]]).linea([[d + 2, y + 22], [(d + e) / 2, y + 24], [e, y + 20]]);
-  [d, e, y] = dove(4, righe[4]!); // da tagliare: la frase barrata
-  t.linea([[d - 8, y - 5], [d + (e - d) * 0.35, y - 13], [d + (e - d) * 0.7, y - 7], [e + 10, y - 14]]);
-  const c = componi(l, a, (x) => {
-    x.font = `${NERO} 57px Outfit`; x.fillText(righe[0]!, x0 - 3, 190); x.font = `${TESTO} ${corpo}px Outfit`;
-    righe.slice(1).forEach((r, i) => x.fillText(r, x0, y0 + i * passo));
-  }, t);
-  return { c, t, momenti: [0, 1, 3, 4].map((i) => t.quando(i)) };
-}
-
 const PAGINA: P = [640, 955];
 /** Pagina di sinistra: orbite e un prisma che apre la luce. */
 export function paginaCielo() {
   const [l, a] = PAGINA, t = new Tracciato(l, a, 4);
   const cx = 318, cy = 270, r = -0.34;
-  t.giro(cx, cy, 26, 26, 0, 1.08);
+  t.giro(cx, cy, 26, 26);
   for (let i = 0; i < 5; i++) t.retta([cx - 16 + i * 7, cy + 16 - i * 2], [cx - 8 + i * 7, cy - 14 + i * 2], 0.4);
   for (const [i, k] of [92, 158, 236].entries()) {
-    t.giro(cx, cy, k, k * 0.42, 0.1 * i, 1.02, r);
+    t.giro(cx, cy, k, k * 0.42, 0.1 * i, 1, r);
     const g = [2.5, 5.6, 3.9][i]!, q = Math.cos(g) * k, s = Math.sin(g) * k * 0.42;
-    t.giro(cx + q * Math.cos(r) - s * Math.sin(r), cy + q * Math.sin(r) + s * Math.cos(r), [8, 12, 17][i]!, [8, 12, 17][i]!, 0, 1.1);
+    t.giro(cx + q * Math.cos(r) - s * Math.sin(r), cy + q * Math.sin(r) + s * Math.cos(r), [8, 12, 17][i]!, [8, 12, 17][i]!);
     if (i === 2) t.linea([[cx + q * Math.cos(r) - s * Math.sin(r) - 34, cy + q * Math.sin(r) + s * Math.cos(r) + 9], [cx + q * Math.cos(r) - s * Math.sin(r), cy + q * Math.sin(r) + s * Math.cos(r) + 5], [cx + q * Math.cos(r) - s * Math.sin(r) + 34, cy + q * Math.sin(r) + s * Math.cos(r) - 11]]);
   }
   const A: P = [310, 560], B: P = [196, 770], C: P = [424, 770];
@@ -156,15 +124,15 @@ export function paginaCarte() {
     const x = x0 + 40 + i * 57;
     t.retta([x - 8, y0 - 18], [x + 8, y0 - 2], 0.3).retta([x + 8, y0 - 18], [x - 8, y0 - 2], 0.3).retta([x + 8, y0 - 14], [x + 8, y0 - 62], 0.3);
     if (i % 2) t.retta([x - 49, y0 - 62], [x + 8, y0 - 62], 0.3);
-    if (i === 2 || i === 6) t.giro(x, y0 + 30, 10, 8, 0, 1.1).giro(x, y0 + 30, 5, 4, 0, 1.1);
-    if (i === 0 || i === 4 || i === 5) t.giro(x, y0 + 70, 10, 8, 0, 1.1).giro(x, y0 + 70, 5, 4, 0, 1.1);
+    if (i === 2 || i === 6) t.giro(x, y0 + 30, 10, 8).giro(x, y0 + 30, 5, 4);
+    if (i === 0 || i === 4 || i === 5) t.giro(x, y0 + 70, 10, 8).giro(x, y0 + 70, 5, 4);
   }
   // I semi delle carte
   const s = 770;
   t.linea([[110, s - 52], [76, s - 6], [82, s + 20], [106, s + 14], [110, s + 4], [100, s + 46], [122, s + 46], [111, s + 4], [116, s + 14], [140, s + 20], [146, s - 6], [110, s - 52]]);
   t.linea([[250, s + 46], [210, s - 6], [212, s - 38], [236, s - 42], [250, s - 18], [264, s - 42], [288, s - 38], [290, s - 6], [250, s + 46]]);
   t.retta([390, s - 54], [356, s - 4]).retta([356, s - 4], [390, s + 46]).retta([390, s + 46], [424, s - 4]).retta([424, s - 4], [390, s - 54]);
-  t.giro(530, s - 30, 20, 20, 0.2, 1.05).giro(508, s + 4, 20, 20, 0.1, 1.05).giro(552, s + 4, 20, 20, 0.4, 1.05).linea([[529, s + 2], [520, s + 46], [542, s + 46], [532, s + 2]]);
+  t.giro(530, s - 30, 20, 20, 0.2).giro(508, s + 4, 20, 20, 0.1).giro(552, s + 4, 20, 20, 0.4).linea([[529, s + 2], [520, s + 46], [542, s + 46], [532, s + 2]]);
   const c = componi(l, a, () => {}, t), x = c.getContext('2d')!;
   x.globalCompositeOperation = 'lighter'; x.font = '600 25px Outfit'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgb(82 0 255)';
   for (const [q, [px, py]] of lettere) x.fillText(q, px, py + 1);
@@ -188,20 +156,17 @@ export function facce(nomi: string[]) {
   return c;
 }
 
-/** Il lato della cartolina con l'indirizzo. */
-export function cartolina(righe: { nome: string; testo: string }[]) {
-  const l = 1024, a = 648, [c, x] = tela(l, a);
-  x.fillStyle = '#f1f5f8'; x.fillRect(0, 0, l, a);
-  x.fillStyle = '#0f3d6e'; x.font = `${NERO} 92px Outfit`; x.fillText('Contatti', 54, 148);
-  x.font = `${TESTO} 31px Outfit`; ['Per un progetto,', 'una domanda', 'o una partita.'].forEach((r, i) => x.fillText(r, 58, 226 + i * 44));
-  x.fillRect(l * 0.52, 60, 3, a - 120);
-  righe.forEach((r, i) => { const y = 380 + i * 88; x.font = '600 33px Outfit'; x.fillText(r.nome, l * 0.57, y - 10); const m = x.measureText(r.nome).width; x.font = `${TESTO} 33px Outfit`; x.fillText(r.testo, l * 0.57 + m + 16, y - 10); });
-  x.globalAlpha = 0.45; for (let i = 0; i < 3; i++) x.fillRect(l * 0.57, 380 + i * 88 + 6, l * 0.37, 2); x.globalAlpha = 1;
-  // Il francobollo, con la dentellatura
-  const fx = l - 214, fy = 56, fl = 152, fa = 190; x.fillStyle = '#ffffff'; x.shadowColor = 'rgb(0 0 0 / .28)'; x.shadowBlur = 8; x.fillRect(fx, fy, fl, fa); x.shadowBlur = 0; x.shadowColor = 'transparent';
-  x.fillStyle = '#f1f5f8';
-  for (let i = 0; i <= 10; i++) for (const y of [fy, fy + fa]) { x.beginPath(); x.arc(fx + (i * fl) / 10, y, 5, 0, 7); x.fill(); }
-  for (let i = 0; i <= 12; i++) for (const q of [fx, fx + fl]) { x.beginPath(); x.arc(q, fy + (i * fa) / 12, 5, 0, 7); x.fill(); }
-  x.fillStyle = colori.tessera.fondo; x.fillRect(fx + 16, fy + 16, fl - 32, fa - 32); marchio(x, fx + fl / 2, fy + fa / 2, 0.4, colori.tessera);
+/** Il lato del biglietto con i contatti. */
+export function biglietto(chi: { nome: string; mestiere: string; luogo: string }, righe: { nome: string; testo: string }[]) {
+  const l = 1100, a = 700, m = 76, [c, x] = tela(l, a);
+  x.fillStyle = '#f7fafc'; x.fillRect(0, 0, l, a);
+  x.fillStyle = colori.muro; x.font = `${NERO} 104px Outfit`; x.fillText(chi.nome, m - 5, m + 84);
+  x.fillStyle = '#35566f'; x.font = `${TESTO} 44px Outfit`; x.fillText(`${chi.mestiere}, ${chi.luogo}`, m, m + 158);
+  righe.forEach((r, i) => {
+    const y = a - m - (righe.length - 1 - i) * 66;
+    x.fillStyle = colori.muro; x.font = `${NERO} 44px Outfit`; x.fillText(r.nome, m, y); const w = x.measureText(r.nome).width;
+    x.font = `${TESTO} 44px Outfit`; x.fillStyle = '#35566f'; x.fillText(r.testo, m + w + 20, y);
+  });
+  marchio(x, l - m - 78, a - m - 82, 0.66, colori.chiaro);
   return c;
 }

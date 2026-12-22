@@ -1,8 +1,8 @@
-"""Scarica da Poly Haven i modelli della scrivania e la venatura del rovere (licenza CC0). uso: python3 scarica.py"""
+"""Scarica da Poly Haven la pianta e la venatura del legno (licenza CC0). uso: python3 scarica.py"""
 import json, os, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 QUI = os.path.dirname(os.path.abspath(__file__))
-MODELLI = {'boombox': '2k', 'chess_set': '1k', 'clipboard': '1k', 'desk_lamp_arm_01': '1k', 'office_notepads': '1k', 'postcard_set_01': '1k', 'potted_plant_04': '1k', 'stationery_supplies': '1k'}
+MODELLI = {'potted_plant_04': '1k'}
 def prendi(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'asset-fetch'}), timeout=60).read()
 def salva(x):
     u, p = x[0], f'{QUI}/modelli/{x[1]}'

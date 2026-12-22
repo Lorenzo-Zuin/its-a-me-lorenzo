@@ -9,7 +9,7 @@ b = s.render.bake; b.use_pass_direct = b.use_pass_indirect = b.use_pass_diffuse 
 # Le monete sono piccole e piane: metallo troppo lucido significa macchie bianche sotto la lampada.
 for m in bpy.data.materials:
     if m.name.split('.')[0] in ('oro', 'argento', 'rame'): q = m.node_tree.nodes['Principled BSDF'].inputs; q['Metallic'].default_value = .55; q['Roughness'].default_value = .55
-STACCATI = ['telefono', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'penna_rossa', 'bacchetta_1', 'bacchetta_2', 'cartolina']
+STACCATI = ['telefono', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'bacchetta_1', 'bacchetta_2', 'biglietto']
 FONDO = ['piano', 'tappeto', 'muro']
 def cuoci(nomi, W, H, file, uniforme=None):
     im = bpy.data.images.new(file, W, H, alpha=True, float_buffer=True); im.generated_color = (0, 0, 0, 0)
@@ -27,7 +27,7 @@ if cosa in ('chiuso', 'aperto'):
     cuoci(nomi, lato, lato, f'{modo}-{cosa}')
 elif cosa in ('con', 'senza'):
     # Colore uniforme: la venatura la rimette la pagina, qui interessa solo la luce che arriva.
-    for k, (c, r) in {'piano': ((.40, .25, .13), .42), 'tappeto': (FELTRO, .95)}.items(): O[k].data.materials[0] = mat('uniforme_'+k, c, r)
+    for k, (c, r) in {'piano': (LEGNO, .42), 'tappeto': (FELTRO, .95)}.items(): O[k].data.materials[0] = mat('uniforme_'+k, c, r)
     if cosa == 'senza':
         for k in STACCATI: O[k].hide_render = True
     for k in ('piano', 'tappeto'): cuoci([k], lato, round(lato*1.12/1.96), f'{modo}-{cosa}-{k}')

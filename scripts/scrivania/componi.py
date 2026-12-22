@@ -1,7 +1,7 @@
 """Quarta fase: dalle cotture alle immagini della pagina. uso: componi.py <cartella> [giorno] [sera]"""
 import bpy, sys, os, math; import numpy as np; from PIL import Image
-QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; ORE = sys.argv[2:] or ['giorno', 'sera']; os.makedirs(DEST, exist_ok=True)
-ESPOSIZIONE = {'giorno': .12, 'sera': .55}; MASSIMA = 5.; ALBEDO = {'piano': (.40, .25, .13), 'tappeto': (.037, .0475, .063), 'muro': (.18, .18, .18)}
+QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI); from mod import LEGNO, schiarisci; DEST = sys.argv[1]; ORE = sys.argv[2:] or ['giorno', 'sera']; os.makedirs(DEST, exist_ok=True)
+ESPOSIZIONE = {'giorno': .12, 'sera': .55}; MASSIMA = 5.; ALBEDO = {'piano': LEGNO, 'tappeto': (.037, .0475, .063), 'muro': (.18, .18, .18)}
 # Il tappetino è cotto con il suo riflesso opaco: diviso per questi valori, la sua luce è la stessa del legno accanto.
 def leggi(f):
     i = bpy.data.images.load(f'{os.environ.get('COTTO', QUI+'/cotto')}/{f}.exr'); W, H = i.size; a = np.empty(W*H*4, 'f'); i.pixels.foreach_get(a); bpy.data.images.remove(i); return a.reshape(H, W, 4)  # la prima riga è quella in basso
@@ -40,5 +40,6 @@ r = rapporti+[rapporti[-1]]*(3-len(rapporti)); salva(np.stack(r[:3], -1), 'ombre
 # La curva come tabella 32x32x32, una striscia di 32 quadrati
 n = 32; v = 2.**(np.arange(n)/(n-1)*14-10); t = np.zeros((n, n*n, 3), 'f'); t[..., 0] = np.tile(v, n)[None]; t[..., 1] = v[:, None]; t[..., 2] = np.repeat(v, n)[None]
 Image.fromarray((np.clip(curva(t[::-1]), 0, 1)*255+.5).astype('u1')).save(f'{DEST}/curva.png', optimize=True)
-Image.open(f'{QUI}/modelli/oak_veneer_01/textures/oak_veneer_01_diff_4k.jpg').convert('RGB').resize((2048, 2048), Image.LANCZOS).save(f'{DEST}/legno.webp', quality=72, method=6)
+schiarisci(f'{QUI}/modelli/oak_veneer_01/textures/oak_veneer_01_diff_4k.jpg', f'{QUI}/out/legno_4k.jpg')
+Image.open(f'{QUI}/out/legno_4k.jpg').resize((2048, 2048), Image.LANCZOS).save(f'{DEST}/legno.webp', quality=72, method=6)
 print({x: os.path.getsize(f'{DEST}/{x}')//1024 for x in sorted(os.listdir(DEST))})

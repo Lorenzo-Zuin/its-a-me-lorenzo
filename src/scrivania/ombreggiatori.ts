@@ -108,7 +108,7 @@ out vec2 vUv; out vec3 vMondo, vLocale;
 void main() { vUv = uv; vLocale = position; vec4 m = modelMatrix * vec4(position, 1.); vMondo = m.xyz; gl_Position = projectionMatrix * viewMatrix * m; }`;
 const timbro = (posto: string, stampa: string) => `${testa}
 in vec2 vUv; in vec3 vMondo, vLocale; out vec4 colore;
-uniform sampler2D uGiorno, uSera; uniform vec3 uDa, uA; uniform float uScatola; uniform vec3 uTinte[3];
+uniform sampler2D uGiorno, uSera; uniform vec3 uDa, uA; uniform float uScatola; uniform vec3 uTinte[4];
 ${comune}${segno}
 void main() {
   vec3 c = lineare(texture(uGiorno, vUv).rgb) * uOra.x + lineare(texture(uSera, vUv).rgb) * uOra.y;
@@ -124,6 +124,11 @@ export const tazza = timbro(
 export const copertina = timbro(
   'vec2 p = vec2(vLocale.x - .066, vLocale.z) / .00017;',
   'float su_ = step(.0018, vLocale.y), m = strato(p).b * su_, luce = (strato(p + vec2(2.2, 2.6)).b - strato(p - vec2(2.2, 2.6)).b) * su_; c *= 1. - .3 * m - .34 * luce;');
+
+/** Il biglietto da visita è cotto bianco: qui prende il colore del muro e il logo, con la stessa luce. */
+export const biglietto = timbro(
+  'vec2 p = vLocale.xz / .000128;',
+  'vec3 s = strati(p), fondo = mix(mix(mix(uTinte[3], uTinte[0], s.r), uTinte[1], s.g), uTinte[2], s.b); c = mix(c, c / .82 * fondo, step(.0004, vLocale.y));');
 
 /** Il piano di legno e il tappetino: venatura per luce, poi la curva di Blender. Le zone tolgono l'ombra degli oggetti che si alzano. */
 export const banco = `${testa}
@@ -179,22 +184,23 @@ void main() {
   colore = fuori(c, a * uAcceso);
 }`;
 
-/** Uno schermo acceso, con gli angoli tondi. uCampo: da dove parte e quanto prende dell'immagine. uOnda: centro, tempo, forza. */
+/** Uno schermo acceso, con gli angoli tondi. uCampo: da dove parte e quanto prende dell'immagine. uOnda: centro, tempo, forza. uGirato: 1 se il tablet è in verticale. */
 export const schermo = `${testa}
 in vec2 vUv; out vec4 colore;
-uniform sampler2D uImmagine; uniform vec4 uCampo, uOnda; uniform vec2 uMisura; uniform float uRaggio, uAcceso, uLuce;
+uniform sampler2D uImmagine; uniform vec4 uCampo, uOnda; uniform vec2 uMisura; uniform float uRaggio, uAcceso, uLuce, uGirato;
 ${comune}
 void main() {
   vec2 p = (vUv - .5) * uMisura, d = abs(p) - uMisura * .5 + uRaggio;
   float bordo = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - uRaggio, a = 1. - smoothstep(-fwidth(bordo), 0., bordo);
   vec2 v = p - (uOnda.xy - .5) * uMisura; float r = length(v), o = uOnda.w * sin((r - uOnda.z) * 420.) * exp(-pow((r - uOnda.z) * 90., 2.));
   vec2 uv = vUv + (r > 1e-5 ? v / r : vec2(0.)) * o * .012;
+  uv = mix(uv, vec2(uv.y, 1. - uv.x), uGirato);
   vec3 c = texture(uImmagine, uCampo.xy + uv * uCampo.zw).rgb;
   colore = fuori(c * uLuce * (1. + o * .5), a * uAcceso);
 }`;
 
 /**
- * Un foglio su cui la penna scrive. Nell'immagine il verde è il testo stampato, il rosso è il momento in cui passa la penna,
+ * Un foglio su cui la matita scrive. Nell'immagine il verde è il testo stampato, il rosso è il momento in cui passa la penna,
  * il blu la quantità di inchiostro: così il tratto cresce senza ridisegnare l'immagine.
  */
 export const foglio = `${testa}
@@ -203,8 +209,8 @@ uniform sampler2D uSegni; uniform float uTempo, uInchiostro, uCarta; uniform vec
 ${comune}
 void main() {
   vec4 s = texture(uSegni, uCampo.xy + vUv * uCampo.zw);
-  float quando = s.b > .02 ? s.r / s.b : 0., scritto = s.b * (1. - smoothstep(uTempo - .012, uTempo, quando)) * uInchiostro, stampa = s.g;
-  vec3 c = vec3(.94, .93, .89);
+  float quando = s.b > .1 ? s.r / s.b : 2., scritto = s.b * (1. - smoothstep(uTempo - .012, uTempo, quando)) * uInchiostro, stampa = s.g;
+  vec3 c = vec3(.925, .94, .95);
   float ombra = 1. - uPiega.x * exp(-(uPiega.y > .5 ? vUv.x : 1. - vUv.x) * 9.);
   c = mix(c, vec3(.13, .14, .15), stampa); c = mix(c, uPenna, scritto);
   float a = mix(max(stampa, scritto), 1., uCarta);
@@ -252,31 +258,20 @@ void main() {
   colore = vec4(vec3(.93, .96, .95) * a, a);
 }`;
 
-/** L'alone della lampadina. Si somma a ciò che c'è sotto. */
+/** La luce attorno al globo acceso, che nel riquadro ha raggio 0,25. Si somma a ciò che c'è sotto. */
 export const alone = `${testa}
 in vec2 vUv; out vec4 colore;
 uniform vec2 uOra; uniform float uForza;
-void main() { float r = length(vUv - .5) * 2.; vec3 c = vec3(1., .80, .52) * (exp(-r * r * 60.) * 1.1 + exp(-r * 6.) * .34) * smoothstep(1., .5, r); colore = vec4(c * uOra.y * uForza, 0.); }`;
+void main() { float r = length(vUv - .5) * 2.; vec3 c = vec3(1., .78, .52) * exp(-max(r - .25, 0.) * 6.) * .19 * smoothstep(1., .45, r); colore = vec4(c * uOra.y * uForza, 0.); }`;
 
-/** Le spie dello stereo: otto bande della musica che suona, in sei segmenti. */
+/** Le luci della cassa: otto bande della musica che suona, in punti tondi sotto la tela. */
 export const spie = `${testa}
 in vec2 vUv; out vec4 colore;
 uniform float uBande[8]; uniform float uAcceso;
 void main() {
-  vec2 g = vec2(vUv.x * 8., (1. - vUv.y) * 6.), f = fract(g), i = floor(g), w = fwidth(g);
-  float dentro = smoothstep(.14, .14 + w.x, f.x) * smoothstep(.86, .86 - w.x, f.x) * smoothstep(.2, .2 + w.y, f.y) * smoothstep(.84, .84 - w.y, f.y);
+  vec2 g = vec2(vUv.x * 8., (1. - vUv.y) * 6.), f = fract(g) - .5, i = floor(g); float r = length(f), w = fwidth(g.x);
+  float punto = smoothstep(.30 + w, .30 - w, r), alone = exp(-r * r * 9.) * .35;
   float su = smoothstep(i.y - .1, i.y + .5, uBande[int(clamp(i.x, 0., 7.))] * 6.);
-  vec3 c = i.y > 4.5 ? vec3(1., .435, .349) : vec3(.498, .827, .71);
-  float a = dentro * uAcceso * mix(.10, 1., su); colore = vec4(c * a, a * .85);
-}`;
-
-/** Una bobina della cassetta: anello chiaro con sei denti. */
-export const bobina = `${testa}
-in vec2 vUv; out vec4 colore;
-uniform vec2 uOra; uniform float uAcceso;
-void main() {
-  vec2 p = (vUv - .5) * 2.; float r = length(p), w = fwidth(r), t = atan(p.y, p.x);
-  float bordo = smoothstep(1., 1. - w * 1.5, r) * smoothstep(.62 - w, .62 + w, r), denti = smoothstep(.62 + w, .62, r) * smoothstep(.36 - w, .36 + w, r) * smoothstep(.55, .85, cos(t * 6.));
-  float a = smoothstep(1., 1. - w * 1.5, r) * uAcceso; vec3 c = mix(vec3(.03), vec3(.72, .70, .65), max(bordo, denti)) * (uOra.x + uOra.y * .5);
-  colore = vec4(c * a, a);
+  vec3 c = i.y > 4.5 ? vec3(1., .435, .349) : vec3(.86, .95, .98);
+  float a = uAcceso * mix(punto * .09, min(punto * 1.1 + alone * (1. - punto), 1.), su); colore = vec4(c * a, a * .8);
 }`;

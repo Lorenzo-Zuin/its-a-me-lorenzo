@@ -43,7 +43,7 @@ src/
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
   marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
   suoni/         musica.ts (la musica generata), tasto.ts (accende e spegne), spotify.ts (il riquadro del brano)
-  data/          progetti.ts e persona.ts: i contenuti; moka.ts: il documento della cartellina
+  data/          progetti.ts e persona.ts: i contenuti; moka.ts: il documento aperto in Docs Review
 scripts/carte/      il disegno delle carte e lo script che lo trasforma in WebP
 scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
 ```
@@ -62,15 +62,18 @@ La scena è modellata e illuminata in Blender. Gli script calcolano la luce una 
 browser disegna oggetti già illuminati, senza luci né ombre da calcolare. Ci sono due luci, giorno e sera, e la lampada
 passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del sistema.
 
-Gli oggetti che si aprono sono otto: telefono, cartellina, portatile, mazzo, stereo, bacchette, taccuino e cartolina. Tazza,
-pianta, dadi, cavallo, portapenne, foglietti e gomma sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
+Gli oggetti che si aprono sono otto: telefono, tablet, portatile, mazzo, cassa, bacchette, taccuino e biglietto da
+visita. Tazza, pianta, dadi e stilo sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
 `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto. Così si può chiudere a metà strada.
 
 ### I siti negli schermi
 
-ZENIT Lab e Docs Review si aprono sul portatile dentro un iframe, disteso sul vetro con una trasformazione CSS: si leggono e
-si usano da lì. «A tutto schermo» ingrandisce lo stesso iframe, senza ricaricare la pagina. Docs Review riceve nell'indirizzo
-lo stesso documento della cartellina, già annotato.
+ZENIT Lab si apre sul portatile e Docs Review sul tablet, dentro un iframe disteso sul vetro con una trasformazione CSS: si
+leggono e si usano da lì. «A tutto schermo» ingrandisce lo stesso iframe, senza ricaricare la pagina.
+
+Il tablet sta in orizzontale sul computer e in verticale sul telefono. A riposo mostra `docs.webp`, una schermata vera di
+Docs Review; quando si apre, l'app prende il suo posto con lo stesso documento, già annotato, che riceve nell'indirizzo. Le
+due schermate si rifanno con `npm run build` e poi `node scripts/scrivania/docs.mjs`.
 
 Un sito si può mostrare solo se lo permette con le sue intestazioni. Lo dice il campo `sito.dentro` di
 `src/data/progetti.ts`; quando è falso, sullo schermo resta l'immagine. Oggi bucklet.app lo vieta. Per aprirlo sul telefono,
@@ -83,8 +86,8 @@ Poi qui si scrive `dentro: true`.
 
 ### Il logo
 
-I contorni e i colori stanno in `src/marchio`. Da lì li prendono la pagina, l'insegna sul muro, gli schermi spenti, la tazza,
-il taccuino, il dorso delle carte e le icone. I colori delle ombre e dei riflessi nella scena sono quelli della cottura: se
+I contorni e i colori stanno in `src/marchio`. Da lì li prendono la pagina, l'insegna sul muro, lo schermo del portatile, la tazza,
+il taccuino, i biglietti da visita, il dorso delle carte e le icone. I colori delle ombre e dei riflessi nella scena sono quelli della cottura: se
 cambia il colore del muro o del taccuino, la scena va rifatta. La geometria dell'insegna è in `geometria.bin`: se cambiano i
 contorni si rifà con `esporta.py`.
 
@@ -99,15 +102,15 @@ Servono Python con `bpy`, `numpy` e `Pillow`:
 
 ```
 cd scripts/scrivania
-python3 scarica.py     # modelli da Poly Haven, circa 50 MB
+python3 scarica.py     # la pianta e il legno da Poly Haven
 ./tutto.sh             # scrive public/scrivania
 ```
 
 `bucklet.webp` è una schermata dell'app e si sostituisce a mano. Le due foto `ferma` si rifanno con `npm run build` e poi
 `npm run ferma`.
 
-Stereo, lampada, pianta, cartellina, penne, foglietti, cartolina, cavallo e legno sono di
-[Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in `scripts/scrivania/mod.py`.
+La pianta e il legno sono di [Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in
+`scripts/scrivania/mod.py`.
 I caratteri Archivo e Outfit hanno licenza OFL (`public/font/archivo-OFL.txt`, `public/font/outfit-OFL.txt`).
 
 ## Come funziona il movimento delle carte
