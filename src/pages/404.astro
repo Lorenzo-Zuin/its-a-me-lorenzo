@@ -1,23 +1,25 @@
 ---
 import Base from '@/layouts/Base.astro';
+import Marchio from '@/marchio/Marchio.astro';
 ---
 
 <Base titolo="Page not found" descrizione="This page does not exist." indicizza={false}>
   <main>
-    <img src="/carte/dorso-fronte.webp" width="768" height="1072" alt="" />
+    <Marchio />
     <div>
-      <h1>Card not found</h1>
+      <h1>Page not found</h1>
       <p>There is nothing at this address.</p>
-      <a class="tasto" href="/">Back to the cards</a>
-      <p lang="it">A questo indirizzo non c’è niente. <a href="/it/">Torna alle carte</a></p>
+      <a class="tasto" href="/">Back to the desk</a>
+      <p lang="it">A questo indirizzo non c’è niente. <a href="/it/">Torna alla scrivania</a></p>
     </div>
   </main>
 </Base>
 
 <style>
-  main { --testo: var(--latte); --fondo: #0b231c; min-height: 100svh; display: grid; gap: 2.5rem; place-content: center; padding: 2rem var(--bordo); }
-  main > div { display: grid; gap: 1.2rem; justify-items: start; align-content: center; }
-  img { width: min(50vw, 260px); height: auto; border-radius: 14px; rotate: -5deg; }
-  h1 { font-size: clamp(3.4rem, 9vw, 8rem); max-width: 7ch; }
-  @media (min-width: 800px) { main { grid-template-columns: auto auto; gap: 5rem; } img { width: 300px; } }
+  main { min-height: 100svh; display: grid; gap: 2rem; place-content: center; padding: 2rem var(--bordo); }
+  main > :global(.marchio) { width: clamp(120px, 26vw, 260px); }
+  main > div { display: grid; gap: 1.1rem; justify-items: start; align-content: center; }
+  h1 { font-size: clamp(2.6rem, 6vw, 5rem); }
+  p a { text-underline-offset: 0.2em; white-space: nowrap; }
+  @media (min-width: 800px) { main { grid-template-columns: auto auto; gap: 4.5rem; } }
 </style>

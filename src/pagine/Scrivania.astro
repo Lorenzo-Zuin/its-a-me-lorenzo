@@ -5,18 +5,16 @@ import Lingue from '@/componenti/Lingue.astro';
 import Musica from '@/componenti/Musica.astro';
 import Spotify from '@/componenti/Spotify.astro';
 import { contatti, persona as chiSono } from '@/data/persona';
-import { napkin as datiNapkin, plugin as tutti, progetto } from '@/data/progetti';
-import { PAGINE, dice, lingua } from '@/testi/lingua';
+import { plugin as elencoPlugin, progetti as tutti, repositoryPlugin, type SitoVero } from '@/data/progetti';
+import { dice, lingua } from '@/testi/lingua';
 import Marchio from '@/marchio/Marchio.astro';
-import Strati from '@/marchio/Strati.astro';
-import colori from '@/marchio/colori.json';
 import github from '@phosphor-icons/core/assets/fill/github-logo-fill.svg?raw';
 import linkedin from '@phosphor-icons/core/assets/fill/linkedin-logo-fill.svg?raw';
 import email from '@phosphor-icons/core/assets/fill/envelope-simple-fill.svg?raw';
 import luna from '@phosphor-icons/core/assets/bold/moon-bold.svg?raw';
 import sole from '@phosphor-icons/core/assets/bold/sun-bold.svg?raw';
 
-const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin = tutti(l), napkin = datiNapkin(l);
+const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin = elencoPlugin(l);
 
 /** Le tre aperture del taccuino. La nota parla di ciò che c'è disegnato. */
 const chi = [
@@ -35,16 +33,14 @@ const ramen = [
 ];
 const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
 const icone: Record<string, string> = { GitHub: github, LinkedIn: linkedin, Email: email };
-const link = (id: 'bucklet' | 'docs' | 'zenit' | 'plugin') => progetto(id, l).link!;
-const sito = (id: 'bucklet' | 'docs' | 'zenit') => ({ id, nome: progetto(id, l).nome, pubblico: link(id).href, ...progetto(id, l).sito! });
-const siti = { bucklet: sito('bucklet'), docs: sito('docs'), zenit: sito('zenit'), napkin: { id: 'napkin', nome: napkin.nome, pubblico: napkin.link.href, ...napkin.sito } };
+const progetti = tutti(l), repository = repositoryPlugin(l);
+const siti = Object.fromEntries(Object.entries(progetti).map(([id, p]) => [id, { id, nome: p.nome, pubblico: p.link.href, ...p.sito }])) as Record<keyof typeof progetti, SitoVero & { id: string; nome: string; pubblico: string }>;
 const fuori = { target: '_blank', rel: 'noopener' }; // i siti si aprono accanto: la scrivania resta dov'è
 const dati = { siti, plugin: plugin.map((p) => p.nome), persona: { nome: persona.nome, mestiere: persona.mestiere, luogo: persona.luogo }, canali: contatti.map((c) => ({ nome: c.nome, testo: c.testo })) };
 const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica = t('Caricamento del sito in corso.', 'The site is loading.'), tutto = t('A tutto schermo', 'Full screen'), chiudi = t('Chiudi', 'Close');
 ---
 
-<Base pagina="scrivania" titolo={`${persona.nome}, ${t('la scrivania', 'the desk')}`} descrizione={t('La scrivania di Lorenzo Zuin, software engineer a Venezia: ogni oggetto apre un progetto o una passione.', 'The desk of Lorenzo Zuin, software engineer in Venice: every object opens a project or an interest.')} carattere="outfit" tinta={colori.muro} immagine="/scrivania/anteprima.jpg">
-  <style is:inline slot="testa" set:html={`:root{--davanti:${colori.muro};--notte:${colori.notte};--accento:${colori.accento};--m-dietro:${colori.tessera.dietro};--m-centro:${colori.tessera.centro}}`}></style>
+<Base>
   <script is:inline slot="testa">
     // Prima del primo disegno: decide se la scrivania è viva (3D) o ferma, e se è giorno o sera.
     (function () {
@@ -64,7 +60,6 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   </script>
 
   {Object.values(siti).filter((s) => s.dentro).map((s) => <link slot="testa" rel="preconnect" href={new URL(s.href).origin} />)}
-  <Strati />
   <header class="scena">
     <picture>
       <source media="(max-width: 999px) and (orientation: portrait)" srcset="/scrivania/ferma-alta.webp" width="1080" height="1080" />
@@ -83,7 +78,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     <div class="legami" aria-hidden="true">{contatti.map((c) => <a href={c.href} tabindex="-1" {...fuori}></a>)}</div>
     <div class="cornice" inert>
       <Marchio /><b></b>
-      <a href={link('zenit').href} rel="noopener" target="_blank"><span></span><i>{t('Apri', 'Open')}</i></a>
+      <a href={progetti.zenit.link.href} rel="noopener" target="_blank"><span></span><i>{t('Apri', 'Open')}</i></a>
       <button type="button">{t('Riduci', 'Exit')}</button>
     </div>
   </div>
@@ -115,7 +110,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <p class="guasto" role="status">{guasto}</p>
       <div class="azioni">
         {siti.bucklet.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>}
-        <a class="tasto sobrio" href={link('bucklet').href} {...fuori}>{link('bucklet').testo}</a>
+        <a class="tasto sobrio" href={progetti.bucklet.link.href} {...fuori}>{progetti.bucklet.link.testo}</a>
       </div>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
@@ -128,7 +123,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <p class="guasto" role="status">{guasto}</p>
       <div class="azioni">
         {siti.docs.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>}
-        <a class="tasto sobrio" href={link('docs').href} {...fuori}>{link('docs').testo}</a>
+        <a class="tasto sobrio" href={progetti.docs.link.href} {...fuori}>{progetti.docs.link.testo}</a>
       </div>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
@@ -141,7 +136,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <p class="guasto" role="status">{guasto}</p>
       <div class="azioni">
         {siti.zenit.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>}
-        <a class="tasto sobrio" href={link('zenit').href} {...fuori}>{link('zenit').testo}</a>
+        <a class="tasto sobrio" href={progetti.zenit.link.href} {...fuori}>{progetti.zenit.link.testo}</a>
       </div>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
@@ -154,7 +149,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <p class="guasto" role="status">{guasto}</p>
       <div class="azioni">
         <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>
-        <a class="tasto sobrio se-risponde" href={napkin.link.href} {...fuori}>{napkin.link.testo}</a>
+        <a class="tasto sobrio se-risponde" href={progetti.napkin.link.href} {...fuori}>{progetti.napkin.link.testo}</a>
       </div>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
@@ -168,7 +163,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <code class="comando" data-comando>claude plugin install {plugin[0]!.nome}@lorenzo-plugins</code>
       <div class="azioni">
         <button type="button" class="tasto" data-copia-comando>{t('Copia', 'Copy')}</button>
-        <a class="tasto sobrio" href={link('plugin').href} {...fuori}>{link('plugin').testo}</a>
+        <a class="tasto sobrio" href={repository.href} {...fuori}>{repository.testo}</a>
       </div>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
@@ -228,14 +223,14 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <h2 id="t-musica" tabindex="-1">{t('Musica', 'Music')}</h2>
       <p>{t('Il browser compone il sottofondo nota per nota, senza file audio. Ogni progetto aperto lo cambia un po’.', 'The browser composes the background music note by note, without audio files. It changes a little with each project you open.')}</p>
       <button type="button" class="tasto" data-musica aria-pressed="false"><span class="se-ferma">{t('Suona', 'Play')}</span><span class="se-suona">{t('Ferma', 'Stop')}</span></button>
-      <div class="suoni"><Spotify /></div>
+      <Spotify />
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
 
     <section id="contatti" aria-labelledby="t-contatti">
       <h2 id="t-contatti" tabindex="-1">{t('Contatti', 'Contact')}</h2>
       <ul class="canali" role="list">{contatti.map((c) => <li><a href={c.href} target="_blank" rel="me noopener"><i aria-hidden="true" set:html={icone[c.nome]} /><b>{c.nome}</b><span>{c.testo}</span></a></li>)}</ul>
-      <p>{t('Il codice di questo sito è', 'The code of this site is')} <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo" {...fuori}>{t('pubblico', 'public')}</a>. {t('C’è anche la', 'There is also a')} <a href={PAGINE.carte[l]}>{t('versione con le carte', 'version with cards')}</a>.</p>
+      <p>{t('Il codice di questo sito è', 'The code of this site is')} <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo" {...fuori}>{t('pubblico', 'public')}</a>.</p>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
   </main>
@@ -255,27 +250,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
    * Raggi: i comandi sono pillole, i pannelli 18px, ciò che sta dentro un pannello 12px.
    * Un solo colore di accento, il corallo del logo: il tasto principale e la voce aperta.
    */
-  :root {
-    --raggio: 12px; --pannello: 18px; --peso-titolo: 600; --oro: var(--accento);
-    --foglio: #f6fafc; --scritto: #17304a; --titolo: var(--davanti); --tenue: #dce8f0; --tenue-su: #cbdce8; --sobrio: #14697d;
-    --m-davanti: #f7fafc;
-    --comando: var(--notte); --comando-su: #12385c; --comando-testo: #eef5f9; --spento: #a9c3d6;
-    --spotify-fondo: #0b2138;
-    --b-fondo: var(--tenue); --b-testo: var(--scritto); --b-colpo: #f6fafc; --b-quarto: #c3d8e5; --b-riga: #5d7f99; --b-sopra: #a9c6d8; --b-pieno: var(--davanti); --b-ora: #d4442f;
-  }
-  html[data-ora='sera'] {
-    --foglio: #0b2138; --scritto: #dfeaf2; --titolo: #f2f8fc; --tenue: #17395a; --tenue-su: #204a72; --sobrio: #8fdcc2; --spotify-fondo: #071a2d;
-    --b-fondo: #12304d; --b-colpo: #1c4467; --b-quarto: #285a85; --b-riga: #6f9dbf; --b-sopra: #356c9a; --b-pieno: #7fd3b5; --b-ora: var(--accento);
-  }
-  html { background: var(--davanti); }
-  body { background: var(--davanti); color: #eef5f9; font-family: 'Outfit', system-ui, sans-serif; font-weight: 400; }
-  h1, h2, h3 { font-weight: 600; font-stretch: normal; line-height: 1; letter-spacing: -0.022em; }
 
-  .marchio { display: block; overflow: visible; }
-  .marchio use { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.75s cubic-bezier(0.3, 1.6, 0.5, 1); }
-  .marchio .dietro { fill: var(--m-dietro); transform: rotate(-4deg); }
-  .marchio .centro { fill: var(--m-centro); transform: rotate(4deg); }
-  .marchio .davanti { fill: var(--m-davanti); }
   /* Al passaggio gli strati si aprono, alla pressione si chiudono. */
   .casa:is(:hover, :focus-visible) .marchio use { transition: transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .casa:is(:hover, :focus-visible) .dietro { transform: rotate(-9deg); } .casa:is(:hover, :focus-visible) .centro { transform: rotate(9deg); }
@@ -286,11 +261,6 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   @keyframes scatto-centro { 0%, 6% { transform: rotate(4deg); } 48%, 100% { transform: rotate(364deg); } }
   @keyframes scatto-dietro { 0%, 28% { transform: rotate(-4deg); } 72%, 100% { transform: rotate(-364deg); } }
 
-  .tasto { border-radius: 999px; padding-inline: 1.25rem; background: var(--accento); color: var(--notte); font-weight: 600; }
-  .tasto:hover { background: #ff866f; }
-  .tasto:focus-visible { outline-color: var(--sobrio); }
-  .tasto.sobrio { background: transparent; color: var(--sobrio); box-shadow: inset 0 0 0 1.5px currentColor; }
-  .tasto.sobrio:hover { background: var(--tenue); }
 
   .scena { position: relative; }
   .scena img { display: block; width: 100%; height: min(52svh, 100vw); object-fit: cover; object-position: 50% 62%; }
@@ -342,8 +312,6 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .viva .ingredienti h3 { display: block; }
   .descrizione { min-height: 4.5em; }
   .comando { width: 100%; padding: 0.85rem 0.95rem; border-radius: var(--raggio); background: var(--tenue); font: 500 0.9375rem/1.5 ui-monospace, 'SF Mono', Menlo, monospace; overflow-wrap: anywhere; }
-  .suoni { width: 100%; }
-  .suoni:not(:has(> aside:not([hidden]))) { display: none; }
   main .batteria { width: 100%; padding: 1.1rem; }
   main .batteria h3 { display: none; }
   main .batteria .colpi button { height: clamp(34px, 3.4vw, 46px); }

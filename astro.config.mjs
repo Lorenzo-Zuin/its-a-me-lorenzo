@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// Una pagina statica: HTML pronto, un solo script per le carte e i giochi.
+// Una pagina statica in due lingue: inglese in /, italiano in /it/.
 export default defineConfig({
   site: 'https://lorenzozuin.com',
   output: 'static',

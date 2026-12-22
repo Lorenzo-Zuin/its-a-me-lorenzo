@@ -6,7 +6,7 @@ const DURA = 20; // secondi: quante volte al minuto si interroga Spotify non dip
 let chiave = { valore: '', scade: 0 };
 
 export async function onRequestGet({ request, env, waitUntil }) {
-  if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET || !env.SPOTIFY_REFRESH_TOKEN) return rispondi({ errore: 'non collegato' }, 404);
+  if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET || !env.SPOTIFY_REFRESH_TOKEN) return new Response(null, { status: 204 }); // Spotify non è ancora collegato
   const memoria = caches.default, voce = new Request(new URL('/api/ascolto', request.url));
   const pronta = await memoria.match(voce);
   if (pronta) return pronta;

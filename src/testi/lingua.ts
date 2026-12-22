@@ -9,9 +9,5 @@ export const dice = (l?: string | null) => { const inglese = lingua(l) === 'en';
 /** La lingua per date, ore e valute. */
 export const regione = (l?: string | null) => (lingua(l) === 'en' ? 'en-GB' : 'it-IT');
 
-/** Le pagine e il loro indirizzo nelle due lingue. */
-export const PAGINE = { carte: { en: '/', it: '/it/' }, scrivania: { en: '/desk', it: '/it/scrivania' } } as const;
-export type Pagina = keyof typeof PAGINE;
-
-/** Le carte con un testo hanno la loro versione inglese. */
-export const cartella = (l?: string | null) => (lingua(l) === 'en' ? '/carte/en' : '/carte');
+/** L'indirizzo del sito nelle due lingue. */
+export const INDIRIZZI: Record<Lingua, string> = { en: '/', it: '/it/' };

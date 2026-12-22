@@ -1,17 +1,19 @@
 ---
 import '@/styles/global.css';
 import { persona as dati, contatti } from '@/data/persona';
-import { LINGUE, PAGINE, dice, type Pagina } from '@/testi/lingua';
-interface Props { titolo?: string; descrizione?: string; carte?: boolean; indicizza?: boolean; carattere?: 'archivo' | 'outfit'; tinta?: string; immagine?: string; pagina?: Pagina }
+import { INDIRIZZI, LINGUE, dice } from '@/testi/lingua';
+import colori from '@/marchio/colori.json';
+import Strati from '@/marchio/Strati.astro';
+interface Props { titolo?: string; descrizione?: string; indicizza?: boolean }
 const l = Astro.currentLocale ?? 'en', t = dice(l), persona = dati(l);
-const { pagina, titolo = persona.nome, descrizione = persona.descrizione, carte = false, indicizza = true, carattere = 'archivo', tinta = '#0d5c46', immagine = '/anteprima.jpg' } = Astro.props;
-const indirizzo = new URL(Astro.url.pathname, Astro.site).href;
-const anteprima = new URL(immagine, Astro.site).href;
+const { titolo = `${persona.nome}, ${persona.mestiere.toLowerCase()}`, descrizione = persona.descrizione, indicizza = true } = Astro.props;
+const intero = (x: string) => new URL(x, Astro.site).href;
 const scheda = {
   '@context': 'https://schema.org', '@type': 'Person', name: persona.nome, jobTitle: persona.mestiere,
   url: Astro.site?.href, address: { '@type': 'PostalAddress', addressLocality: persona.luogo, addressCountry: 'IT' },
   sameAs: contatti.filter((c) => c.href.startsWith('https')).map((c) => c.href),
 };
+const tinte = `:root{--davanti:${colori.muro};--notte:${colori.notte};--accento:${colori.accento};--m-dietro:${colori.tessera.dietro};--m-centro:${colori.tessera.centro}}`;
 ---
 
 <!doctype html>
@@ -21,39 +23,30 @@ const scheda = {
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{titolo}</title>
     <meta name="description" content={descrizione} />
-    <meta name="theme-color" content={tinta} />
-    {indicizza ? <link rel="canonical" href={indirizzo} /> : <meta name="robots" content="noindex" />}
-    {pagina && LINGUE.map((x) => <link rel="alternate" hreflang={x.id} href={new URL(PAGINE[pagina][x.id], Astro.site).href} />)}
-    {pagina && <link rel="alternate" hreflang="x-default" href={new URL(PAGINE[pagina].en, Astro.site).href} />}
+    <meta name="theme-color" content={colori.muro} />
+    {indicizza ? <link rel="canonical" href={intero(Astro.url.pathname)} /> : <meta name="robots" content="noindex" />}
+    {indicizza && LINGUE.map((x) => <link rel="alternate" hreflang={x.id} href={intero(INDIRIZZI[x.id])} />)}
+    {indicizza && <link rel="alternate" hreflang="x-default" href={intero(INDIRIZZI.en)} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href={`/font/${carattere}.woff2`} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/font/outfit.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content={t('it_IT', 'en_GB')} />
-    {pagina && <meta property="og:locale:alternate" content={t('en_GB', 'it_IT')} />}
+    {indicizza && <meta property="og:locale:alternate" content={t('en_GB', 'it_IT')} />}
     <meta property="og:title" content={titolo} />
     <meta property="og:description" content={descrizione} />
-    <meta property="og:url" content={indirizzo} />
-    <meta property="og:image" content={anteprima} />
+    <meta property="og:url" content={intero(Astro.url.pathname)} />
+    <meta property="og:image" content={intero('/scrivania/anteprima.jpg')} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={t('Una scrivania con il portatile, il telefono, il tablet e il logo di Lorenzo Zuin sul muro.', 'A desk with a laptop, a phone, a tablet and Lorenzo Zuin’s logo on the wall.')} />
     <meta name="twitter:card" content="summary_large_image" />
     {indicizza && <script is:inline type="application/ld+json" set:html={JSON.stringify(scheda)} />}
-    {carte && (
-      <script is:inline>
-        // Prima del primo disegno: se il 3D è possibile le immagini di riserva restano nascoste.
-        (function () {
-          var r = document.documentElement;
-          if (window.WebGL2RenderingContext && window.createImageBitmap && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            r.classList.add('tre-d');
-            r.riserva = setTimeout(function () { r.classList.remove('tre-d'); }, 5000);
-          }
-        })();
-      </script>
-    )}
+    <style is:inline set:html={tinte}></style>
     <slot name="testa" />
   </head>
   <body>
+    <Strati />
     <slot />
   </body>
 </html>

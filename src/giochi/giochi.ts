@@ -1,4 +1,4 @@
-/** Le prove e i giochi partono quando la loro sezione si avvicina: prima non occupano niente. */
+/** I programmi dei pannelli partono quando la loro sezione si avvicina: prima non occupano niente. */
 const quando = (sel: string, parti: () => Promise<{ default: (el: HTMLElement) => void }>) => {
   const el = document.querySelector<HTMLElement>(sel);
   if (!el) return;
@@ -10,10 +10,8 @@ const quando = (sel: string, parti: () => Promise<{ default: (el: HTMLElement) =
   o.observe(el);
 };
 
-quando('[data-detto]', () => import('./detto'));
-quando('[data-note-prova]', () => import('./note'));
 quando('[data-taccuino]', () => import('./aperture'));
 quando('[data-ciotola]', () => import('./aperture'));
 quando('[data-plugin]', () => import('./plugin'));
 quando('[data-batteria]', () => import('./batteria'));
-quando('.suoni', () => import('../suoni/spotify').then((m) => ({ default: (el) => m.default(el.querySelector('[data-spotify]')!) })));
+quando('#musica', () => import('../suoni/spotify'));

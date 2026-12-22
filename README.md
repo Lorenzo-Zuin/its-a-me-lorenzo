@@ -1,20 +1,16 @@
 # its-a-me-lorenzo
 
-Il sito personale di Lorenzo Zuin, per lorenzozuin.com. Ci sono due versioni, con gli stessi contenuti, ognuna in
-inglese, la lingua predefinita, e in italiano:
-
-- **`/` e `/it/`, le carte**: ogni progetto è una carta olografica. Le carte escono da una bustina, formano un ventaglio e fanno
-  da menu.
-- **`/desk` e `/it/scrivania`, la scrivania**: una scrivania in 3D con il logo sul muro. Ogni progetto è un oggetto con la sua
-  animazione, e gli schermi mostrano i siti veri.
+Il sito personale di Lorenzo Zuin, per lorenzozuin.com: una scrivania in 3D con il logo sul muro. Ogni progetto e ogni passione è un
+oggetto con la sua animazione, e gli schermi mostrano i siti veri. L'inglese, la lingua predefinita, è in `/`; l'italiano in `/it/`.
 
 Con che cosa è fatto:
 
 - **Astro** genera HTML statico. In pagina ci sono solo moduli TypeScript.
-- **WebGL2** disegna le carte su un'unica tela trasparente (`src/carte`), senza librerie. La scrivania (`src/scrivania`) usa
-  `ogl`, una libreria piccola, caricata solo in quella pagina.
+- **WebGL2**, con la piccola libreria `ogl`, disegna la scena (`src/scrivania`). La luce è calcolata prima, in Blender.
 - **Web Audio API** genera la musica di sottofondo e i suoni della batteria, senza file audio.
 - **Spotify**: una funzione di Cloudflare Pages (`functions/api/ascolto.js`) restituisce il brano in ascolto.
+
+Per pubblicarlo: [cloudflare/README.md](cloudflare/README.md).
 
 ## Comandi
 
@@ -24,7 +20,6 @@ npm run dev        # http://localhost:4321
 npm run build      # produce dist/
 npm run preview    # serve dist/
 npm run check      # controllo dei tipi
-npm run carte      # ridisegna le facce delle carte in public/carte (richiede Playwright con Chromium); con «-- en» quelle in inglese
 npm run ferma      # rifà le foto della scrivania per chi non vede il 3D (richiede Playwright con Chromium)
 npm run marchio    # rifà icone e dorso delle carte dal logo (richiede Playwright con Chromium)
 npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi cloudflare/README.md)
@@ -34,21 +29,19 @@ npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi 
 
 ```
 src/
-  pages/         gli indirizzi: index, desk, it/index, it/scrivania, 404
-  pagine/        Carte e Scrivania: le due pagine, uguali per le due lingue
+  pages/         gli indirizzi: index, it/index, 404, sitemap.xml
+  pagine/        Scrivania: la pagina, uguale per le due lingue
   testi/         lingua.ts: le lingue, i loro indirizzi e la funzione che sceglie il testo
-  layouts/       Base.astro: head, dati per i motori di ricerca, scelta fra 3D e immagini
-  sezioni/       una per schermata: Apertura, Bucklet, DocsReview, Zenit, Plugin, Coperta, ChiSono, Contatti; Mano (le carte in basso)
-  componenti/    Carta (il posto di una carta grande), Ventaglio, Batteria, Musica (il tasto), Lingue (il selettore), Spotify
-  carte/         shader, motore (WebGL2), molla, regia (chi va dove), tavolo (collega la pagina alle carte)
-  giochi/        le prove dei progetti e la batteria; ognuno viene caricato quando la sua sezione è vicina
+  layouts/       Base.astro: head, colori del logo, dati per i motori di ricerca
+  componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano)
   scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
+  giochi/        la batteria; viene caricata quando il suo pannello è vicino
   marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
-  suoni/         musica.ts (la musica generata), tasto.ts (accende e spegne), spotify.ts (il riquadro del brano)
+  suoni/         musica.ts (la musica generata), tasto.ts (accende e spegne), spotify.ts (chiede e mostra il brano)
   data/          progetti.ts e persona.ts: i contenuti
-scripts/carte/      il disegno delle carte e lo script che lo trasforma in WebP
 scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
+functions/          la funzione di Cloudflare per Spotify
 ```
 
 ## Modificare i contenuti
@@ -56,10 +49,7 @@ scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file
 - **Lingue**: ogni testo è scritto nelle due lingue nello stesso punto, `t('italiano', 'inglese')`. I dati sono funzioni della lingua:
   `persona(l)`, `progetti(l)`.
 - **Contatti**: `src/data/persona.ts`. Un canale compare in pagina solo se ha un indirizzo.
-- **Progetti**: testi e collegamenti in `src/data/progetti.ts`, il disegno in `scripts/carte/carte.html`. Dopo aver
-  cambiato il disegno vanno eseguiti `npm run carte` e `npm run carte -- en`.
-- **Carta coperta**: è la quinta carta. Per scoprirla vanno disegnata la sua faccia e tolto il caso `coperta` da
-  `regia.ts`, `tavolo.ts` e `Carta.astro`.
+- **Progetti**: nomi, indirizzi e siti in `src/data/progetti.ts`; i testi dei pannelli in `src/pagine/Scrivania.astro`.
 
 ## La scrivania
 
@@ -150,18 +140,5 @@ Per rifare le due foto `ferma`: `npm run build` e poi `npm run ferma`.
 
 La pianta e i legni sono di [Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in
 `scripts/scrivania/mod.py` e `mensola.py`. Le icone, e la corona sulla sterlina, sono di [Phosphor](https://phosphoricons.com), con licenza MIT.
-I caratteri Archivo, Outfit ed EMS Tech hanno licenza OFL: i testi sono in `public/font`.
-
-## Come funziona il movimento delle carte
-
-Il CSS dispone nella pagina i posti delle carte: elementi veri, con link e bottoni. `regia.ts` legge la loro posizione e
-ci porta le carte con delle molle. Lo scorrimento è quello del browser. Dopo 16 secondi senza interazioni, quando
-tutto è fermo, il ciclo di disegno finisce.
-
-Sui telefoni la tela scorre insieme alla pagina, così una carta non resta indietro rispetto al suo posto. Su schermi larghi
-sta ferma, perché lì ci sono anche le carte in basso. Dopo un clic su una carta il viaggio finisce quando la pagina è
-ferma. La sezione corrente viene misurata, senza IntersectionObserver: dentro una cornice di un altro sito il suo margine non vale.
-
-Le carte diventano immagini ferme, con gli stessi link e gli stessi bottoni, in quattro casi: manca WebGL2, manca
-JavaScript, il sistema chiede meno movimento, oppure la macchina non regge i fotogrammi. Nell'ultimo caso prima
-scende la risoluzione della tela.
+I caratteri Outfit, Archivo (solo nella scena) ed EMS Tech hanno licenza OFL: i testi sono in `public/font` e in
+`scripts/scrivania/font`.

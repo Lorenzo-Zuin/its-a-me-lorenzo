@@ -1,90 +1,59 @@
 @font-face {
-  font-family: 'Archivo';
-  src: url('/font/archivo.woff2') format('woff2');
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-}
-/* Il carattere del logo: per ora solo sulla scrivania. */
-@font-face {
   font-family: 'Outfit';
   src: url('/font/outfit.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
 }
 
-/*
- * Strati (l'unico ordine z del sito):
- *   0  fondi delle sezioni e titolo dell'apertura
- *   1  la tela delle carte
- *   2  testi, comandi e posti delle carte
- *   3  la mano in basso
- * Raggi: 14px per comandi e riquadri, 5,5% della larghezza per le carte.
- */
+/* I colori del logo (--davanti, --notte, --accento, --m-dietro, --m-centro) vengono da src/marchio/colori.json: li scrive Base.astro. */
 :root {
-  --panno: #0d5c46;
-  --inchiostro: #0b231c;
-  --latte: #f3f7f0;
-  --oro: #ffd23f;
-  --raggio: 14px;
-  --bordo: clamp(1.25rem, 3vw, 3rem);
+  --raggio: 12px; --pannello: 18px; --bordo: clamp(1.25rem, 3vw, 3rem);
+  --foglio: #f6fafc; --scritto: #17304a; --titolo: var(--davanti); --tenue: #dce8f0; --tenue-su: #cbdce8; --sobrio: #14697d;
+  --m-davanti: #f7fafc;
+  --comando: var(--notte); --comando-su: #12385c; --comando-testo: #eef5f9; --spento: #a9c3d6;
+  --spotify-fondo: #0b2138;
+  --b-fondo: var(--tenue); --b-testo: var(--scritto); --b-colpo: #f6fafc; --b-quarto: #c3d8e5; --b-riga: #5d7f99; --b-sopra: #a9c6d8; --b-pieno: var(--davanti); --b-ora: #d4442f;
   --molla: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067 22.7%, 1.089 26.1%, 1.083 30.7%, 1.021 44.6%, 1 54.6%, 0.995 65%, 1);
   --esce: cubic-bezier(0.2, 0.9, 0.2, 1);
   color-scheme: only light;
 }
+html[data-ora='sera'] {
+  --foglio: #0b2138; --scritto: #dfeaf2; --titolo: #f2f8fc; --tenue: #17395a; --tenue-su: #204a72; --sobrio: #8fdcc2; --spotify-fondo: #071a2d;
+  --b-fondo: #12304d; --b-colpo: #1c4467; --b-quarto: #285a85; --b-riga: #6f9dbf; --b-sopra: #356c9a; --b-pieno: #7fd3b5; --b-ora: var(--accento);
+}
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--panno); scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; background: var(--davanti); scroll-behavior: smooth; }
 body {
-  position: relative; margin: 0; color: var(--latte); background: var(--panno); overflow-x: clip;
-  font: 450 1.125rem/1.5 'Archivo', system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-wrap: pretty;
+  position: relative; margin: 0; color: #eef5f9; background: var(--davanti); overflow-x: clip;
+  font: 400 1.125rem/1.5 'Outfit', system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-wrap: pretty;
 }
 h1, h2, h3, p, dl, dd, ul, figure { margin: 0; }
-h1, h2, h3 { font-weight: 900; font-stretch: 62%; line-height: 0.88; letter-spacing: -0.012em; text-wrap: balance; }
-h2 { font-size: clamp(3.1rem, 7.2vw, 7.6rem); }
+h1, h2, h3 { font-weight: 600; line-height: 1; letter-spacing: -0.022em; text-wrap: balance; }
 a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 
 .solo-voce { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-/*
- * La tela delle carte. Sui telefoni scorre insieme alla pagina: lo scorrimento lo fa il browser prima che gli script lo
- * sappiano, e una tela ferma lascerebbe le carte indietro rispetto al loro posto. Sporge del 30% sopra e sotto.
- * Dove c'è la mano in basso (stessa misura di Mano.astro) sta ferma sullo schermo.
- * lvh: quando la barra degli indirizzi va e viene la tela non cambia misura.
- */
-.strato-carte { position: absolute; inset: 0; z-index: 1; overflow: hidden; overflow: clip; pointer-events: none; }
-#tela { position: absolute; top: 0; left: 0; width: 100%; height: 160vh; height: 160lvh; pointer-events: none; display: none; }
-@media (min-width: 1000px) and (min-height: 640px) { #tela { position: fixed; height: 100vh; height: 100lvh; } }
-.tre-d #tela { display: block; }
+/* Il segno del logo: tre strati, che la pagina può muovere uno per uno. */
+.marchio { display: block; overflow: visible; }
+.marchio use { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.75s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.marchio .dietro { fill: var(--m-dietro); transform: rotate(-4deg); }
+.marchio .centro { fill: var(--m-centro); transform: rotate(4deg); }
+.marchio .davanti { fill: var(--m-davanti); }
 
-/* Una sezione colorata: il fondo sta sotto le carte, il contenuto sopra. */
-.sezione { position: relative; color: var(--testo); }
-.sezione::before { content: ''; position: absolute; inset: 0 0 -1px; z-index: 0; background: var(--fondo); }
-.sezione > .dentro { position: relative; z-index: 2; padding: 5rem var(--bordo); }
-.sezione .corpo { max-width: 34ch; font-size: clamp(1.125rem, 1.35vw, 1.35rem); line-height: 1.42; }
-
-@media (min-width: 1000px) and (min-height: 640px) {
-  /* Il contenuto resta fermo per mezza schermata: il tempo di usare la carta e la prova. */
-  .sezione.ferma { height: 150svh; }
-  .sezione.ferma > .dentro { position: sticky; top: 0; height: 100svh; padding-block: 4rem 6.5rem; }
-}
-
+/* Il tasto principale è corallo; quello sobrio ha solo il contorno. */
 .tasto {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0.7rem 1.25rem; border: 0; border-radius: var(--raggio);
-  background: var(--testo); color: var(--fondo); font-weight: 650; font-size: 1.0625rem; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0.7rem 1.25rem; border: 0; border-radius: 999px;
+  background: var(--accento); color: var(--notte); font-weight: 600; font-size: 1.0625rem; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: scale 0.35s var(--molla), background-color 0.2s;
 }
-.tasto:hover { background: color-mix(in oklab, var(--testo) 86%, var(--fondo)); }
+.tasto:hover { background: #ff866f; }
 .tasto:active { scale: 0.96; }
-.tasto:focus-visible { outline-color: var(--testo); }
-
-/* I titoli salgono da una riga invisibile quando la sezione arriva a metà schermo. */
-.sale { display: block; overflow: clip; overflow-clip-margin: 0.04em; padding-block: 0.06em 0.12em; margin-block: -0.06em -0.12em; }
-.sale > span { display: block; }
-.tre-d [data-scena]:not(.vista) .sale > span { translate: 0 145%; }
-.tre-d .sale > span { transition: translate 0.85s var(--esce); transition-delay: calc(var(--r, 0) * 70ms); }
+.tasto:focus-visible { outline-color: var(--sobrio); }
+.tasto.sobrio { background: transparent; color: var(--sobrio); box-shadow: inset 0 0 0 1.5px currentColor; }
+.tasto.sobrio:hover { background: var(--tenue); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
