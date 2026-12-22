@@ -1,6 +1,6 @@
 /**
  * I dati personali che il sito mostra. Un canale compare in pagina solo se ha un indirizzo:
- * per aggiungere email o LinkedIn è sufficiente scrivere l'indirizzo qui sotto.
+ * per aggiungere l'email è sufficiente scrivere l'indirizzo qui sotto.
  */
 export const persona = {
   nome: 'Lorenzo Zuin',
@@ -11,7 +11,7 @@ export const persona = {
 
 const canali = [
   { nome: 'GitHub', testo: 'Lorenzo-Zuin', href: 'https://github.com/Lorenzo-Zuin' },
-  { nome: 'LinkedIn', testo: '', href: '' }, // es. testo 'lorenzo-zuin', href 'https://www.linkedin.com/in/...'
+  { nome: 'LinkedIn', testo: 'lorenzo-zuin', href: 'https://www.linkedin.com/in/lorenzo-zuin/' },
   { nome: 'Email', testo: '', href: '' }, // es. testo 'nome@dominio.it', href 'mailto:nome@dominio.it'
 ];
 

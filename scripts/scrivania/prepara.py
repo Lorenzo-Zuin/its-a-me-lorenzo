@@ -3,9 +3,9 @@ import sys, os, math, time; sys.path.insert(0, os.path.dirname(os.path.abspath(_
 from scena import *
 import numpy as np, bmesh, random; random.seed(1)
 t0 = time.time(); O = costruisci()
-FISSI = ['portatile', 'quaderno', 'mazzo', 'pad', 'tazza', 'cassa', 'coni', 'lampada', 'globo', 'pianta', 'stilo', 'biglietti', 'dado_1', 'dado_2']
-MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'biglietto']
-PESO = {'portatile': 1.35, 'telefono': 1.3, 'mazzo': 1.5, 'cassa': 1.05, 'coni': 1.3, 'lampada': 1., 'globo': .7, 'pianta': .85, 'pad': .75, 'quaderno_copertina': .9, 'quaderno': .8, 'biglietto': 1.7, 'biglietti': 1.5, 'tavoletta': .9, 'stilo': 1.5, 'dado_1': 1.6, 'dado_2': 1.6, 'moneta_1': 2.2, 'moneta_2': 2.2, 'moneta_3': 2.2, 'moneta_4': 2.2, 'portatile_schermo': .7, 'tazza': 1.1}
+FISSI = ['portatile', 'quaderno', 'mazzo', 'pad', 'tazza', 'cassa', 'coni', 'lampada', 'globo', 'pianta', 'stilo', 'penna', 'biglietti', 'dado_1', 'dado_2']
+MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'biglietto', 'tovagliolo']
+PESO = {'portatile': 1.35, 'telefono': 1.3, 'mazzo': 1.5, 'cassa': 1.05, 'coni': 1.3, 'lampada': 1., 'globo': .7, 'pianta': .85, 'pad': .75, 'quaderno_copertina': .9, 'quaderno': .8, 'biglietto': 1.7, 'biglietti': 1.5, 'tavoletta': .9, 'stilo': 1.5, 'dado_1': 1.6, 'dado_2': 1.6, 'moneta_1': 2.2, 'moneta_2': 2.2, 'moneta_3': 2.2, 'moneta_4': 2.2, 'portatile_schermo': .7, 'tazza': 1.1, 'tovagliolo': 1.15, 'penna': 1.5}
 mancano = [k for k in O if k not in FISSI+MOBILI+['piano', 'tappeto', 'muro']]; assert not mancano, mancano
 bpy.context.view_layer.update()
 # Facce mai visibili: un raggio da ogni faccia verso le posizioni possibili della camera
@@ -30,7 +30,7 @@ def campioni(me, f, tri):
     for a, b, c in random.choices(tt, pesi, k=min(300, int(f.area*1e6/3))):
         u, v = random.random(), random.random(); u, v = (1-u, 1-v) if u+v > 1 else (u, v); yield a+(b-a)*u+(c-a)*v
 casa = O['quaderno_copertina'].location.copy()
-for k in FISSI+['portatile_schermo', 'telefono', 'tavoletta', 'biglietto', 'quaderno_copertina']:
+for k in FISSI+['portatile_schermo', 'telefono', 'tavoletta', 'biglietto', 'tovagliolo', 'quaderno_copertina']:
     # sotto la copertina c'è la pagina, che si vede quando il quaderno si apre
     O['quaderno_copertina'].location.z = casa.z+(5 if k == 'quaderno' else 0); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     o = O[k]; M = o.matrix_world.copy(); N = M.to_3x3().inverted().transposed(); me = o.data; via = []; me.calc_loop_triangles(); tri = {}

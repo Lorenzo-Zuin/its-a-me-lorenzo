@@ -105,11 +105,11 @@ def schiarisci(da, a):
 # Oggetti ---------------------------------------------------------------------------------------------------------------
 def portatile():
     allu = rilievo(mat('allu', (.56, .57, .58), .34, 1.), 3000, .03); nero = mat('tasti', (.012, .012, .014), .55); vetro = mat('vetro', (.004, .004, .005), .06); bianco = mat('sigle', (.55, .55, .55), .6)
-    pozzo = mat('pozzo', (.02, .02, .022), .7); tocco = mat('tocco', (.50, .51, .52), .22, 1.)
+    pozzo = mat('pozzo', (.02, .02, .022), .7); tocco = rilievo(mat('tocco', (.60, .61, .62), .36, 1.), 3000, .03)
     L, P = .304, .212
     base = lastra('b', L, P, .0112, .011, allu, .0012, 10); pezzi = [base]
     pezzi.append(lastra('w', .268, .098, .0002, .003, pozzo, z=.0112)); pezzi[-1].location.y = .040
-    pezzi.append(lastra('t', .118, .074, .0002, .004, tocco, z=.0112)); pezzi[-1].location.y = -.058
+    for l, h, z, m in ((.1190, .0750, .0112, pozzo), (.1180, .0740, .01135, tocco)): pezzi.append(lastra('t', l, h, .0002, .004, m, z=z)); pezzi[-1].location.y = -.058
     file = [['esc']+['']*12+[''], list('\\1234567890\'ì')+['⌫'], ['⇥']+list('QWERTYUIOPè+'), ['⇪']+list('ASDFGHJKLòàù')+['↵'], ['⇧']+list('ZXCVBNM,.-')+['⇧'], ['fn', '⌃', '⌥', '⌘', ' ', '⌘', '⌥', '◂', '▾', '▸']]
     y = .040+.049-.0095
     for r, riga in enumerate(file):
@@ -205,15 +205,15 @@ def cassa():
         for o in (g, c, d): avanti(o).location.x = x; coni.append(o)
     m = tornio('m', [(0, .008), (.0125, .008), (.0135, .0072), (.0138, 0)], allu, 48); m.rotation_euler.x = -math.pi/2; m.location = (.040, H/2-.0006, P*.5); pezzi.append(m)
     for x in (-.03, -.012): b = tornio('b', [(0, .0012), (.0046, .0012), (.0052, 0)], nero, 32); b.rotation_euler.x = -math.pi/2; b.location = (x, H/2-.0002, P*.5); pezzi.append(b)
-    piede = lastra('p', .17, .10, .006, .03, nero, .001, 8); piede.rotation_euler.x = -math.pi/2; piede.location = (0, -H/2-.005, P*.5); pezzi.append(piede)
+    piede = lastra('p', .206, .134, .004, .02, nero, .0008, 8); piede.rotation_euler.x = -math.pi/2; piede.location = (0, -H/2-.003, P*.5); pezzi.append(piede)
     a, b = unisci('cassa', pezzi), unisci('coni', coni)
-    for o in (a, b): o.data.transform(Matrix.Rotation(math.pi/2, 4, 'X')); o.data.transform(Matrix.Translation((0, P/2, H/2+.005)))
+    for o in (a, b): o.data.transform(Matrix.Rotation(math.pi/2, 4, 'X')); o.data.transform(Matrix.Translation((0, P/2, H/2+.003)))
     return a, b
 def lampada():
     """Un globo opalino su uno stelo sottile. Il globo è un pezzo a parte: di sera è lui la luce."""
     v = mat('lampada', COLORI['taccuino'], .36); G, A = .062, .372
     base = tornio('b', [(0, .0105), (.060, .0105), (.0655, .0088), (.0670, .005), (.0670, 0)][::-1], v, 72); base.location.x = .036
-    stelo = tornio('s', [(.0042, .008), (.0042, A)], v, 24); coppa = tornio('c', [(0, A-.006), (.0068, A-.006), (.0215, A+.0050), (.0222, A+.0068), (.0210, A+.0068)], v, 48)
+    stelo = tornio('s', [(.0042, .008), (.0042, A)], v, 24); coppa = tornio('c', [(0, A-.006), (.0068, A-.006), (.0205, A+.0046), (.0232, A+.0078), (.0236, A+.0094), (.0228, A+.0097), (.0210, A+.0086)], v, 48)
     globo = tornio('globo', [(G*math.sin(t), A+.0045+G-G*math.cos(t)) for t in [math.pi*i/40 for i in range(41)]], mat('globo', (.84, .84, .82), .22), 72)
     return unisci('lampada', [base, stelo, coppa]), globo
 CENTRO_GLOBO = .372+.0045+.062
@@ -229,6 +229,34 @@ def biglietti():
     carta = mat('biglietto', (.82, .82, .82), .62); taglio = rilievo(mat('biglietti', (.80, .80, .80), .8), 1, .7, .0003, 'ShaderNodeTexWave', stira=(0, 0, 2400)); L, H = .088, .056
     pila = lastra('biglietti', L, H, .0062, .0022, taglio, .0001, 5, 1); uno = lastra('biglietto', L, H, .00055, .0022, carta, .0001, 5, 1); return pila, uno
 
+def smerlo(l, h, passo=.005, fondo=.0011, n=6):
+    """Il contorno di un tovagliolo piegato: tre lati smerlati, dritto quello della piega (in basso)."""
+    def lato(a, b, fuori):
+        d = Vector(b)-Vector(a); k = round(d.length/passo); return [Vector(a)+d*(i/(k*n))+Vector(fuori)*(fondo*abs(math.sin(math.pi*i/n))) for i in range(k*n)]
+    x, y = l/2, h/2; return [Vector((-x, -y))]+lato((x, -y), (x, y), (1, 0))+lato((x, y), (-x, y), (0, 1))+lato((-x, y), (-x, -y), (-1, 0))
+def tovagliolo():
+    """Un tovagliolo di carta piegato in due: la piega sta verso chi guarda, il foglio sopra è un po' sollevato. Il segno a penna lo mette la pagina."""
+    L, H = .140, .100; carta = mat('tovagliolo', hexa('#f9b3c6'), .92); n, l = carta.node_tree.nodes, carta.node_tree.links
+    # Carta goffrata: fibre fini e una fila di puntini lungo l'orlo
+    c = n.new('ShaderNodeTexCoord'); f = n.new('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = 900; f.inputs['Detail'].default_value = 6; l.new(c.outputs['Object'], f.inputs['Vector'])
+    v = n.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 420; v.inputs['Randomness'].default_value = 0; l.new(c.outputs['Object'], v.inputs['Vector'])
+    m = n.new('ShaderNodeMath'); m.operation = 'MULTIPLY_ADD'; m.inputs[1].default_value = .55; l.new(v.outputs['Distance'], m.inputs[0]); l.new(f.outputs[0], m.inputs[2])
+    b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .35; b.inputs['Distance'].default_value = .0004; l.new(m.outputs[0], b.inputs['Height']); l.new(b.outputs[0], n['Principled BSDF'].inputs['Normal'])
+    pezzi = []
+    for z, s, alza in ((0, .0008, 0), (.0008, .0006, .35), (.0019, .0008, 1.5)):
+        bm = bmesh.new(); g = bm.faces.new([bm.verts.new((*p, 0)) for p in smerlo(L, H)]); e = bmesh.ops.extrude_face_region(bm, geom=[g]); bmesh.ops.translate(bm, verts=[q for q in e['geom'] if isinstance(q, bmesh.types.BMVert)], vec=(0, 0, s)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = oggetto('t', bm, carta); o.data.transform(Matrix.Translation((0, -H/2, z)) @ Matrix.Rotation(math.radians(alza), 4, 'X') @ Matrix.Translation((0, H/2, 0))); pezzi.append(o)
+    bm = bmesh.new(); r = .00135; giri = [[bm.verts.new((x, -H/2-r*math.sin(t), r-r*math.cos(t))) for t in [math.pi*i/8 for i in range(9)]] for x in (-L/2+.0004, L/2-.0004)]
+    for i in range(8): bm.faces.new((giri[0][i], giri[1][i], giri[1][i+1], giri[0][i+1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); pezzi.append(oggetto('piega', bm, carta)); q = pezzi[-1].data
+    if sum(f.normal.y for f in q.polygons) > 0: q.flip_normals()
+    return unisci('tovagliolo', pezzi)
+def penna():
+    """La penna che ha fatto il segno sul tovagliolo."""
+    blu = mat('penna', hexa('#22389f'), .3); allu = mat('penna_allu', (.60, .61, .62), .28, 1.); R = .0047
+    corpo = tornio('p', [(.0032, .0135), (.0043, .0150), (R, .0230), (R, .1290), (.0044, .1310), (0, .1310)], blu, 32, 'X'); punta = tornio('q', [(0, 0), (.0005, .0002), (.0009, .0032), (.0030, .0125), (.0033, .0136)], allu, 28, 'X'); anello = tornio('a', [(R, .0855), (R+.00025, .0857), (R+.00025, .0880), (R, .0882)], allu, 32, 'X'); tasto = tornio('t', [(.0024, .1308), (.0024, .1385), (.0019, .1395), (0, .1395)], allu, 20, 'X')
+    clip = lastra('c', .036, .0030, .0007, .0014, allu, .0002, 5); clip.location = (.110, 0, R+.0011); perno = lastra('k', .0040, .0030, .0014, .0006, allu, 0, 3); perno.location = (.1255, 0, R-.0002)
+    return unisci('penna', [corpo, punta, anello, tasto, clip, perno])
 def insegna(segno, spesso=4.2, smusso=.55):
     """Il logo in rilievo: tre strati e il nome, nelle unità del disegno, con l'origine al centro del segno e la faccia verso chi guarda."""
     import re

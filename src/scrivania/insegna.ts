@@ -46,7 +46,7 @@ export class Insegna {
 
   /** I colori dei quattro pezzi, di giorno e di sera: dietro, centro, davanti, nome. */
   private static giorno = [colori.tessera.dietro, colori.tessera.centro, colori.tessera.davanti, colori.tessera.davanti].map(lineare);
-  private static sera = [colori.tessera.trama, colori.scuro.centro, colori.scuro.davanti, colori.scuro.davanti].map(lineare);
+  private static sera = [colori.tessera.trama, colori.scuro.centro, colori.scuro.davanti, colori.scuro.davanti].map((c) => lineare(c).map((x) => x * 1.7)); // lontano dalla lampada arriva poca luce: i colori la compensano
 
   constructor(palco: Palco) { this.segno.value = palco.tessuto(immagineSegno(palco.fine ? 3 : 2)); }
 

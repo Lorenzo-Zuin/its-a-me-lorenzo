@@ -5,7 +5,7 @@ QUI = os.path.dirname(os.path.abspath(__file__)); DEST = sys.argv[1]; sys.path.i
 SITO = os.environ.get('SITO', os.path.dirname(os.path.dirname(QUI)))
 bpy.ops.wm.open_mainfile(filepath=QUI+'/scena.blend'); O = {o.name: o for o in bpy.data.objects if 'pezzo' in o}
 W = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # da Blender al web
-MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'biglietto']
+MOBILI = ['portatile_schermo', 'telefono', 'quaderno_copertina', 'quaderno_interno', 'bacchetta_1', 'bacchetta_2', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'biglietto', 'tovagliolo', 'penna']
 pezzi, dati, scatole = [], [], {}
 def triangoli(o, M):
     me = o.data; me.calc_loop_triangles(); uv = me.uv_layers['atlante'].data if 'atlante' in me.uv_layers else None; P, U = [], []; gira = M.determinant() < 0
@@ -35,9 +35,10 @@ aggiungi('fissi', P, U);
 for k in MOBILI:
     o = O[k]; M = o.matrix_world; loc, rot, sca = M.decompose(); S = Matrix.Diagonal((*sca, 1)); L = W @ S  # la mesh ruotata nel verso del web, il giro resta fuori
     q = (W.to_quaternion() @ rot @ W.to_quaternion().inverted()); p, u = triangoli(o, L)
-    if k.startswith('moneta'):  # il rovescio è una copia del dritto
+    if k.startswith('moneta'):  # il rovescio è una copia della faccia; il bordo resta uno solo
         h = max(v.y for v in p); p2 = [Vector((v.x, h-v.y, v.z)) for v in p]
-        for i in range(0, len(p), 3): p += [p2[i], p2[i+2], p2[i+1]]; u += [u[i], u[i+2], u[i+1]]
+        for i in range(0, len(p), 3):
+            if (p[i+1]-p[i]).cross(p[i+2]-p[i]).normalized().y > .9: p += [p2[i], p2[i+2], p2[i+1]]; u += [u[i], u[i+2], u[i+1]]
     aggiungi(k, p, u, W @ loc, (q.x, q.y, q.z, q.w))
 for k in ('coni', 'piano', 'tappeto', 'muro', 'tazza'): aggiungi(k, *triangoli(O[k], W @ O[k].matrix_world))
 # L'insegna: nelle unità del logo, la pagina la mette sul muro e la muove.

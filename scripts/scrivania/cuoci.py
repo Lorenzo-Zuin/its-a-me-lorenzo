@@ -9,7 +9,7 @@ b = s.render.bake; b.use_pass_direct = b.use_pass_indirect = b.use_pass_diffuse 
 # Le monete sono piccole e piane: metallo troppo lucido significa macchie bianche sotto la lampada.
 for m in bpy.data.materials:
     if m.name.split('.')[0] in ('oro', 'argento', 'rame'): q = m.node_tree.nodes['Principled BSDF'].inputs; q['Metallic'].default_value = .55; q['Roughness'].default_value = .55
-STACCATI = ['telefono', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'bacchetta_1', 'bacchetta_2', 'biglietto']
+STACCATI = ['telefono', 'moneta_1', 'moneta_2', 'moneta_3', 'moneta_4', 'tavoletta', 'bacchetta_1', 'bacchetta_2', 'biglietto', 'tovagliolo', 'penna']
 FONDO = ['piano', 'tappeto', 'muro']
 def cuoci(nomi, W, H, file, uniforme=None):
     im = bpy.data.images.new(file, W, H, alpha=True, float_buffer=True); im.generated_color = (0, 0, 0, 0)

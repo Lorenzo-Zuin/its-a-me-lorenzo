@@ -1,18 +1,26 @@
 import type { Terna } from './geometria';
 import * as glsl from './ombreggiatori';
 import { Geometry, LAMPADINA, Mat4, Mesh, Quat, Transform, Vec3, giraX, giraY, giraZ, lungoX, per, verso, type Palco, type Program, type Texture } from './palco';
-import { esce, limita, liscia, misto, morbida, rimbalza, tratto } from './moto';
+import { Inseguitore, esce, limita, liscia, misto, morbida, rimbalza, tratto } from './moto';
 import * as fogli from './fogli';
 import type { Schermi, Sito } from './schermi';
+import { video } from './insegna';
 
 export interface Vista { mira: Terna; angolo: number; alto: number; largo: number; alta: number }
 export interface Raggio { o: Vec3; d: Vec3 }
-/** Un oggetto che si apre. `q` è quanto è aperto (0-1), `t` i secondi da quando si è aperto. */
+/** Un corpo in movimento: la scatola, nelle sue misure, segue il pezzo dovunque vada. */
+export interface Corpo { m: Transform; da: Terna; a: Terna }
+/**
+ * Un oggetto che si apre. `q` è quanto è aperto (0-1), `t` i secondi da quando si è aperto. `scatole` è dove sta a riposo;
+ * `corpi` dove sta adesso, se si è alzato: finché è aperto, ciò che gli sta dietro non risponde ai tocchi.
+ */
 export interface Voce {
-  id: string; vista: Vista; scatole: [Terna, Terna][];
+  id: string; vista: Vista; scatole: [Terna, Terna][]; corpi?: Corpo[];
   prepara?(): Promise<void>;
   posa(q: number, t: number, ora: number): void;
-  sempre?(dt: number): void; tocca?(r: Raggio): boolean; trascina?(dy: number): void; punta?(r: Raggio): boolean;
+  sempre?(dt: number): void; tocca?(r: Raggio): boolean; trascina?(dy: number): void; punta?(r: Raggio | null): boolean;
+  /** Il dito che tiene un foglio: lo prende, lo muove, lo lascia. */
+  prende?(r: Raggio): boolean; muove?(r: Raggio, dt: number): void; lascia?(annulla: boolean): void;
   q: number; t: number;
 }
 const v3 = (a: ArrayLike<number>) => new Vec3(a[0], a[1], a[2]);
@@ -57,37 +65,62 @@ function sulPiano(r: Raggio, m: Mesh): [number, number, number] | null {
   return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, t];
 }
 
-export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<'bucklet' | 'docs' | 'zenit', Sito>; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; bande(): number[]; scegli(i: number): void }): Voce[] {
+/** Le misure di un pezzo, dai suoi vertici. */
+function corpo(m: Mesh): Corpo {
+  const v = m.geometry.attributes.position!.data as Float32Array, da: Terna = [9, 9, 9], a: Terna = [-9, -9, -9];
+  for (let i = 0; i < v.length; i++) { const k = i % 3; da[k] = Math.min(da[k]!, v[i]!); a[k] = Math.max(a[k]!, v[i]!); }
+  return { m, da, a };
+}
+
+export type IdSito = 'bucklet' | 'docs' | 'zenit' | 'napkin';
+export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; bande(): number[]; scegli(i: number): void; sfoglia(i: number): void }): Voce[] {
   const { pezzi, modello, zona } = palco, B = modello.scatole;
   const scatola = (...n: string[]): [Terna, Terna][] => n.map((x) => B[x]!);
   const base = { q: 0, t: 0 }, INTERO = [0, 0, 1, 1];
+  /**
+   * La fotografia di un sito, più alta dello schermo. Se il sito vero non può comparire scorre da sola in tre soste; al primo gesto
+   * decide chi guarda. `da`: secondi prima di partire. `visto`: quanta altezza della finestra occupa lo schermo, così il dito e la pagina
+   * vanno insieme.
+   */
+  const scorre = (vetro: { l: number; a: number; guasto: boolean; sito: Sito | null }, da: number, visto: number) => {
+    let giu = 0, meta = 0, mano = false, sola = 0, prima = 0, parte = 1;
+    const ferma = () => vetro.guasto || vetro.sito?.dentro === false;
+    return {
+      azzera() { giu = meta = sola = prima = 0; mano = false; },
+      campo(foto: Texture, t: number) {
+        const { width: l, height: a } = foto.image as unknown as ImageBitmap, dt = limita(t - prima, 0, 0.1); prima = t; parte = ((l * vetro.a) / vetro.l) / a;
+        if (ferma()) { sola += dt; if (!mano) meta = (1 - parte) * (0.3 * morbida(tratto(sola, da, da + 1.6)) + 0.35 * morbida(tratto(sola, da + 3, da + 4.8)) + 0.35 * morbida(tratto(sola, da + 6.2, da + 8.2))); giu += (meta - giu) * (mano ? 1 - Math.exp(-16 * dt) : 1); }
+        return [0, giu, 1, parte];
+      },
+      trascina(dy: number) { if (!ferma()) return; if (!mano) meta = giu; mano = true; meta = limita(meta + (dy * parte) / visto, 0, 1 - parte); },
+    };
+  };
 
   // ---- Telefono: si alza, si accende, e le monete ci saltano dentro -----------------------------------------------
   const bucklet = ((): Voce => {
-    const tel = pezzi.telefono!, casa = riposo(tel), onda = { value: [0.5, 0.2, 1, 0] }, vetro = schermi.telefono, blocco = palco.tessuto(fogli.blocco(null)); let app: Texture | null = null, minuto = -1;
+    const tel = pezzi.telefono!, casa = riposo(tel), onda = { value: [0.5, 0.2, 1, 0] }, vetro = schermi.telefono, blocco = palco.tessuto(fogli.blocco(null)); let app: Texture | null = null, minuto = -1; const foglia = scorre(vetro, 3.2, 0.62);
     const monete = [0, 1, 2, 3].map((i) => { const m = pezzi[`moneta_${i + 1}`]!; return { m, casa: riposo(m), s: 0 }; }), su = new Vec3(0.205, 0.172, 0.12), arrivi = [[-0.012, -0.03], [0.014, -0.036], [-0.004, -0.026], [0.008, -0.04]];
     let presi = 0, ultimo = -9;
     return {
-      ...base, id: 'bucklet', vista: { mira: [0.215, 0.168, 0.12], angolo: 0, alto: 30 * G, largo: 0.14, alta: 0.19 }, scatole: scatola('telefono', 'moneta_1', 'moneta_3', 'moneta_4'),
-      async prepara() {
-        app = await palco.immagine(dati.siti.bucklet.immagine);
-      },
+      ...base, id: 'bucklet', vista: { mira: [0.215, 0.168, 0.12], angolo: 0, alto: 30 * G, largo: 0.14, alta: 0.19 }, scatole: scatola('telefono', 'moneta_1', 'moneta_3', 'moneta_4'), corpi: [corpo(tel)],
+      async prepara() { app = await palco.immagine(dati.siti.bucklet.immagine!); },
       sempre() {
         // A riposo il telefono mostra l'ora vera.
         const m = new Date().getMinutes(); if (m !== minuto) { minuto = m; fogli.blocco(blocco.image as HTMLCanvasElement); blocco.needsUpdate = true; }
         if (this.q <= 0) vetro.metti(blocco, INTERO, 1);
       },
       posa(q, t, ora) {
-        const k = morbida(q), fermo = 1 - k, oscilla = k * (vetro.sito?.dentro ? 1 - tratto(t, 1.8, 2.6) : 1), gira = verso(Math.sin(ora * 0.7) * 0.07 * oscilla, 30 * G + Math.sin(ora * 0.9) * 0.035 * oscilla);
+        if (q <= 0) foglia.azzera();
+        const k = morbida(q), fermo = 1 - k, oscilla = k * (vetro.sito?.dentro ? 1 - tratto(t, 1, 1.6) : 1), gira = verso(Math.sin(ora * 0.7) * 0.07 * oscilla, 30 * G + Math.sin(ora * 0.9) * 0.035 * oscilla);
         porta(tel, casa.p, casa.g, v3([su.x, su.y + Math.sin(ora * 1.1) * 0.0022 * oscilla, su.z]), gira, k);
         zona.value[0] = 1 - tratto(k, 0, 0.12);
         ombre.sotto(tel.position.x, tel.position.z, tel.position.y - 0.003, 0.0715, misto(0.1495, 0.09, k), casa.g.y * 2 * fermo, 1 - zona.value[0]!);
-        // Il blocco schermo si apre sul logo, poi arriva l'app: il sito vero se si può, altrimenti la sua immagine.
-        const via = tratto(t, 0.25, 0.6) * tratto(q, 0, 0.4), dopo = liscia(tratto(t, 0.75, 1.25)) * tratto(q, 0.35, 0.9);
-        if (app && dopo > 0) vetro.metti(app, INTERO, dopo, onda.value); else vetro.metti(blocco, INTERO, 1 - via); vetro.via = t > 2.7;
+        // Il blocco schermo si apre sul logo, poi arriva il sito: quello vero se si può, altrimenti la sua fotografia, che scorre.
+        const via = tratto(t, 0.15, 0.45) * tratto(q, 0, 0.4), dopo = liscia(tratto(t, 0.4, 0.8)) * tratto(q, 0.3, 0.8);
+        if (app && dopo > 0) vetro.metti(app, foglia.campo(app, t), dopo, onda.value); else vetro.metti(blocco, INTERO, 1 - via); vetro.via = t > 1.6;
         let volano = 0; tel.updateMatrixWorld();
         monete.forEach((c, i) => {
-          const s = limita(liscia(tratto(t, 1.0 + i * 0.17, 1.62 + i * 0.17)) * tratto(q, 0, 0.8)), [ax, az] = arrivi[i]!;
+          const s = limita(liscia(tratto(t, 0.6 + i * 0.13, 1.18 + i * 0.13)) * tratto(q, 0, 0.8)), [ax, az] = arrivi[i]!;
           if (s >= 1 && c.s < 1) { onda.value = [ax! / 0.0672 + 0.5, az! / 0.1452 + 0.5, 0, 1]; ultimo = ora; presi++; }
           c.s = s; volano = Math.max(volano, s);
           const fine = v3([ax!, 0.012, az!]).applyMatrix4(tel.worldMatrix), dir = per(tel.quaternion, giraX(s * Math.PI * 2 * (i % 2 ? 1 : -1)));
@@ -97,6 +130,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         zona.value[1] = 1 - tratto(volano, 0, 0.08);
         const d = ora - ultimo; onda.value = [onda.value[0]!, onda.value[1]!, d * 0.16, presi && d < 0.9 ? Math.exp(-d * 4.5) : 0];
       },
+      trascina: foglia.trascina,
     };
   })();
 
@@ -104,13 +138,13 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
   const docs = ((): Voce => {
     const tab = pezzi.tavoletta!, casa = riposo(tab), vetro = schermi.tavoletta, alto = 36 * G, su = v3([-0.262, 0.205, 0.12]); let sdraiata: Texture | null = null, dritta: Texture | null = null;
     return {
-      ...base, id: 'docs', scatole: scatola('tavoletta', 'stilo'),
+      ...base, id: 'docs', scatole: scatola('tavoletta', 'stilo'), corpi: [corpo(tab)],
       get vista(): Vista { return { mira: [su.x, su.y, su.z], angolo: 0, alto: alto + 3 * G, ...(palco.stretta ? { largo: 0.186, alta: 0.255 } : { largo: 0.262, alta: 0.19 }) }; },
-      async prepara() { sdraiata = await palco.immagine(dati.siti.docs.immagine).catch(() => null); void palco.immagine(dati.siti.docs.alta!).then((x) => { dritta = x; }, () => {}); },
+      async prepara() { sdraiata = await palco.immagine(dati.siti.docs.immagine!).catch(() => null); void palco.immagine(dati.siti.docs.alta!).then((x) => { dritta = x; }, () => {}); },
       sempre() { if (this.q <= 0) { vetro.girato = false; if (sdraiata) vetro.metti(sdraiata, INTERO, 1, undefined, luceSchermo.value); } },
       posa(q) {
         const k = morbida(q), piedi = palco.stretta && !!dritta, giro = piedi ? 90 * G * morbida(tratto(q, 0.15, 0.95)) : 0, girata = giro > 45 * G;
-        porta(tab, casa.p, per(casa.g, giraY(giro)), su, per(verso(0, alto), giraY(giro)), k, 0.02); vetro.girato = girata; vetro.via = q >= 1;
+        porta(tab, casa.p, per(casa.g, giraY(giro)), su, per(verso(0, alto), giraY(giro)), k, 0.02); vetro.girato = girata; vetro.via = q >= 0.9;
         // Mentre passa in verticale lo schermo si spegne un istante e l'app si ridispone, come su un tablet vero.
         const buio = piedi ? Math.exp(-(((giro / G - 45) / 13) ** 2)) : 0;
         if (sdraiata) vetro.metti(girata ? dritta! : sdraiata, INTERO, 1, undefined, misto(luceSchermo.value, 1, k) * (1 - 0.92 * buio), girata);
@@ -120,23 +154,51 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     };
   })();
 
-  // ---- Portatile: sullo schermo c'è il sito vero. Se non si carica, la sua immagine scorre da sola -------------------
+  // ---- Portatile: la fotografia del sito compare subito, poi il sito vero prende il suo posto. Se non risponde, scorre da sola ---
   const zenit = ((): Voce => {
-    const lid = pezzi.portatile_schermo!, casa = riposo(lid), vetro = schermi.portatile, alta = 0.2574, tutto = 1 - alta;
-    let riserva: Texture | null = null, chiesta = false, giu = 0, meta = 0, mano = false;
+    const lid = pezzi.portatile_schermo!, casa = riposo(lid), vetro = schermi.portatile, { immagine, alta } = dati.siti.zenit;
+    const foglia = scorre(vetro, 2, 0.45); let larga: Texture | null = null, stretta: Texture | null = null;
     return {
-      ...base, id: 'zenit', vista: PORTATILE, scatole: scatola('portatile', 'portatile_schermo'),
+      ...base, id: 'zenit', vista: PORTATILE, scatole: scatola('portatile', 'portatile_schermo'), corpi: [corpo(lid)],
+      async prepara() { const x = await palco.immagine(palco.stretta && alta ? alta : immagine!); if (palco.stretta && alta) stretta = x; else larga = x; },
       posa(q, t) {
         lid.quaternion.copy(per(casa.g, giraX((1 - rimbalza(tratto(t, 0, 1.1))) * 5 * G * tratto(q, 0, 0.1) * (t < 1.1 ? 1 : 0))));
-        if (q <= 0) { giu = meta = 0; mano = false; vetro.togli(); }
-        const manca = vetro.sito?.id === 'zenit' && !vetro.mostra && (!vetro.sito.dentro || vetro.guasto || vetro.da > 12);
-        if (manca && !chiesta) { chiesta = true; void palco.immagine(dati.siti.zenit.immagine).then((x) => { riserva = x; }, () => { chiesta = false; }); }
-        if (!manca || !riserva) { vetro.togli(); return; }
-        // Tre soste mentre scorre da solo; al primo gesto decide chi guarda.
-        if (!mano) meta = tutto * (0.3 * morbida(tratto(t, 2, 3.6)) + 0.35 * morbida(tratto(t, 5, 6.8)) + 0.35 * morbida(tratto(t, 8.2, 10.2)));
-        giu += (meta - giu) * (mano ? 0.2 : 1); vetro.metti(riserva, [0, giu, 1, alta], 1);
+        if (q <= 0) { foglia.azzera(); vetro.togli(); return; }
+        const foto = (palco.stretta ? stretta : larga) ?? larga ?? stretta; if (!foto) { vetro.togli(); return; }
+        vetro.metti(foto, foglia.campo(foto, t), liscia(tratto(t, 0.2, 0.6)) * liscia(tratto(q, 0, 0.35)));
       },
-      trascina(dy) { if (!mano) meta = giu; mano = true; meta = limita(meta + dy, 0, tutto); },
+      trascina: foglia.trascina,
+    };
+  })();
+
+  // ---- Tovagliolo: si alza, si apre verso il basso e dentro c'è Napkin. Finché il sito non arriva, la penna fa il segno ------------
+  const napkin = ((): Voce => {
+    const tov = pezzi.tovagliolo!, casa = riposo(tov), mano = new Transform(), { foglio, tovagliolo: vetro } = schermi, alto = 36 * G, su = v3([0.452, 0.2, 0.12]), piega = 1.5 * G;
+    foglio.position.set(0, 0.0036, 0.05); foglio.rotation.x = piega; mano.setParent(palco.scena); foglio.setParent(mano); foglio.visible = false;
+    const meta = per(verso(0, alto), giraX(-piega)), dove = new Vec3().copy(foglio.position).applyQuaternion(meta).multiply(-1).add(su);
+    // Metà di sopra ferma, metà di sotto a strisce: gira attorno alla piega e si incurva.
+    const N = 16, L = 0.0712, A = 0.1012, pos = new Float32Array((N + 2) * 6), uv = new Float32Array((N + 2) * 4), idx: number[] = [];
+    for (let i = 0; i <= N + 1; i++) { const v = i ? 0.5 + (i - 1) / N / 2 : 0; uv.set([0, v, 1, v], i * 4); if (i <= N) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+    const geo = new Geometry(palco.gl, { position: { size: 3, data: pos, usage: palco.gl.DYNAMIC_DRAW }, uv: { size: 2, data: uv }, index: { data: new Uint16Array(idx) } });
+    const tempo = { value: 0 }, alfa = { value: 0 }, tinta = (h: string) => ({ value: video(h) as number[] });
+    const p = palco.programma(glsl.velina, { uPenna: palco.penna, uCarta: tinta(fogli.NAPKIN.carta), uBlu: tinta(fogli.NAPKIN.penna), uVerso: { value: [0, Math.sin(alto), Math.cos(alto)] }, uTempo: tempo, uAlfa: alfa }, { trasparente: true, scrivi: true });
+    const m = new Mesh(palco.gl, { geometry: geo, program: p, frustumCulled: false, renderOrder: 3 }); m.setParent(foglio);
+    const stendi = (apre: number) => {
+      const th = Math.PI * (1 - apre); let y = 0.0007 * (1 - apre), z = 0; pos.set([-L, 0, -A, L, 0, -A], 0);
+      for (let i = 0; i <= N; i++) { pos.set([-L, y, z, L, y, z], (i + 1) * 6); const f = limita(th + Math.sin(th) * 0.9 * (i / N), 0, Math.PI); y += (Math.sin(f) * A) / N; z += (Math.cos(f) * A) / N; }
+      geo.attributes.position!.needsUpdate = true;
+    };
+    stendi(0);
+    return {
+      ...base, id: 'napkin', vista: { mira: [su.x, su.y, su.z], angolo: 0, alto, largo: 0.16, alta: 0.222 }, scatole: scatola('tovagliolo'), corpi: [{ m: foglio, da: [-L, -0.004, -A], a: [L, 0.02, A] }],
+      posa(q, t, ora) {
+        const k = morbida(q), apre = morbida(tratto(t, 0.3, 1.1)) * liscia(tratto(q, 0.25, 0.9)), oscilla = vetro.mostra ? 0 : k;
+        porta(tov, casa.p, casa.g, v3([dove.x, dove.y + Math.sin(ora * 1.1) * 0.0016 * oscilla, dove.z]), meta, k, 0.02);
+        alfa.value = liscia(tratto(k, 0.02, 0.2)); foglio.visible = alfa.value > 0; tov.visible = alfa.value < 1; mano.position.copy(tov.position); mano.quaternion.copy(tov.quaternion); stendi(apre);
+        tempo.value = 1.03 * tratto(t, 0.95, 2.1) * tratto(q, 0.3, 0.9); vetro.via = apre >= 1;
+        zona.value[5] = 1 - tratto(k, 0, 0.12);
+        ombre.sotto(tov.position.x, tov.position.z, tov.position.y - 0.003, 0.14, misto(0.1, 0.13, k), casa.g.y * 2 * (1 - k), 1 - zona.value[5]!);
+      },
     };
   })();
 
@@ -145,12 +207,12 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     const da = new Vec3(0.045, 0.0162, 0.2), dg = per(giraY(9 * G), giraZ(Math.PI)), carte: { m: Mesh; su: number }[] = []; let scelta = 0;
     const r = { fronte: { value: null as unknown as Texture }, retro: { value: null as unknown as Texture } }, alto = 34 * G;
     return {
-      ...base, id: 'plugin', vista: { mira: [0.045, 0.165, 0.13], angolo: 0, alto, largo: 0.4, alta: 0.2 }, scatole: scatola('mazzo'),
+      ...base, id: 'plugin', vista: { mira: [0.045, 0.165, 0.13], angolo: 0, alto, largo: 0.4, alta: 0.2 }, scatole: scatola('mazzo'), corpi: [],
       async prepara() {
         r.fronte.value = palco.tessuto(fogli.facce(dati.plugin)); r.retro.value = await palco.immagine('dorso.webp');
         for (let i = 0; i < 6; i++) {
           const p = palco.programma(glsl.carta, { uFronte: r.fronte, uRetro: r.retro, uCampo: { value: [(i % 3) / 3, Math.floor(i / 3) / 2, 1 / 3, 1 / 2] }, uTinta: palco.tinta, uAlfa: { value: 1 } }, { trasparente: true, scrivi: true });
-          const m = palco.piano(p, 0.063, 0.088, palco.scena, 3); m.visible = false; carte.push({ m, su: 0 });
+          const m = palco.piano(p, 0.063, 0.088, palco.scena, 3); m.visible = false; carte.push({ m, su: 0 }); this.corpi!.push({ m, da: [-0.5, 0, -0.5], a: [0.5, 0, 0.5] });
         }
       },
       posa(q, t, ora) {
@@ -164,7 +226,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
           ombre.sotto(c.m.position.x, c.m.position.z, c.m.position.y - 0.01, 0.06, misto(0.085, 0.05, limita(k)), 0, limita(k) * 0.42);
         });
       },
-      punta(g) { return carte.some((c) => { const p = sulPiano(g, c.m); return !!p && Math.abs(p[0]) < 0.5 && Math.abs(p[1]) < 0.5; }); },
+      punta(g) { return !!g && carte.some((c) => { const p = sulPiano(g, c.m); return !!p && Math.abs(p[0]) < 0.5 && Math.abs(p[1]) < 0.5; }); },
       tocca(g) {
         for (let i = 5; i >= 0; i--) { const p = sulPiano(g, carte[i]!.m); if (p && Math.abs(p[0]) < 0.5 && Math.abs(p[1]) < 0.5) { scelta = i; dati.scegli(i); return true; } }
         return false;
@@ -200,7 +262,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       return h;
     };
     const voce: Voce = {
-      ...base, id: 'batteria', vista: { mira: [-0.68, 0.07, 0.17], angolo: -8 * G, alto: 34 * G, largo: 0.42, alta: 0.33 }, scatole: scatola('pad', 'bacchetta_1', 'bacchetta_2'),
+      ...base, id: 'batteria', vista: { mira: [-0.68, 0.07, 0.17], angolo: -8 * G, alto: 34 * G, largo: 0.42, alta: 0.33 }, scatole: scatola('pad', 'bacchetta_1', 'bacchetta_2'), corpi: b.map((s) => corpo(s.m)),
       posa(q, t, ora) {
         const k = morbida(limita(q));
         if (q <= 0) partita = false; else if (!partita && t > 0.8) { partita = true; [0.25, 0.45, 0.65, 0.75, 0.85, 1.05].forEach((s, i) => b[i % 2]!.colpi.push(ora + s)); }
@@ -225,65 +287,138 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     return voce;
   })();
 
-  // ---- Quaderno: si apre, gira una pagina e i disegni si fanno da soli -----------------------------------------------
-  const chi = ((): Voce => {
+  // ---- Taccuino: si apre, i fogli si sfogliano, la penna si alza e disegna --------------------------------------------
+  const chi = ((): Voce & { apertura: number } => {
     const parti = [pezzi.quaderno_copertina!, pezzi.quaderno_interno!].map((m) => ({ m, casa: riposo(m) })), dorso = new Transform();
     dorso.position.copy(parti[0]!.casa.p); dorso.quaternion.copy(parti[0]!.casa.g); dorso.setParent(palco.scena);
-    const N = 18, L = 0.137, A = 0.203, pos = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx: number[] = [];
+    const N = 20, L = 0.137, A = 0.203, ULTIMA = 2, PIENA = 177.5 * G, SPESSO = 0.0003;
+    // Quattro fogli: tre si girano, l'ultimo resta fermo. Il dietro di uno e il davanti del successivo fanno un'apertura.
+    const uv = new Float32Array((N + 1) * 4), idx: number[] = [], comune = { uMisura: { value: [L, A] }, uVela: { value: [1, 0] }, uTinta: palco.tinta, uPenna: { value: [0.055, 0.215, 0.46] }, uCorallo: { value: [0.88, 0.3, 0.21] }, uOmbra: { value: [0, 0, 1, 0] }, uPeso: { value: [0, 0] } };
     for (let i = 0; i <= N; i++) { uv.set([i / N, 0, i / N, 1], i * 4); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }
-    const sinistra = { value: 0 }, destra = { value: 0 }, vis = { value: 0 }; let pagina: Mesh | null = null, geo: Geometry;
-    const matita = { value: [0.05, 0.22, 0.42] };
-    return {
-      ...base, id: 'chi-sono', vista: { mira: [0.533, 0.02, 0.088], angolo: -14 * G, alto: 68 * G, largo: 0.33, alta: 0.25 }, scatole: scatola('quaderno'),
+    const risma = [0, 1, 2, 3].map(() => {
+      const pos = new Float32Array((N + 1) * 6), ang = new Float32Array((N + 1) * 2), u = { ...comune, uDavanti: { value: palco.vuota }, uDietro: { value: palco.vuota }, uTempo: { value: [0, 0] } };
+      const geo = new Geometry(palco.gl, { position: { size: 3, data: pos, usage: palco.gl.DYNAMIC_DRAW }, uv: { size: 2, data: uv }, angolo: { size: 1, data: ang, usage: palco.gl.DYNAMIC_DRAW }, index: { data: new Uint16Array(idx) } });
+      const m = new Mesh(palco.gl, { geometry: geo, program: palco.programma(glsl.foglio, u, { vertex: glsl.verticeFoglio, trasparente: true, scrivi: true }), frustumCulled: false, renderOrder: 3 }); m.setParent(dorso); m.visible = false;
+      return { m, pos, ang, geo, u };
+    });
+    const giri = new Inseguitore([0, 0, 0]); let dove = 0, lato = 0, alza = 0, presa: { k: number; x0: number; x: number; v: number } | null = null;
+    // Quanto è disegnata ogni apertura, e quanta parte tocca alla pagina di sinistra.
+    const fatto = [0, 0, 0], parte = [0.5, 0.5, 0.5], lungo = [1, 1, 1]; const tratti: { punta(k: number): { x: number; y: number; su: number }; lunghezza: number }[] = []; let passo = 0; const pronta = () => tratti.length > dove * 2 + 1;
+    const penna = pezzi.penna!, posto = riposo(penna), mano = new Inseguitore([0, 0, 0]); let lavoro = 0, arrivata = false;
+
+    /** Dove il raggio incontra le pagine aperte: x dalla cucitura, z dal centro. */
+    const sullaPagina = (r: Raggio) => { const inv = new Mat4().inverse(dorso.worldMatrix), o = new Vec3().copy(r.o).applyMatrix4(inv), d = new Vec3().copy(r.o).add(r.d).applyMatrix4(inv).sub(o), t = (0.002 - o.y) / d.y; return [o.x + d.x * t, o.z + d.z * t] as const; };
+    const dentro = ([x, z]: readonly [number, number]) => Math.abs(x) < L * 1.03 && Math.abs(z) < A * 0.52;
+    const vai = (i: number) => { if (i < 0 || i > ULTIMA || i === dove) return; dove = i; void import('@/suoni/musica').then((m) => m.tac(0.7)); dati.sfoglia(i); };
+    const gira = (verso: number) => verso !== 0 && dove + verso >= 0 && dove + verso <= ULTIMA;
+    /** Il bordo del foglio segue il dito: da lì si ricava di quanto è girato. */
+    const tenuto = () => { const p = presa!, orlo = p.x0 > 0 ? L + (p.x - p.x0) * 1.3 : -L + (p.x - p.x0) * 1.3; return Math.acos(limita(orlo / L, -1, 1)) / Math.PI; };
+
+    /** Mette un foglio all'angolo `th`, un po' curvo mentre passa da una parte all'altra. */
+    const piega = (k: number, th: number) => {
+      const { pos, ang, geo } = risma[k]!, curva = Math.sin(th) * 1.15; let x = 0.001, y = misto((3 - k) * SPESSO, k * SPESSO, th / Math.PI) + 0.0006 + Math.sin(th) * 0.001;
+      for (let i = 0; i <= N; i++) {
+        pos.set([x, y, -A / 2, x, y, A / 2], i * 6);
+        const f = limita(th - curva * (i / N) * (1 - (i / N) * 0.35), 0, Math.PI); ang.set([f, f], i * 2); x += (Math.cos(f) * L) / N; y += (Math.sin(f) * L) / N;
+      }
+      geo.attributes.position!.needsUpdate = geo.attributes.angolo!.needsUpdate = true;
+    };
+
+    /**
+     * La penna: ferma al suo posto, in attesa sopra il taccuino mentre i fogli girano, oppure con la punta sulla pagina.
+     * Sa in anticipo dove andrà, così il filtro la rende fluida senza farla restare indietro.
+     */
+    const muoviPenna = (dt: number, serve: boolean, ferma: boolean) => {
+      const FORZA = 58, lavora = serve && fatto[dove]! < 1 && pronta(); lavoro = limita(lavoro + (lavora ? dt / 0.7 : -dt / 0.85));
+      const k = morbida(lavoro); zona.value[6] = 1 - tratto(k, 0, 0.08); if (!ferma || !lavora) arrivata = false;
+      if (k <= 0 || !pronta()) { penna.position.copy(posto.p); penna.quaternion.copy(posto.g); comune.uPeso.value[0] = 0; mano.metti([0.03, -0.2, 0.03]); return; }
+      let meta: Terna = [0.03, -0.2, 0.034];
+      if (ferma || !lavora) {
+        const f = limita(fatto[dove]! + (passo * 4) / FORZA), q = parte[dove]!, sx = f < q, p = tratti[dove * 2 + (sx ? 0 : 1)]!.punta(sx ? f / q : (f - q) / (1 - q)), x = sx ? -L * (1 - p.x / 640) : (L * p.x) / 640;
+        // La pagina di sinistra sta sulla copertina, che resta un po' inclinata.
+        meta = [x, (p.y / 948 - 0.5) * A, 0.0012 + (sx ? -x * Math.tan(Math.PI - PIENA) : 0) + p.su * 0.013];
+      }
+      mano.passo(meta, arrivata ? FORZA : 15, dt); const [x, z, h] = mano.x as unknown as Terna; if (ferma && lavora && lavoro > 0.96 && Math.hypot(x - meta[0], z - meta[1], h - meta[2]) < 0.003) arrivata = true;
+      const l = 0.139, d = new Vec3(0.44 - x * 0.8, 0.74, 0.6).normalize().applyQuaternion(dorso.quaternion), punta = new Vec3(x, h, z).applyQuaternion(dorso.quaternion).add(dorso.position);
+      penna.position.copy(posto.p).lerp(punta, k); penna.position.y += Math.sin(k * Math.PI) * 0.04; penna.quaternion.copy(posto.g).slerp(lungoX(d), k).normalize();
+      // L'ombra parte dalla punta e si allunga dalla parte opposta alla luce che c'è.
+      const [g, s] = palco.ora.value as [number, number], peso = s / (g + s + 1e-6), alta = Math.max(0, h - (x < 0 ? -x * 0.0437 : 0) - 0.0012), su = d.y * l + alta, cx = punta.x + d.x * l, cz = punta.z + d.z * l, indietro = new Quat().copy(dorso.quaternion).inverse();
+      const cade = (px: number, pz: number, py: number) => new Vec3(px + py * misto(0.96, (px - LAMPADINA[0]) / (LAMPADINA[1] - py), peso) - dorso.position.x, 0, pz + py * misto(-0.39, (pz - LAMPADINA[2]) / (LAMPADINA[1] - py), peso) - dorso.position.z).applyQuaternion(indietro);
+      const a = cade(punta.x, punta.z, alta), b = cade(cx, cz, su); comune.uOmbra.value = [a.x, a.z, b.x, b.z]; comune.uPeso.value = [0.42 * tratto(k, 0.7, 1) * Math.exp(-alta * 22), alta];
+      if (k < 0.98) ombre.sotto(penna.position.x + d.x * 0.06, penna.position.z + d.z * 0.06, penna.position.y, misto(l, 0.09, k), 0.01, misto(79 * G, Math.atan2(-d.z, d.x), k), (1 - zona.value[6]!) * (1 - tratto(k, 0.7, 0.98)));
+    };
+
+    const voce: Voce & { apertura: number } = {
+      ...base, id: 'chi-sono', get vista(): Vista { return { mira: [0.533, 0.02, 0.088], angolo: -14 * G, alto: 68 * G, largo: palco.stretta ? 0.302 : 0.33, alta: 0.25 }; }, scatole: scatola('quaderno'), corpi: parti.map((x) => corpo(x.m)),
+      get apertura() { return dove; }, set apertura(i) { vai(i); },
       async prepara() {
-        const cielo = { value: palco.tessuto(fogli.paginaCielo().c) }, carte = { value: palco.tessuto(fogli.paginaCarte().c) };
-        const comune = { uPenna: matita, uTinta: palco.tinta, uInchiostro: vis, uCampo: { value: [0, 0, 1, 1] } };
-        const dx = palco.programma(glsl.foglio, { ...comune, uSegni: carte, uTempo: destra, uCarta: { value: 1 }, uPiega: { value: [0.34, 1] } }, { trasparente: true });
-        const d = palco.piano(dx, L, A, dorso, 2); d.position.set(L / 2 + 0.002, 0.0004, 0); fermaPagina = d;
-        geo = new Geometry(palco.gl, { position: { size: 3, data: pos, usage: palco.gl.DYNAMIC_DRAW }, uv: { size: 2, data: uv }, index: { data: new Uint16Array(idx) } });
-        const sx = palco.programma(glsl.foglio, { ...comune, uSegni: cielo, uTempo: sinistra, uCarta: { value: 1 }, uPiega: { value: [0.34, 0] }, uCampo: { value: [1, 0, -1, 1] } }, { trasparente: true, scrivi: true });
-        pagina = new Mesh(palco.gl, { geometry: geo, program: sx, frustumCulled: false, renderOrder: 3 }); pagina.setParent(dorso);
+        const { pagine } = await import('./taccuino'), k = palco.fine ? 1.6 : 1.15;
+        for (const [i, f] of pagine(dati.persona.nome, dati.persona.mestiere.toLowerCase(), new Date()).entries()) {
+          const t = f(), im = palco.tessuto(t.immagine(k)); im.update(0); tratti.push(t);
+          if (i % 2) { const d = i >> 1; risma[d + 1]!.u.uDavanti.value = im; lungo[d] = tratti[i - 1]!.lunghezza + t.lunghezza; parte[d] = tratti[i - 1]!.lunghezza / lungo[d]!; } else risma[i >> 1]!.u.uDietro.value = im;
+          await new Promise((r) => window.setTimeout(r)); // una pagina alla volta, per non fermare le animazioni
+        }
+      },
+      punta(r) { const p = r && voce.q > 0.9 ? sullaPagina(r) : null; lato = !p || !dentro(p) ? 0 : Math.sign(p[0]); return gira(lato); },
+      tocca(r) { const p = sullaPagina(r); if (voce.q < 0.6 || !dentro(p)) return false; vai(dove + (p[0] > 0 ? 1 : -1)); return true; },
+      prende(r) { const p = sullaPagina(r); if (voce.q < 0.9 || !dentro(p) || !gira(Math.sign(p[0]))) return false; presa = { k: p[0] > 0 ? dove + 1 : dove, x0: p[0], x: p[0], v: 0 }; return true; },
+      muove(r, dt) { if (!presa) return; const x = limita(sullaPagina(r)[0], -2 * L, 2 * L); presa.v = misto(presa.v, (x - presa.x) / dt, 0.5); presa.x = x; },
+      lascia(annulla) { if (!presa) return; const p = presa, g = tenuto(); presa = null; if (annulla) return; if (p.x0 > 0 ? g > 0.5 || (p.v < -0.25 && g > 0.08) : g < 0.5 || (p.v > 0.25 && g < 0.92)) vai(p.x0 > 0 ? p.k : p.k - 1); },
+      sempre(dt) {
+        const { q, t } = voce; if (q <= 0 && lavoro <= 0) { if (giri.x[0]) { giri.metti([0, 0, 0]); presa = null; lato = 0; } return; }
+        // I fogli partono uno dopo l'altro, anche quando se ne girano due.
+        const g = giri.x, meta = [t > 0.55 ? 1 : 0, dove >= 1 && g[0]! > 0.35 ? 1 : dove < 1 && g[2]! > 0.65 ? 1 : 0, dove >= 2 && g[1]! > 0.35 ? 1 : 0]; if (presa) meta[presa.k] = tenuto();
+        giri.passo(meta, presa ? 22 : 6.4, dt); alza += ((presa || !gira(lato) ? 0 : lato) - alza) * (1 - Math.exp(-9 * dt));
+        // Si disegna quando i fogli sono arrivati; un'apertura lasciata a metà si completa da sola.
+        const ferma = q > 0.9 && t > 1.5 && !presa && pronta() && meta.every((m, i) => Math.abs(m - g[i]!) < 0.03) && meta[dove] === 1;
+        passo += ((ferma && arrivata && fatto[dove]! < 1 ? 4300 / lungo[dove]! : 0) - passo) * (1 - Math.exp(-5 * dt)); if (!ferma) passo = 0;
+        for (let i = 0; i <= ULTIMA; i++) if (i === dove) fatto[i] = limita(fatto[i]! + passo * dt); else if (fatto[i]! > 0) fatto[i] = limita(fatto[i]! + dt / 0.5);
+        for (let i = 0; i <= ULTIMA; i++) { risma[i]!.u.uTempo.value[1] = tratto(fatto[i]!, 0, parte[i]!); risma[i + 1]!.u.uTempo.value[0] = tratto(fatto[i]!, parte[i]!, 1); }
+        muoviPenna(dt, q > 0.7 && t > 0.9, ferma);
       },
       posa(q, t) {
-        const apre = morbida(tratto(t, 0.05, 1.05)) * morbida(limita(q)), gira = morbida(tratto(t, 0.55, 1.75)) * tratto(q, 0.3, 1);
-        for (const p of parti) p.m.quaternion.copy(per(p.casa.g, giraZ(apre * 177.5 * G)));
-        const aperto = apre > 0.02; if (pagina) pagina.visible = aperto; if (fermaPagina) fermaPagina.visible = aperto;
-        vis.value = tratto(q, 0.4, 1); sinistra.value = tratto(t, 1.8, 5.4); destra.value = tratto(t, 2.1, 7);
-        if (pagina && aperto) {
-          const th = Math.min(gira * Math.PI, apre * 177.5 * G), curva = Math.sin(th) * 1.15; let x = 0.001, y = 0.0009 + Math.sin(th) * 0.001;
-          for (let i = 0; i <= N; i++) {
-            pos.set([x, y, -A / 2, x, y, A / 2], i * 6);
-            const f = limita(th - curva * (i / N) * (1 - (i / N) * 0.35), 0, Math.PI * 0.992); x += (Math.cos(f) * L) / N; y += (Math.sin(f) * L) / N;
-          }
-          geo.attributes.position!.needsUpdate = true;
-        }
+        const apre = morbida(tratto(t, 0.05, 1.05)) * morbida(limita(q)), aperto = apre > 0.02, g = [...giri.x, 0];
+        for (const p of parti) p.m.quaternion.copy(per(p.casa.g, giraZ(apre * PIENA)));
+        if (alza > 0) g[dove + 1]! += alza * 0.035; else if (alza < 0) g[dove]! += alza * 0.035;
+        // Si disegnano solo i fogli che si vedono: quelli in movimento e il primo di ogni parte.
+        const via = g.map((x) => x > 0.002 && x < 0.998), sx = g.findLastIndex((x) => x >= 0.998), dx = g.findIndex((x) => x <= 0.002);
+        let vela = 0, dv = 1; risma.forEach((r, i) => {
+          r.m.visible = aperto && (via[i]! || i === sx || i === dx); if (!r.m.visible) return;
+          const th = Math.min(limita(g[i]!) * Math.PI, apre * PIENA); piega(i, th); if (via[i] && Math.sin(th) > vela) { vela = Math.sin(th); dv = Math.cos(th); }
+        });
+        comune.uVela.value = [dv, vela];
         if (apre > 0.5) ombre.sotto(0.531 - 0.071 * Math.cos(14 * G), 0.066, 0.002, 0.142, 0.21, -14 * G, tratto(apre, 0.7, 1) * 0.9);
       },
     };
+    return voce;
   })();
-  let fermaPagina: Mesh | null = null;
 
-  // ---- Biglietto da visita: si alza e mostra il lato con i contatti ------------------------------------------------------
+  // ---- Biglietto da visita: si alza e mostra il lato con i contatti, che si toccano ---------------------------------------
   const contatti = ((): Voce => {
-    const m = pezzi.biglietto!, casa = riposo(m), alto = 34 * G, su = new Vec3(0.605, 0.165, 0.29), L = 0.088, A = 0.056, grande = 1.75; let retro: Mesh | null = null;
+    const m = pezzi.biglietto!, casa = riposo(m), alto = 34 * G, su = new Vec3(0.605, 0.165, 0.29), L = 0.088, A = 0.056, grande = 1.75, { legami } = dati; let retro: Mesh | null = null, sopra = false, mossa = 1, prima = 0;
     // Sotto il biglietto ce n'è un altro uguale: stessa forma e stessa luce, più in basso di uno spessore.
     const sotto = new Mesh(palco.gl, { geometry: m.geometry, program: m.program, frustumCulled: false }); sotto.position.copy(m.position); sotto.position.y -= 0.0005; sotto.quaternion.copy(m.quaternion); sotto.setParent(palco.scena); sotto.visible = false;
+    // I collegamenti veri stanno in un riquadro della pagina disteso sul biglietto. Sotto il puntatore il biglietto sta fermo.
+    legami.addEventListener('pointerover', () => { sopra = true; }); legami.addEventListener('pointerout', () => { sopra = false; });
     return {
-      ...base, id: 'contatti', vista: { mira: [0.605, 0.165, 0.29], angolo: 0, alto, largo: 0.2, alta: 0.145 }, scatole: scatola('biglietto', 'biglietti'),
+      ...base, id: 'contatti', get vista(): Vista { return { mira: [su.x, su.y, su.z], angolo: 0, alto, largo: palco.stretta ? 0.156 : 0.18, alta: 0.125 }; }, scatole: scatola('biglietto', 'biglietti'), corpi: [corpo(m)],
       async prepara() {
-        const p = palco.programma(glsl.schermo, { uImmagine: { value: palco.tessuto(fogli.biglietto(dati.persona, dati.canali)) }, uCampo: { value: [0, 0, 1, 1] }, uMisura: { value: [L, A] }, uRaggio: { value: 0.0022 }, uAcceso: { value: 1 }, uLuce: luceCarta, uGirato: { value: 0 }, uOnda: { value: [0, 0, 0, 0] } }, { trasparente: true, scrivi: true });
+        const { c, riquadri } = fogli.biglietto(dati.persona, dati.canali); [...legami.children].forEach((x, i) => { const [a, b, l, h] = riquadri[i]!; (x as HTMLElement).style.cssText = `left:${a}px;top:${b}px;width:${l}px;height:${h}px`; });
+        const p = palco.programma(glsl.schermo, { uImmagine: { value: palco.tessuto(c) }, uCampo: { value: [0, 0, 1, 1] }, uMisura: { value: [L, A] }, uRaggio: { value: 0.0022 }, uAcceso: { value: 1 }, uLuce: luceCarta, uGirato: { value: 0 }, uOnda: { value: [0, 0, 0, 0] } }, { trasparente: true, scrivi: true });
         retro = palco.piano(p, L, A, m, 2); retro.position.y = -0.0002; retro.rotation.x = Math.PI;
       },
       posa(q, t, ora) {
-        const k = morbida(limita(q)), volta = morbida(tratto(t, 0.55, 1.45)) * tratto(q, 0, 0.7), g = per(verso(Math.sin(ora * 0.6) * 0.05 * k, alto + Math.sin(ora * 0.8) * 0.03 * k), giraX(volta * Math.PI)), z = misto(1, grande, k);
-        porta(m, casa.p, casa.g, v3([su.x, su.y + Math.sin(ora) * 0.002, su.z]), g, k); m.scale.set(z);
+        mossa += ((sopra ? 0 : 1) - mossa) * (1 - Math.exp(-9 * Math.min(0.05, Math.abs(ora - prima)))); prima = ora;
+        const k = morbida(limita(q)), volta = morbida(tratto(t, 0.4, 1.2)) * tratto(q, 0, 0.7), g = per(verso(Math.sin(ora * 0.6) * 0.05 * k * mossa, alto + Math.sin(ora * 0.8) * 0.03 * k * mossa), giraX(volta * Math.PI)), z = misto(1, grande, k);
+        porta(m, casa.p, casa.g, v3([su.x, su.y + Math.sin(ora) * 0.002 * mossa, su.z]), g, k); m.scale.set(z);
         if (retro) retro.visible = k > 0.02; sotto.visible = k > 0;
+        const pronto = !!retro && volta > 0.9 && q > 0.9; legami.classList.toggle('su', pronto); if (pronto) schermi.appoggia(legami, retro!, ...fogli.BIGLIETTO); else sopra = false;
         zona.value[4] = 1 - tratto(k, 0, 0.08); ombre.sotto(m.position.x, m.position.z, m.position.y, L * z, A * z * misto(1, 0.6, k), casa.g.y * 2 * (1 - k), 1 - zona.value[4]!);
       },
     };
   })();
 
-  return [bucklet, docs, zenit, plugin, musica, batteria, chi, contatti];
+  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, contatti];
 }
 /** Quanto sono luminosi gli schermi a riposo: di sera meno. */
 export const luceSchermo = { value: 1 };

@@ -1,8 +1,10 @@
 ---
-/** Il tasto della musica, sempre in alto a destra. Le barre si muovono solo quando suona. */
+/** Il tasto della musica, sempre in alto a destra. Quando suona, al posto della nota ci sono le barre. */
+import note from '@phosphor-icons/core/assets/bold/music-notes-bold.svg?raw';
 ---
 
 <button type="button" class="musica" data-musica aria-pressed="false">
+  <span class="nota" aria-hidden="true" set:html={note} />
   <span class="barre" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
   <span class="nome">Musica</span>
 </button>
@@ -18,11 +20,13 @@
   .musica:hover { background: var(--comando-su, #173a30); }
   .musica:active { scale: 0.95; }
   .musica:focus-visible { outline-color: var(--comando-testo, #f3f7f0); outline-offset: -6px; }
-  .barre { display: flex; align-items: center; gap: 3px; height: 18px; }
+  .nota :global(svg) { display: block; width: 20px; height: 20px; }
+  .barre { display: none; align-items: center; justify-content: center; gap: 3px; width: 20px; height: 18px; }
+  [aria-pressed='true'] .barre { display: flex; } [aria-pressed='true'] .nota { display: none; }
   i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; scale: 1 0.2; transition: scale 0.3s; }
   [aria-pressed='true'] i { background: var(--oro); animation: barra 0.9s ease-in-out infinite alternate; }
   i:nth-child(2) { animation-delay: -0.55s !important; } i:nth-child(3) { animation-delay: -0.2s !important; } i:nth-child(4) { animation-delay: -0.8s !important; }
   @keyframes barra { from { scale: 1 0.25; } to { scale: 1 1; } }
-  @media (max-width: 699px) { .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  @media (max-width: 699px) { .musica { justify-content: center; } .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   @media (prefers-reduced-motion: reduce) { [aria-pressed='true'] i { scale: 1 0.8; } }
 </style>

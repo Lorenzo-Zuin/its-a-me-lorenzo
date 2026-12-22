@@ -12,6 +12,7 @@ const quando = (sel: string, parti: () => Promise<{ default: (el: HTMLElement) =
 
 quando('[data-detto]', () => import('./detto'));
 quando('[data-note-prova]', () => import('./note'));
+quando('[data-taccuino]', () => import('./aperture'));
 quando('[data-plugin]', () => import('./plugin'));
 quando('[data-batteria]', () => import('./batteria'));
 quando('.suoni', () => import('../suoni/spotify').then((m) => ({ default: (el) => m.default(el.querySelector('[data-spotify]')!) })));

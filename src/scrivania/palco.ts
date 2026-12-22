@@ -2,6 +2,7 @@ import { Camera, Geometry, Mat4, Mesh, Program, Quat, Renderer, Texture, Transfo
 import { leggi, type Modello, type Pezzo, type Terna } from './geometria';
 import * as glsl from './ombreggiatori';
 import { Insegna, lineare, video } from './insegna';
+import { NAPKIN, napkin } from './fogli';
 import colori from '@/marchio/colori.json';
 
 export const FILE = '/scrivania/';
@@ -15,13 +16,13 @@ export class Palco {
   modello!: Modello; pezzi: Record<string, Mesh> = {};
   /** Valori comuni a più programmi: cambiarli qui li cambia ovunque. */
   ora = { value: [1, 0] }; tinta = { value: [1, 1, 1] };
-  zone = { value: [[0.15, 0.075, 0.285, 0.255], [0.303, 0.219, 0.392, 0.306], [-0.425, 0.03, -0.111, 0.285], [-0.9, 0.222, -0.4305, 0.42], [0.53, 0.27, 0.68, 0.4], [9, 9, 9, 9]] };
+  zone = { value: [[0.15, 0.075, 0.285, 0.255], [0.303, 0.219, 0.392, 0.306], [-0.425, 0.03, -0.111, 0.285], [-0.9, 0.222, -0.4305, 0.42], [0.53, 0.27, 0.68, 0.4], [0.372, -0.18, 0.5345, -0.047], [0.5345, -0.2, 0.605, -0.028]] };
   /** Finestra stretta e alta, come un telefono in verticale: il tablet si tiene in piedi. */
   stretta = false;
-  zona = { value: [1, 1, 1, 1, 1, 0] };
+  zona = { value: [1, 1, 1, 1, 1, 1, 1] };
   luce = { giorno: null as unknown as Record<string, { value: Texture }>, sera: null as unknown as Record<string, { value: Texture }> };
   carica: Record<Ora, Promise<void> | null> = { giorno: null, sera: null };
-  insegna!: Insegna; fine: boolean; private piana: Geometry; private vuota: Texture;
+  insegna!: Insegna; fine: boolean; private piana: Geometry; readonly vuota: Texture;
 
   constructor(tela: HTMLCanvasElement, larga: boolean) {
     this.renderer = new Renderer({ canvas: tela, dpr: 1, antialias: true, alpha: false, powerPreference: 'high-performance', webgl: 2 });
@@ -38,7 +39,7 @@ export class Palco {
     const r = await fetch(nome.includes('/') ? nome : FILE + nome);
     if (!r.ok) throw new Error(`${nome}: ${r.status}`);
     const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    return this.tessuto(b as unknown as HTMLCanvasElement, altro);
+    const t = this.tessuto(b as unknown as HTMLCanvasElement, altro); t.update(0); return t; // sulla scheda grafica subito, non al primo uso
   }
   tessuto(image: HTMLCanvasElement, altro: Partial<ConstructorParameters<typeof Texture>[1]> = {}) {
     const { gl } = this;
@@ -57,13 +58,19 @@ export class Palco {
     return m;
   }
 
+  /** La punta di metallo della penna: un cono di pochi giri, che segue la penna. */
+  private puntale() {
+    const PROFILO: [number, number][] = [[0, 0.0002], [0.0004, 0.0004], [0.0032, 0.0011], [0.0125, 0.0031], [0.0138, 0.0034]], M = 20, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    PROFILO.forEach(([x, r], i) => { for (let k = 0; k <= M; k++) { const a = (k / M) * Math.PI * 2; pos.push(x, Math.cos(a) * r, Math.sin(a) * r); uv.push(k / M, x / 0.0138); if (i && k) { const q = i * (M + 1) + k; idx.push(q, q - 1, q - M - 2, q, q - M - 2, q - M - 1); } } });
+    const g = new Geometry(this.gl, { position: { size: 3, data: new Float32Array(pos) }, uv: { size: 2, data: new Float32Array(uv) }, index: { data: new Uint16Array(idx) } });
+    new Mesh(this.gl, { geometry: g, program: this.programma(glsl.metallo, {}), frustumCulled: false }).setParent(this.pezzi.penna!);
+  }
+
   /** Le tre immagini di una luce: oggetti, piano, muro. */
   accendi(o: Ora) {
     return (this.carica[o] ??= (async () => {
       const [a, l, m] = await Promise.all([this.immagine(`oggetti-${o}-${this.fine ? 4 : 2}.webp`), this.immagine(`luce-${o}.webp`), this.immagine(`muro-${o}.webp`)]);
       this.luce[o].atlante!.value = a; this.luce[o].luce!.value = l; this.luce[o].muro!.value = m;
-      // Le immagini vanno sulla scheda grafica subito, non al primo cambio di luce.
-      a.update(0); l.update(0); m.update(0);
     })().catch((e) => { this.carica[o] = null; throw e; }));
   }
 
@@ -76,20 +83,23 @@ export class Palco {
     this.modello = modello;
     const { giorno: g, sera: s } = this.luce;
     const scatola = { uDa: this.scatola.da, uA: this.scatola.a, uScatola: this.scatola.forza, uGiorno: g.atlante, uSera: s.atlante };
-    const oggetti = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } });
-    const due = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }); // monete e quaderno, visti dai due lati
+    const oggetti = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }, { vertex: glsl.verticeTimbro });
+    const due = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 } }, { vertex: glsl.verticeTimbro }); // monete e quaderno, visti dai due lati
     const coni = this.programma(glsl.oggetto, { ...scatola, uForza: { value: 1 }, uCono: this.cono, uAvanti: { value: [Math.sin(0.2618), 0, Math.cos(0.2618)] }, uSpinta: this.spinta }, { vertex: glsl.verticeConi });
     const piano = (tappeto: number) => this.programma(glsl.banco, { uLegno: { value: legno }, uLuceGiorno: g.luce, uLuceSera: s.luce, uOmbre: { value: ombre }, uCurva: { value: curva }, uZone: this.zone, uZona: this.zona, uTappeto: { value: tappeto }, uMassima: { value: 5 } });
+    this.penna.value = this.tessuto(napkin());
     const insegna = (this.insegna = new Insegna(this)), logo = { uSegno: insegna.segno, uGiro: insegna.giro };
     const parete = { ...logo, uPosa: insegna.posa, uCurva: { value: curva }, uGiorno: g.muro, uSera: s.muro, uLampada: { value: LAMPADINA } };
     const muro = this.programma(glsl.muro, { ...parete, uTinta: { value: lineare(colori.muro) } });
     // Il logo stampato sugli oggetti è fermo: i tre strati della tazza, uno solo impresso sul taccuino. Sul biglietto è a colori, su fondo blu.
     const fermo = { uSegno: insegna.segno, uGiro: { value: [-0.07, 0.07] }, uTinte: { value: [colori.chiaro.dietro, colori.chiaro.centro, colori.chiaro.davanti, colori.chiaro.davanti].map(lineare) } };
     const { tessera } = colori, stampato = { ...fermo, uTinte: { value: [tessera.dietro, tessera.centro, tessera.davanti, colori.muro].map(lineare) } };
+    const rapporto = (a: string, b: string) => { const q = lineare(b); return lineare(a).map((x, i) => x / q[i]!); };
     const speciali: Record<string, Program> = {
       muro, piano: piano(0), tappeto: piano(1), coni,
       tazza: this.programma(glsl.tazza, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }), quaderno_copertina: this.programma(glsl.copertina, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }),
       biglietto: this.programma(glsl.biglietto, { ...scatola, ...stampato }, { vertex: glsl.verticeTimbro }),
+      tovagliolo: this.programma(glsl.tovagliolo, { ...scatola, ...fermo, uPenna: this.penna, uInchiostro: { value: rapporto(NAPKIN.penna, NAPKIN.carta) } }, { vertex: glsl.verticeTimbro }),
       ...Object.fromEntries(['dietro', 'centro', 'davanti', 'nome'].map((n, i) => [`segno_${n}`, this.programma(glsl.rilievo, { ...parete, uTinta: insegna.tinte[i], uStrato: { value: i } })])),
     };
     for (const p of Object.values(modello.pezzi)) {
@@ -101,6 +111,7 @@ export class Palco {
       m.setParent(this.scena);
     }
     insegna.pezzi = ['dietro', 'centro', 'davanti', 'nome'].map((n) => this.pezzi[`segno_${n}`]!);
+    this.puntale();
     // Questa moneta sta sotto un'altra: la sua faccia è al buio, quindi in volo usa quella della vicina.
     this.pezzi.moneta_1!.geometry = this.pezzi.moneta_3!.geometry;
     // I due coni: metà sinistra e metà destra dei vertici, misurate lungo il fronte della cassa.
@@ -109,6 +120,8 @@ export class Palco {
     for (let i = 0; i < q.length; i += 3) lati[q[i]! * lungo[0] + q[i + 2]! * lungo[2] < medio ? 0 : 1]!.push([q[i]!, q[i + 1]!, q[i + 2]!]);
     this.cono.value = lati.map((v) => { const c = [0, 1, 2].map((k) => (Math.min(...v.map((x) => x[k]!)) + Math.max(...v.map((x) => x[k]!))) / 2); return [...c, Math.max(...v.map((x) => Math.hypot(x[0] - c[0]!, x[1] - c[1]!, x[2] - c[2]!)))]; });
   }
+  /** Il segno di Napkin, che sta sul tovagliolo piegato e su quello aperto. */
+  penna = { value: null as unknown as Texture };
   scatola = { da: { value: [9, 9, 9] as number[] }, a: { value: [9, 9, 9] as number[] }, forza: { value: 0 } };
   cono = { value: [[0, 0, 0, 1], [0, 0, 0, 1]] as number[][] }; spinta = { value: 0 };
 }

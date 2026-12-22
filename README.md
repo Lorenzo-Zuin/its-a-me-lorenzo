@@ -62,8 +62,8 @@ La scena è modellata e illuminata in Blender. Gli script calcolano la luce una 
 browser disegna oggetti già illuminati, senza luci né ombre da calcolare. Ci sono due luci, giorno e sera, e la lampada
 passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del sistema.
 
-Gli oggetti che si aprono sono otto: telefono, tablet, portatile, mazzo, cassa, bacchette, taccuino e biglietto da
-visita. Tazza, pianta, dadi e stilo sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
+Gli oggetti che si aprono sono nove: telefono, tablet, portatile, tovagliolo, mazzo, cassa, bacchette, taccuino e biglietto
+da visita. Tazza, pianta, dadi e stilo sono di scena. Ogni oggetto è una `Voce` di `voci.ts`: la funzione
 `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto. Così si può chiudere a metà strada.
 
 ### I siti negli schermi
@@ -72,17 +72,30 @@ ZENIT Lab si apre sul portatile e Docs Review sul tablet, dentro un iframe diste
 leggono e si usano da lì. «A tutto schermo» ingrandisce lo stesso iframe, senza ricaricare la pagina.
 
 Il tablet sta in orizzontale sul computer e in verticale sul telefono. A riposo mostra `docs.webp`, una schermata vera di
-Docs Review; quando si apre, l'app prende il suo posto con lo stesso documento, già annotato, che riceve nell'indirizzo. Le
-due schermate si rifanno con `npm run build` e poi `node scripts/scrivania/docs.mjs`.
+Docs Review; quando si apre, l'app vera prende il suo posto. Napkin si apre sul tovagliolo di carta.
+
+I siti si preparano nei secondi dopo l'arrivo, uno alla volta, e al passaggio sull'oggetto o sulla voce del menu. Finché non
+sono pronti si vede la loro fotografia. Le fotografie si rifanno con `node scripts/scrivania/siti.mjs`.
 
 Un sito si può mostrare solo se lo permette con le sue intestazioni. Lo dice il campo `sito.dentro` di
-`src/data/progetti.ts`; quando è falso, sullo schermo resta l'immagine. Oggi bucklet.app lo vieta. Per aprirlo sul telefono,
+`src/data/progetti.ts`; quando è falso, sullo schermo resta la fotografia. Oggi bucklet.app lo vieta. Per aprirlo sul telefono,
 nel file `_headers` di quel sito:
 
 - `frame-ancestors 'none'` diventa `frame-ancestors 'self' https://lorenzozuin.com https://www.lorenzozuin.com`;
 - si toglie la riga `X-Frame-Options: DENY`.
 
 Poi qui si scrive `dentro: true`.
+
+### Il taccuino
+
+Il taccuino ha tre aperture: lavoro, scienza e hobby. I testi del pannello stanno in `src/pages/scrivania.astro`, i disegni in
+`src/scrivania/taccuino.ts`. Ogni disegno è un elenco di tratti nell'ordine in cui la penna li fa: `tracciato.ts` ne ricava
+un'immagine che dice, punto per punto, quando arriva l'inchiostro. La stessa sequenza muove la penna.
+
+La pagina del cielo si disegna con la data del giorno: i pianeti sono alla loro longitudine e la luna nella sua fase.
+
+Le lettere sono di EMS Tech, un carattere a tratto singolo. `lettere.json` si rifà con `node scripts/scrivania/lettere.mjs` e il
+file `EMSTech.svg` del pacchetto npm `hersheytext`.
 
 ### Il logo
 
@@ -106,12 +119,12 @@ python3 scarica.py     # la pianta e il legno da Poly Haven
 ./tutto.sh             # scrive public/scrivania
 ```
 
-`bucklet.webp` è una schermata dell'app e si sostituisce a mano. Le due foto `ferma` si rifanno con `npm run build` e poi
+Le due foto `ferma` si rifanno con `npm run build` e poi
 `npm run ferma`.
 
 La pianta e il legno sono di [Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in
 `scripts/scrivania/mod.py`.
-I caratteri Archivo e Outfit hanno licenza OFL (`public/font/archivo-OFL.txt`, `public/font/outfit-OFL.txt`).
+I caratteri Archivo, Outfit ed EMS Tech hanno licenza OFL: i testi sono in `public/font`.
 
 ## Come funziona il movimento delle carte
 

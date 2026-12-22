@@ -42,6 +42,8 @@ def costruisci():
     O['tavoletta'] = metti(tavoletta(), -.262, -.158, .003, 5)
     O['stilo'] = metti(stilo(), -.098, -.245, .003+.0044, 80)
     pi, bi = biglietti(); metti(pi, .605, -.335, 0, 13); metti(bi, .605, -.335, .0062, 13); O['biglietti'] = pi; O['biglietto'] = bi
+    # Il tovagliolo di Napkin sta accanto alla tazza, con la penna
+    O['tovagliolo'] = metti(tovagliolo(), .455, .109, 0, -9); O['penna'] = metti(penna(), .5405, .0470, .0047, 79)
     # Un modello CC0 di Poly Haven
     pi = unisci('pianta', importa(PH, 'potted_plant_04')); metti(pi, .815, .13, 0, 40, .95); O['pianta'] = pi
     return O
@@ -70,7 +72,9 @@ def luce(modo, O):
     else:
         bg.inputs[0].default_value = (.20, .27, .46, 1); bg.inputs[1].default_value = .46
         # Il globo è acceso e non fa ombra a sé stesso
-        g = O['globo']; g.visible_shadow = False; m = g.data.materials[0].node_tree.nodes['Principled BSDF'].inputs; m['Emission Color'].default_value = (1, .80, .56, 1); m['Emission Strength'].default_value = 1.9
+        g = O['globo']; g.visible_shadow = False; m = g.data.materials[0].node_tree.nodes['Principled BSDF'].inputs; m['Emission Color'].default_value = (1, .80, .56, 1)
+        # Vetro opalino: verso il bordo il globo è un po' meno luminoso
+        t = g.data.materials[0].node_tree; w_ = t.nodes.new('ShaderNodeLayerWeight'); w_.inputs['Blend'].default_value = .5; r = t.nodes.new('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; r.inputs['To Min'].default_value = 1.55; r.inputs['To Max'].default_value = .80; t.links.new(w_.outputs['Facing'], r.inputs['Value']); t.links.new(r.outputs[0], m['Emission Strength'])
         x, y, z = LAMPADA[0], LAMPADA[1], CENTRO_GLOBO; nuova('bulbo', 'POINT', (x, y, z), (x, y, 0), energy=17, shadow_soft_size=.055, color=(1, .72, .45))
         nuova('luna', 'AREA', (-2.0, -.6, 1.7), (0, 0, 0), energy=34, size=1.3, color=(.52, .66, 1))
 def camera(nome, dove, verso, fov, W, H, verticale=True):
