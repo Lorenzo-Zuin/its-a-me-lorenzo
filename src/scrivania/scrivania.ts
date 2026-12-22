@@ -162,7 +162,7 @@ async function avvia() {
     if (qui === Infinity) return false;
     return !voci.some((x) => x !== v && x.scatole.some((s) => colpisce(g, s, 0) < qui));
   };
-  let sopra: Voce | 'luce' | null = null, brilla = 0;
+  let sopra: Voce | 'luce' | null = null, brilla = 0, presenta = true, nominata: Voce | null = null;
   /** Il sito di un oggetto che si sta per aprire: si prepara subito. */
   const scalda = (id: string) => { if (id in siti) schermi.scalda(siti[id as IdSito]); };
   const indica = (v: Voce | 'luce' | null) => {
@@ -170,8 +170,9 @@ async function avvia() {
     tela.style.cursor = v ? 'pointer' : ''; cartello.classList.toggle('su', !!v && !attiva);
     if (!v) return;
     const s = v === 'luce' ? LAMPADA : v.scatole; illumina(s);
-    cartello.textContent = v === 'luce' ? (ora === 'sera' ? t('Spegni la lampada', 'Turn the lamp off') : t('Accendi la lampada', 'Turn the lamp on')) : legami.find((x) => x.hash === `#${v.id}`)!.textContent!.trim();
+    cartello.textContent = v === 'luce' ? (ora === 'sera' ? t('Spegni la lampada', 'Turn the lamp off') : t('Accendi la lampada', 'Turn the lamp on')) : nome(v);
   };
+  const nome = (v: Voce) => legami.find((x) => x.hash === `#${v.id}`)!.textContent!.trim();
   const illumina = (s: [Terna, Terna][]) => { const k = palco.scatola; k.da.value = [0, 1, 2].map((i) => Math.min(...s.map((x) => x[0][i]!)) - 0.006); k.a.value = [0, 1, 2].map((i) => Math.max(...s.map((x) => x[1][i]!)) + 0.006); };
   legami.forEach((x) => { const v = voce(x.hash.slice(1)); for (const t of ['pointerenter', 'focus']) x.addEventListener(t, () => { if (!attiva) indica(v); if (v) { scalda(v.id); void prepara(v); } }); for (const t of ['pointerleave', 'blur']) x.addEventListener(t, () => indica(null)); });
 
@@ -265,9 +266,11 @@ async function avvia() {
     schermi.passo(dt, resta, e);
     ombre.finisci(); const forte = suono?.livello() ?? 0; palco.spinta.value += (forte * (0.008 + 0.005 * Math.sin(o * 61)) - palco.spinta.value) * (1 - Math.exp(-36 * dt));
 
-    // All'arrivo gli oggetti da toccare si accendono uno dopo l'altro: è il modo di dire quali sono.
-    const onda = (o - nata - 1.5) / 0.2, n = Math.floor(onda);
-    if (!attiva && !sopra && n >= 0 && n < FILA.length) { illumina(voce(FILA[n]!)!.scatole); brilla = Math.sin((onda - n) * Math.PI) * 0.75; } else brilla += ((sopra && !attiva ? 0.42 : 0) - brilla) * (1 - Math.exp(-12 * dt));
+    // All'arrivo ogni oggetto si accende e dice il suo nome, uno dopo l'altro, finché qualcuno non ne tocca uno.
+    const onda = (o - nata - 1.4) / 0.6, n = Math.floor(onda); presenta &&= !attiva && !sopra && !premuto && n < FILA.length;
+    const nomina = presenta && n >= 0 ? voce(FILA[n]!)! : null;
+    if (nomina !== nominata) { nominata = nomina; cartello.style.transition = nomina ? 'none' : ''; cartello.style.opacity = ''; if (nomina) { cartello.textContent = nome(nomina); illumina(nomina.scatole); } }
+    if (nomina) { const k = Math.sin((onda - n) * Math.PI); brilla = k * 0.75; cartello.style.opacity = limita(k * 2.4).toFixed(2); } else brilla += ((sopra && !attiva ? 0.42 : 0) - brilla) * (1 - Math.exp(-12 * dt));
     palco.scatola.forza.value = brilla;
     for (const f of fumi) { f.u.uT!.value = o + f.da; f.u.uForza!.value = (f.i ? misto(0.24, 0.4, voce('giappone')!.q) : 0.32) * nasce; }
     luceAccesa.quaternion.copy(camera.quaternion).multiply(dritto); luceAccesa.visible = palco.ora.value[1]! > 0.01;
@@ -279,7 +282,8 @@ async function avvia() {
     // Se la scheda grafica non tiene il passo si abbassa la definizione, mai la fluidità.
     if (passato && passato < 0.4 && !schermi.tutti.some((v) => v.sito?.dentro)) { somma += passato; if (++contati === 45) { lente = somma / 45 > 0.024 ? lente + 1 : 0; if (lente >= 2 && qualita > 0.5) { qualita *= 0.8; lente = 0; misura(); } contati = somma = 0; } }
     const o = adesso(), resta = muovi(dt, o);
-    if (sopra && !attiva) { const s = sopra === 'luce' ? LAMPADA[0]! : sopra.scatole[0]!, p = new Vec3((s[0][0] + s[1][0]) / 2, s[1][1] + 0.012, (s[0][2] + s[1][2]) / 2); camera.project(p); cartello.style.transform = `translate(${limita(((p.x + 1) / 2) * l, 80, l - 80)}px, ${Math.max(64, ((1 - p.y) / 2) * a)}px) translate(-50%, -100%)`; }
+    const detto = sopra ?? nominata;
+    if (detto && !attiva) { const s = detto === 'luce' ? LAMPADA[0]! : detto.scatole[0]!, p = new Vec3((s[0][0] + s[1][0]) / 2, s[1][1] + 0.012, (s[0][2] + s[1][2]) / 2); camera.project(p); cartello.style.visibility = !sopra && Math.abs(p.x) > 0.96 ? 'hidden' : ''; cartello.style.transform = `translate(${limita(((p.x + 1) / 2) * l, 80, l - 80)}px, ${Math.max(64, ((1 - p.y) / 2) * a)}px) translate(-50%, -100%)`; }
     if (schermi.coperto) return; // sotto un sito a tutto schermo non c'è niente da disegnare
     palco.renderer.render({ scene: palco.scena, camera, frustumCull: false });
     // Dopo quaranta secondi senza gesti la scena si ferma, se niente si muove.

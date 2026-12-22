@@ -19,4 +19,4 @@ con l'ultimo ascoltato. Finché mancano le tre chiavi risponde 404 e il riquadro
    `SPOTIFY_REFRESH_TOKEN`.
 4. Rifare il deploy.
 
-Il refresh token vale 180 giorni dal consenso. Quando scade il riquadro torna nascosto: si ripetono i passi 2, 3 e 4.
+Il refresh token vale 180 giorni dal consenso. Quando scade il riquadro torna nascosto: vanno ripetuti i passi 2, 3 e 4.

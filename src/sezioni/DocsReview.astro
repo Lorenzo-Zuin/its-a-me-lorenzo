@@ -6,10 +6,10 @@ const l = Astro.currentLocale, t = dice(l), p = progetto('docs', l);
 /** Il documento di prova: ogni riga è una frase che si può annotare. */
 const righe = [
   { t: t('Il caffè con la moka', 'Coffee with a moka pot'), titolo: true },
-  { t: t('Si riempie la caldaia fino alla valvola.', 'Fill the boiler up to the valve.') },
+  { t: t('L’acqua nella caldaia arriva alla valvola.', 'Fill the boiler up to the valve.') },
   { t: t('Il caffè va pressato bene, con forza.', 'Press the coffee down hard.') },
   { t: t('La fiamma è bassa e il coperchio resta aperto.', 'Keep the flame low and the lid open.') },
-  { t: t('La moka si lava sempre con il detersivo.', 'Always wash the pot with detergent.') },
+  { t: t('Dopo l’uso la moka va lavata con il detersivo.', 'Always wash the pot with detergent.') },
 ];
 const giudizi = t(['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'], ['Good', 'Not convinced', 'Important', 'Cut it']);
 ---
@@ -18,7 +18,7 @@ const giudizi = t(['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'], [
   <div class="dentro">
     <div class="testo">
       <h2 id="t-docs"><span class="sale"><span>{t('Il documento annotato', 'Mark up a document')}</span></span><span class="sale" style="--r:1"><span>{t('diventa un brief', 'and get a brief')}</span></span></h2>
-      <p class="corpo">{t('Si seleziona il testo, si sceglie un giudizio e si copia il brief con i numeri di riga, pronto per un’AI. Il documento resta nel browser.', 'Select some text, pick a verdict and copy the brief with line numbers, ready for an AI. The document stays in the browser.')}</p>
+      <p class="corpo">{t('Ogni frase scelta riceve un giudizio. Il brief, con i numeri di riga, è pronto da copiare per un’AI. Il documento resta nel browser.', 'Select some text, pick a verdict and copy the brief with line numbers, ready for an AI. The document stays in the browser.')}</p>
       <a class="tasto" href={p.link!.href}>{p.link!.testo}</a>
     </div>
     <Carta p={p} lato={-0.2} />

@@ -14,11 +14,11 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const tipi = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png' };
 
 const server = createServer(async (req, res) => {
-  const strada = new URL(req.url, 'http://x').pathname, percorso = join(dist, strada === '/scrivania' ? 'scrivania/index.html' : strada);
+  const strada = new URL(req.url, 'http://x').pathname, percorso = join(dist, strada === '/desk' ? 'desk/index.html' : strada);
   try {
     if (!percorso.startsWith(dist)) throw new Error('fuori dal progetto');
     let dati = await readFile(percorso);
-    if (strada === '/scrivania') dati = dati.toString().replace('<html', '<html data-prova');
+    if (strada === '/desk') dati = dati.toString().replace('<html', '<html data-prova');
     res.writeHead(200, { 'content-type': tipi[extname(percorso)] ?? 'application/octet-stream' }).end(dati);
   } catch {
     res.writeHead(404).end();
@@ -29,7 +29,7 @@ await new Promise((ok) => server.once('listening', ok));
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const [nome, width, height, pan] of [['ferma.webp', 1920, 1200, 0], ['ferma-alta.webp', 1080, 1080, 0.06], ['anteprima.jpg', 1200, 630, 0]]) {
   const pagina = await browser.newPage({ viewport: { width, height } });
-  await pagina.goto(`http://127.0.0.1:${server.address().port}/scrivania`);
+  await pagina.goto(`http://127.0.0.1:${server.address().port}/desk`);
   await pagina.waitForFunction(() => window.scrivania);
   const foto = await pagina.evaluate(([quadra, pan, condivisa]) => {
     window.requestAnimationFrame = () => 0;

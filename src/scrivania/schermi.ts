@@ -30,6 +30,17 @@ export function distendi(l: number, a: number, [p, q, r, s]: Punti) {
   return `matrix3d(${[(q[0] - p[0] + g * q[0]) / l, (q[1] - p[1] + g * q[1]) / l, 0, g / l, (s[0] - p[0] + h * s[0]) / a, (s[1] - p[1] + h * s[1]) / a, 0, h / a, 0, 0, 1, 0, p[0], p[1], 0, 1].map(n).join(',')})`;
 }
 
+/**
+ * La stessa cosa per un vetro parallelo allo schermo, dove una trasformazione piana dà lo stesso risultato. Con una matrice 3D il
+ * browser disegna la pagina alla misura di partenza e poi la ingrandisce, sfocata; con questa la ridisegna alla misura giusta.
+ * Da fermo i bordi cadono su pixel interi.
+ */
+function piana(l: number, a: number, [p, q, r, s]: Punti, fermo: boolean) {
+  if (Math.max(Math.abs(p[1] - q[1]), Math.abs(s[1] - r[1]), Math.abs(p[0] - s[0]), Math.abs(q[0] - r[0])) > 0.4) return null;
+  const k = fermo ? devicePixelRatio || 1 : 0, n = (x: number) => (k ? Math.round(x * k) / k : x), x = n(p[0]), y = n(p[1]);
+  return `matrix(${((n(r[0]) - x) / l).toPrecision(9)},0,0,${((n(r[1]) - y) / a).toPrecision(9)},${x},${y})`;
+}
+
 /** Un vetro: lo sfondo con il logo, l'immagine di riserva e l'iframe del sito. */
 class Vetro {
   sito: Sito | null = null; nodo: HTMLElement; telo: HTMLElement; quadri = new Map<string, HTMLIFrameElement>();
@@ -45,7 +56,7 @@ class Vetro {
 
   /** Il tablet tenuto in verticale: la pagina segue, girata di un quarto. */
   girato = false;
-  constructor(private palco: Palco, padre: Transform, public l: number, public a: number, public raggio: number, posa: (m: Mesh) => void, nodo: HTMLElement, private logico: (largoVisto: number, girato: boolean) => number, segno: number) {
+  constructor(private palco: Palco, padre: Transform, public l: number, public a: number, public raggio: number, posa: (m: Mesh) => void, nodo: HTMLElement, private logico: (largoVisto: number, girato: boolean) => number, segno: number, private inclinato = false) {
     const misura = { value: [l, a] }, r = { value: raggio }, insegna = palco.insegna;
     this.sfondo = palco.programma(glsl.sfondo, { uSegno: insegna.segno, uGiro: { value: [-4 * G, 4 * G] }, uFondo: { value: [...video(colori.muro), 236 / (segno || 1)] }, uTinte: { value: [colori.tessera.dietro, colori.tessera.centro, colori.tessera.davanti].map(video) }, uMisura: misura, uCentro: { value: [0, 0] }, uRaggio: r, uAcceso: { value: 0 } }, { trasparente: true });
     this.foto = palco.programma(glsl.schermo, { uImmagine: { value: null }, uCampo: { value: [0, 0, 1, 1] }, uMisura: misura, uRaggio: r, uAcceso: { value: 0 }, uLuce: { value: 1 }, uGirato: { value: 0 }, uOnda: { value: [0, 0, 0, 0] } }, { trasparente: true });
@@ -87,16 +98,19 @@ class Vetro {
   /** Larghezza e altezza del vetro per chi guarda. */
   get lato() { return this.girato ? ([this.a, this.l] as const) : ([this.l, this.a] as const); }
   /** Le misure della pagina dentro lo schermo: larghe abbastanza da avere la forma per computer, o per telefono. */
-  misura() { const [x, y] = this.lato, l = Math.round(this.logico(this.atteso, this.girato)); return [l, Math.round((l * y) / x)] as const; }
-  stendi(l: number, a: number, punti: Punti, raggio: number) {
-    const m = distendi(l, a, punti), nuova = `${l} ${a} ${m} ${raggio}`; if (nuova === this.scritta) return false; this.scritta = nuova;
-    const s = this.nodo.style; s.width = `${l}px`; s.height = `${a}px`; s.borderRadius = `${raggio.toFixed(1)}px`; s.transform = m;
+  misura() { const [x, y] = this.lato, l = Math.round(this.logico(this.atteso, this.girato) * this.nitida); return [l, Math.round((l * y) / x)] as const; }
+  /** Un vetro inclinato resta in 3D: quando è più grande della pagina, la pagina si ingrandisce con `zoom` e resta nitida. */
+  private get nitida() { const k = this.inclinato ? (this.atteso * 1.04) / this.logico(this.atteso, this.girato) : 1; return k > 1.01 ? Number(k.toFixed(3)) : 1; }
+  /** `fermo`: la camera è arrivata. `intera`: a tutto schermo, dove la pagina ha la sua misura vera. */
+  stendi(l: number, a: number, punti: Punti, raggio: number, fermo = true, intera = false) {
+    const m = piana(l, a, punti, fermo) ?? distendi(l, a, punti), z = intera ? 1 : this.nitida, nuova = `${l} ${a} ${m} ${raggio} ${z}`; if (nuova === this.scritta) return false; this.scritta = nuova;
+    const s = this.nodo.style; s.setProperty('--nitida', String(z)); s.width = `${l}px`; s.height = `${a}px`; s.borderRadius = `${raggio.toFixed(1)}px`; s.transform = m;
     // Il logo del telo resta dritto anche mentre il riquadro si deforma.
     const kx = Math.hypot(punti[1][0] - punti[0][0], punti[1][1] - punti[0][1]) / l, ky = Math.hypot(punti[3][0] - punti[0][0], punti[3][1] - punti[0][1]) / a; this.nodo.style.setProperty('--raddrizza', (ky / kx).toFixed(3)); this.nodo.style.setProperty('--scala', (1 / ky).toFixed(3));
     return true;
   }
   /** Prima di comparire la pagina prende la sua misura e si disegna una volta sola, senza seguire il vetro. */
-  disponi() { const [l, a] = this.misura(), nuova = `${l} ${a}`; if (nuova === this.scritta) return; this.scritta = nuova; const s = this.nodo.style; s.width = `${l}px`; s.height = `${a}px`; s.transform = ''; }
+  disponi() { const [l, a] = this.misura(), nuova = `${l} ${a}`; if (nuova === this.scritta) return; this.scritta = nuova; const s = this.nodo.style; s.setProperty('--nitida', String(this.nitida)); s.width = `${l}px`; s.height = `${a}px`; s.transform = ''; }
   /** Lo sfondo: logo a riposo, oppure scatti della serratura finché il sito non è pronto. */
   passo(dt: number, sera: number) {
     this.da += dt; this.daPronta = this.pronta ? this.daPronta + dt : 0; const aspetta = !!this.sito?.dentro && !this.guasto && this.mostra < 1; this.giri = aspetta ? this.giri + dt / 1.9 : Math.ceil(this.giri) - this.giri > 0.001 ? Math.min(Math.ceil(this.giri), this.giri + dt / 0.7) : 0;
@@ -115,9 +129,9 @@ export class Schermi {
 
   constructor(private palco: Palco, private strato: HTMLElement, private cambiato: () => void) {
     const { pezzi } = palco, nodo = (n: string) => strato.querySelector<HTMLElement>(`[data-schermo="${n}"]`)!;
-    this.portatile = new Vetro(palco, pezzi.portatile_schermo!, 0.2925, 0.19, 0.0045, (m) => { m.position.set(0, 0.1075, 0.0053); m.rotation.x = Math.PI / 2; }, nodo('portatile'), (v) => (v < 520 ? 720 : 1280), 0.3);
+    this.portatile = new Vetro(palco, pezzi.portatile_schermo!, 0.2925, 0.19, 0.0045, (m) => { m.position.set(0, 0.1075, 0.0053); m.rotation.x = Math.PI / 2; }, nodo('portatile'), (v) => (v < 520 ? 720 : 1280), 0.3, true);
     this.telefono = new Vetro(palco, pezzi.telefono!, 0.0672, 0.1452, 0.0094, (m) => { m.position.y = 0.00835; }, nodo('telefono'), () => 390, 0.3);
-    this.tavoletta = new Vetro(palco, pezzi.tavoletta!, 0.2336, 0.1645, 0.0056, (m) => { m.position.y = 0.00625; }, nodo('tavoletta'), (_, girato) => (girato ? 430 : 1120), 0.3);
+    this.tavoletta = new Vetro(palco, pezzi.tavoletta!, 0.2336, 0.1645, 0.0056, (m) => { m.position.y = 0.00625; }, nodo('tavoletta'), (_, girato) => (girato ? 430 : 1120), 0.3, true);
     this.tovagliolo = new Vetro(palco, this.foglio, 0.1536, 0.2256, 0.0012, () => {}, nodo('tovagliolo'), () => 390, 0);
     this.cornice = strato.querySelector('.cornice')!; for (const v of this.tutti) v.arrivato = () => { if (this.grande === v) { if (v.guasto) this.riduci(); else if (this.coperto) v.nodo.classList.remove('coperto'); } cambiato(); };
   }
@@ -146,7 +160,7 @@ export class Schermi {
     if (!this.grande || this.verso < 0) return; this.verso = -1; this.fase = Math.min(this.fase, 1); this.grande.nodo.classList.add('coperto'); this.grande.nodo.classList.remove('piena'); this.strato.classList.remove('grande');
     this.cornice.inert = true; document.documentElement.classList.remove('grande'); this.cambiato(); this.torna?.focus({ preventScroll: true });
   }
-  private riempi(v: Vetro) { const y = this.barra; v.stendi(this.largo, this.alto - y, [[0, y], [this.largo, y], [this.largo, this.alto], [0, this.alto]], 0); v.nodo.classList.add('piena'); }
+  private riempi(v: Vetro) { const y = this.barra; v.stendi(this.largo, this.alto - y, [[0, y], [this.largo, y], [this.largo, this.alto], [0, this.alto]], 0, true, true); v.nodo.classList.add('piena'); }
 
   /** Un passo: fa comparire i siti quando sono pronti e la camera è arrivata, e li tiene sopra il vetro. */
   passo(dt: number, resta: number, sera: number) {
@@ -155,16 +169,16 @@ export class Schermi {
       if (s) document.getElementById(s.id)?.toggleAttribute('data-attesa', s.dentro && !v.guasto && !v.pronta && v.da > 2.5);
       if (s?.dentro && v.mostra < 1 && !g && v.via && v.pronta && v.da > 0.45 && v.daPronta > 0.3 && resta < 0.13) { v.mostra = 1; v.nodo.classList.add('su'); }
       v.coda = Math.max(0, v.coda - dt); if (!g && !v.mostra && !v.coda) { if (s?.dentro) v.disponi(); continue; }
-      v.nodo.style.willChange = !g && resta > 0.004 ? 'transform' : ''; // in viaggio il browser non ridisegna la pagina a ogni passo
-      const p = v.punti(this.largo, this.alto), [l, a] = v.misura();
-      if (!g) { v.stendi(l, a, p, (v.raggio * l) / largo); continue; }
+      const p = v.punti(this.largo, this.alto), [l, a] = v.misura(), arrivata = resta <= 0.004;
+      v.nodo.style.willChange = !g && !arrivata ? 'transform' : ''; // in viaggio il browser non ridisegna la pagina a ogni passo
+      if (!g) { v.stendi(l, a, p, (v.raggio * l) / largo, arrivata); continue; }
       // Tutto schermo: prima scende il telo, poi il riquadro cresce, poi il telo si alza sulla pagina già della misura giusta.
       const prima = this.fase, y = this.barra; this.fase = limita(this.fase + (this.verso * dt) / 0.95); const k = morbida(tratto(this.fase, 0.24, 1));
       const meta: Punto[] = [[0, y], [this.largo, y], [this.largo, this.alto], [0, this.alto]], q = p.map((x, i) => [misto(x[0], meta[i]![0], k), misto(x[1], meta[i]![1], k)]) as Punti;
       if (this.fase >= 1 && this.verso > 0) { if (prima < 1) { this.riempi(v); if (v.pronta) v.nodo.classList.remove('coperto'); this.cambiato(); } }
       else if (this.fase <= 0 && this.verso < 0) { this.grande = null; this.verso = 0; v.stendi(l, a, p, (v.raggio * l) / largo); v.nodo.classList.remove('coperto'); if (!v.pronta) { v.mostra = 0; v.nodo.classList.remove('su'); } this.cambiato(); }
       else if (this.verso > 0 && k <= 0) v.stendi(l, a, p, (v.raggio * l) / largo);
-      else v.stendi(this.largo, this.alto - y, q, 14 * liscia(1 - k));
+      else v.stendi(this.largo, this.alto - y, q, 14 * liscia(1 - k), false, true);
     }
   }
 }

@@ -5,6 +5,6 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://lorenzozuin.com',
   output: 'static',
-  i18n: { defaultLocale: 'it', locales: ['it', 'en'] },
+  i18n: { defaultLocale: 'en', locales: ['en', 'it'] },
   build: { inlineStylesheets: 'always' },
 });

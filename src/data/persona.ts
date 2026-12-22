@@ -10,8 +10,6 @@ export const persona = (l?: string) => {
     nome: 'Lorenzo Zuin',
     mestiere: 'Software engineer',
     luogo: t('Venezia', 'Venice'),
-    /** mestiere e luogo in una frase */
-    chi: t('Software engineer a Venezia', 'Software engineer in Venice'),
     descrizione: t('Lorenzo Zuin, software engineer a Venezia. App, siti e strumenti, uno per carta.', 'Lorenzo Zuin, software engineer in Venice. Apps, sites and tools, one per card.'),
   };
 };

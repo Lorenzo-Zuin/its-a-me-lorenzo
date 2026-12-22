@@ -9,7 +9,7 @@ const l = Astro.currentLocale, t = dice(l), p = progetto('coperta', l);
   <div class="dentro">
     <h2 id="t-coperta"><span class="sale"><span>{t('La quinta', 'The fifth')}</span></span><span class="sale" style="--r:1"><span>{t('è coperta', 'is face down')}</span></span></h2>
     <Carta p={p} lato={0} />
-    <p class="corpo" data-risposta aria-live="polite">{t('È un progetto in lavorazione. La carta si gira quando è pronto.', 'It is a project in progress. The card turns when it is ready.')}</p>
+    <p class="corpo" data-risposta aria-live="polite">{t('È un progetto in lavorazione. La carta resta coperta finché non è pronto.', 'It is a project in progress. The card stays face down until it is ready.')}</p>
   </div>
 </section>
 
