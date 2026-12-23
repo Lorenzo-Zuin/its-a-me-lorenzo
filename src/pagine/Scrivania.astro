@@ -7,7 +7,7 @@ import Musica from '@/componenti/Musica.astro';
 import { brani } from '@/data/brani';
 import Spotify from '@/componenti/Spotify.astro';
 import { contatti, persona as chiSono } from '@/data/persona';
-import { plugin as elencoPlugin, progetti as tutti, gioco, repositoryPlugin, type SitoVero } from '@/data/progetti';
+import { plugin as elencoPlugin, progetti as tutti, giochi as tuttiGiochi, repositoryPlugin, type SitoVero } from '@/data/progetti';
 import { dice, lingua } from '@/testi/lingua';
 import Marchio from '@/marchio/Marchio.astro';
 import github from '@phosphor-icons/core/assets/fill/github-logo-fill.svg?raw';
@@ -36,7 +36,7 @@ const ramen = [
   { nome: 'Nori', scritto: '海苔', testo: t('Alga essiccata in fogli sottili.', 'Seaweed dried in thin sheets.') },
   { nome: 'Negi', scritto: 'ねぎ', testo: t('Cipollotto tagliato fine.', 'Finely sliced spring onion.') },
 ];
-const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['seasick', 'Ammiragli allo sbaraglio'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
+const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['seasick', 'Ammiragli allo sbaraglio'], ['laguna', 'Laguna di notte'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
 /** I segreti, nell'ordine delle stelle dello Scorpione, dalle chele al pungiglione. Gli stessi nomi sono in officina/segreti.ts. */
 const segreti = [
   { id: 'lampada', nome: t('Cielo aperto', 'Open sky'), dove: t('La lampada è di vetro, e il vetro ha un limite.', 'The lamp is made of glass, and glass has a limit.') },
@@ -53,7 +53,7 @@ const cielo = [[241.36, -19.81], [240.08, -22.62], [239.71, -26.11], [247.35, -2
 const lati = [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [5, 6], [6, 7]] as const;
 const piccole = [['dadi', t('Lancia i dadi', 'Roll the dice')], ['tazza', t('Bevi il caffè', 'Drink the coffee')], ['orto', t('Innaffia la pianta', 'Water the plant')], ['lampada', t('Tocca la lampada', 'Tap the lamp')]] as const;
 const icone: Record<string, string> = { GitHub: github, LinkedIn: linkedin, Email: email };
-const progetti = tutti(l), repository = repositoryPlugin(l), battaglia = gioco(l);
+const progetti = tutti(l), repository = repositoryPlugin(l), giochi = tuttiGiochi(l);
 const siti = Object.fromEntries(Object.entries(progetti).map(([id, p]) => [id, { id, nome: p.nome, pubblico: p.link.href, ...p.sito }])) as Record<keyof typeof progetti, SitoVero & { id: string; nome: string; pubblico: string }>;
 const fuori = { target: '_blank', rel: 'noopener' }; // i siti si aprono accanto: la scrivania resta dov'è
 const dati = { siti, plugin: plugin.map((p) => p.nome), persona: { nome: persona.nome, mestiere: persona.mestiere, luogo: persona.luogo }, canali: contatti.map((c) => ({ nome: c.nome, testo: c.testo })) };
@@ -99,7 +99,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   <header class="scena">
     <picture>
       <source media="(max-width: 999px) and (orientation: portrait)" srcset={`/scrivania/ferma-alta.webp?v=${__VERSIONE__}`} width="1080" height="1080" />
-      <img class="ferma" src={`/scrivania/ferma.webp?v=${__VERSIONE__}`} width="1920" height="1200" alt={t('La scrivania vista dall’alto: portatile, telefono, tablet, stereo, rullante, una ciotola di ramen, taccuino, mazzo di carte, un tovagliolo di carta, biglietti da visita e una papera di gomma con il cappello da ammiraglio. Sul muro, una mensola con un razzo e un torii di Lego.', 'The desk from above: laptop, phone, tablet, stereo, snare drum, a bowl of ramen, notebook, deck of cards, a paper napkin, business cards and a rubber duck in an admiral’s hat. On the wall, a shelf with a Lego rocket and a Lego torii.')} loading="lazy" />
+      <img class="ferma" src={`/scrivania/ferma.webp?v=${__VERSIONE__}`} width="1920" height="1200" alt={t('La scrivania vista dall’alto: portatile, telefono, tablet, stereo, rullante, una ciotola di ramen, taccuino, mazzo di carte, un tovagliolo di carta, biglietti da visita, una papera di gomma con il cappello da ammiraglio e una bottiglia con dentro un barchino e un pezzo di Venezia. Sul muro, una mensola con un razzo e un torii di Lego.', 'The desk from above: laptop, phone, tablet, stereo, snare drum, a bowl of ramen, notebook, deck of cards, a paper napkin, business cards, a rubber duck in an admiral’s hat and a bottle with a small motorboat and a piece of Venice inside. On the wall, a shelf with a Lego rocket and a Lego torii.')} loading="lazy" />
     </picture>
     <canvas id="scena" aria-hidden="true"></canvas>
     <h1>{persona.nome}</h1>
@@ -225,7 +225,17 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <p>{t('Battaglia navale in 3D, da giocare online in due o in tre: con gli amici, con chi è collegato o contro i bot. La papera è una delle navi.', 'Naval battle in 3D, played online by two or three: with friends, with whoever is online, or against bots. The duck is one of the ships.')}</p>
       <p class="solo-viva nota">{t('Un tocco sull’acqua spara un colpo.', 'Tap the water to fire a shot.')}</p>
       <div class="azioni">
-        <a class="tasto" href={battaglia.href} {...fuori}>{battaglia.testo}</a>
+        <a class="tasto" href={giochi.seasick.href} {...fuori}>{giochi.seasick.testo}</a>
+      </div>
+      <a class="chiudi" href="#">{chiudi}</a>
+    </section>
+
+    <section id="laguna" aria-labelledby="t-laguna">
+      <h2 id="t-laguna" tabindex="-1">Laguna di notte</h2>
+      <p>{t('Gioco 3D nei canali veri di Venezia, di notte e in barchino. Ci sono le consegne a tempo e il giro libero, con la mappa della città.', 'A 3D game in the real canals of Venice, at night, in a small motorboat. There are timed deliveries and free roaming, with a map of the city.')}</p>
+      <p class="solo-viva nota">{t('La bottiglia si inclina trascinandola. Un tocco sul vetro dà gas.', 'Drag the bottle to tilt it. Tap the glass to speed up.')}</p>
+      <div class="azioni">
+        <a class="tasto" href={giochi.laguna.href} {...fuori}>{giochi.laguna.testo}</a>
       </div>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
