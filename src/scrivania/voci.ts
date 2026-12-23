@@ -286,7 +286,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         r.fronte.value = palco.tessuto(fogli.facce(dati.plugin)); r.retro.value = await palco.immagine('dorso.webp');
         for (let i = 0; i < 6; i++) {
           const p = palco.programma(glsl.carta, { uFronte: r.fronte, uRetro: r.retro, uCampo: { value: [(i % 3) / 3, Math.floor(i / 3) / 2, 1 / 3, 1 / 2] }, uTinta: palco.tinta, uAlfa: { value: 1 }, uRara: rare[i], uVista: { value: viste[i] } }, { trasparente: true, scrivi: true });
-          const m = palco.piano(p, 0.063, 0.088, palco.scena, 3); m.visible = false; carte.push({ m, su: 0 }); this.sagoma.push(m); this.corpi!.push({ m, da: [-0.5, 0, -0.5], a: [0.5, 0, 0.5] });
+          const m = palco.piano(p, 0.063, 0.088, palco.scena, 3 + i * 0.01); m.visible = false; carte.push({ m, su: 0 }); this.sagoma.push(m); this.corpi!.push({ m, da: [-0.5, 0, -0.5], a: [0.5, 0, 0.5] });
         }
       },
       posa(q, t, ora) {
