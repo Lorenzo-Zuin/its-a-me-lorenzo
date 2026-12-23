@@ -111,9 +111,11 @@ const caricaSuoni = (c: AudioContext) => SUONI.forEach(async (n) => {
   try { const r = await fetch(`/suoni/${n}.mp3`); if (r.ok) suoni.set(n, await c.decodeAudioData(await r.arrayBuffer())); } catch (e) { console.warn(e); } // senza il suo suono l'oggetto è muto
 });
 
+/** Gli oggetti che usano il suono di un altro: acqua per la papera, vetro per la bottiglia. */
+const PRESTATI: Record<string, string> = { seasick: 'acqua', laguna: 'giappone' };
 /** Il suono di un oggetto toccato: `alto` lo rende più acuto o più grave, `forte` è il volume. Tace se la musica è spenta. */
 export function tocca(nome: string, alto = 1, forte = 1) {
-  const b = suoni.get(nome === 'seasick' ? 'acqua' : nome); if (!b || !ctx || !accesa || ctx.state !== 'running') return;
+  const b = suoni.get(PRESTATI[nome] ?? nome); if (!b || !ctx || !accesa || ctx.state !== 'running') return;
   const s = new AudioBufferSourceNode(ctx, { buffer: b, playbackRate: alto * (0.97 + Math.random() * 0.06) }); // mai due volte identico
   s.connect(new GainNode(ctx, { gain: forte })).connect(ctx.destination); s.start();
 }

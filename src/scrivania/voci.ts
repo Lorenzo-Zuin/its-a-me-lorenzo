@@ -8,6 +8,7 @@ import { video } from './insegna';
 import { Tracciato } from './tracciato';
 import { dì, trova, trovato } from '@/officina/segreti';
 import { memoria } from '@/officina/memoria';
+import { bottiglia } from '@/officina/bottiglia';
 import { papera } from '@/officina/papera';
 import type { Razzo } from '@/officina/razzo';
 import { dice } from '@/testi/lingua';
@@ -728,7 +729,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     } as Lego;
   })();
 
-  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, giappone, lego, contatti, papera(palco, ombre, base, dati.suona)];
+  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, giappone, lego, contatti, papera(palco, ombre, base, dati.suona), bottiglia(palco, ombre, base, dati.suona)];
 }
 /** Dove cadono i giri di un filo: un terzo sta nella curva sopra le bacchette, che ne occupa solo un ottavo. */
 const lungoFilo = (x: number) => { const a = x - 0.5, b = Math.abs(a); return 0.5 + Math.sign(a) * (b < 1 / 6 ? b * 0.36 : 0.06 + (b - 1 / 6) * 1.32); };
