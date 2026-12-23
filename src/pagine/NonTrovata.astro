@@ -1,0 +1,51 @@
+---
+/**
+ * La 404, una per lingua. Come nella battaglia navale: un colpo a vuoto è «acqua». La papera è quella della scrivania, fotografata da
+ * scripts/scrivania/ferma.mjs insieme al suo tondo di mare; sono due immagini, così galleggia.
+ */
+import Base from '@/layouts/Base.astro';
+import { giochi } from '@/data/progetti';
+import { INDIRIZZI, dice, lingua } from '@/testi/lingua';
+const l = lingua(Astro.currentLocale), t = dice(l), altra = l === 'it' ? 'en' : 'it', foto = (nome: string) => `/scrivania/${nome}.webp?v=${__VERSIONE__}`;
+---
+
+<Base titolo={t('Pagina non trovata', 'Page not found')} descrizione={t('Questa pagina non esiste.', 'This page does not exist.')} indicizza={false}>
+  <main>
+    <div class="mare" aria-hidden="true">
+      <img src={foto('mare')} width="1200" height="750" alt="" />
+      <img class="papera" src={foto('papera')} width="1200" height="750" alt="" />
+    </div>
+    <div class="testo">
+      <p class="errore">{t('Errore 404', 'Error 404')}</p>
+      <h1>{t('Acqua.', 'Miss.')}</h1>
+      <p>{t('A questo indirizzo non c’è niente.', 'There is nothing at this address.')}</p>
+      <div class="azioni">
+        <a class="tasto" href={INDIRIZZI[l]}>{t('Torna alla scrivania', 'Back to the desk')}</a>
+        <a class="tasto sobrio" href={giochi(l).seasick.href}>{t('Apri il gioco della papera', 'Open the duck’s game')}</a>
+      </div>
+      <p class="altra" lang={altra}><a href={INDIRIZZI[altra]} hreflang={altra}>{altra === 'it' ? 'Scrivania in italiano' : 'Desk in English'}</a></p>
+    </div>
+  </main>
+</Base>
+
+<style>
+  main { min-height: 100svh; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 2rem var(--bordo); }
+  .mare { position: relative; width: min(100%, 30rem); animation: onda 7s ease-in-out infinite alternate; }
+  .mare img { display: block; width: 100%; height: auto; }
+  .mare .papera { position: absolute; inset: 0; transform-origin: 50% 68%; animation: galleggia 3.4s ease-in-out infinite alternate; }
+  .testo { display: grid; gap: 1rem; justify-items: start; }
+  .errore { color: var(--spento); font-weight: 500; }
+  h1 { font-size: clamp(4rem, 11vw, 8.5rem); }
+  .testo > p:not(.errore, .altra) { font-size: 1.375rem; line-height: 1.35; }
+  .azioni { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
+  .tasto.sobrio { color: var(--comando-testo); }
+  .tasto.sobrio:hover { background: var(--comando-su); }
+  .tasto:focus-visible { outline-color: var(--comando-testo); }
+  .altra a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 0.2em; }
+  @keyframes onda { from { transform: translateY(-3px) rotate(-0.4deg); } to { transform: translateY(3px) rotate(0.4deg); } }
+  @keyframes galleggia { from { transform: translateY(-0.5%) rotate(-2.4deg); } to { transform: translateY(0.6%) rotate(2.4deg); } }
+  @media (min-width: 900px) {
+    main { grid-template-columns: auto minmax(0, 46rem); justify-content: center; align-items: center; gap: clamp(1rem, 3vw, 3rem); }
+    .mare { order: 1; width: 100%; }
+  }
+</style>

@@ -1,0 +1,8 @@
+---
+/** La foto di un oggetto aperto, in cima al suo testo nella pagina senza 3D. Le scatta scripts/scrivania/ferma.mjs. `scritta`: ce n'è una per lingua. `alta`: i pixel in verticale. */
+import { lingua } from '@/testi/lingua';
+interface Props { id: string; scritta?: boolean; alta?: number }
+const { id, scritta, alta = 550 } = Astro.props, coda = `${scritta && lingua(Astro.currentLocale) === 'en' ? '-en' : ''}.webp?v=${__VERSIONE__}`;
+---
+
+<picture class="foto"><source media="(prefers-color-scheme: dark)" srcset={`/scrivania/foto-${id}-sera${coda}`} /><img src={`/scrivania/foto-${id}-giorno${coda}`} width="880" height={alta} alt="" loading="lazy" decoding="async" /></picture>

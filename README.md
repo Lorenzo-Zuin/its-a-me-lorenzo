@@ -21,7 +21,7 @@ npm run dev        # http://localhost:4321
 npm run build      # produce dist/
 npm run preview    # serve dist/
 npm run check      # controllo dei tipi
-npm run ferma      # rifà le foto della scrivania per chi non vede il 3D (richiede Playwright con Chromium)
+npm run ferma      # rifà le foto della scena: pagina senza 3D, anteprima dei collegamenti, 404 (richiede Playwright con Chromium)
 npm run marchio    # rifà icone e dorso delle carte dal logo (richiede Playwright con Chromium)
 npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi cloudflare/README.md)
 ```
@@ -30,11 +30,12 @@ npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi 
 
 ```
 src/
-  pages/         gli indirizzi: index, it/index, 404, sitemap.xml
-  pagine/        Scrivania: la pagina, uguale per le due lingue
+  pages/         gli indirizzi: index, it/index, 404, it/404, sitemap.xml
+  pagine/        Scrivania e NonTrovata (la 404): uguali per le due lingue
   testi/         lingua.ts: le lingue, i loro indirizzi e la funzione che sceglie il testo
   layouts/       Base.astro: head, colori del logo, dati per i motori di ricerca
-  componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano), InAscolto (il brano nella barra)
+  componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano), InAscolto (il brano nella barra),
+                 Foto (l'oggetto fotografato, per la pagina senza 3D)
   scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
   officina/      ciò che si muove con la fisica o nasce dal codice: razzo, lampada, cielo, orto, dadi, papera, bottiglia, caffè, raggi X, epoche, segreti
@@ -201,8 +202,9 @@ contorni va rifatta con `esporta.py`.
 
 ### Senza 3D
 
-Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, la pagina mostra una foto della scrivania e i
-testi uno sotto l'altro. Una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
+Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, la pagina mostra una foto della scrivania e un
+riquadro per ogni oggetto, con la foto dell'oggetto aperto. Le foto sono di giorno o di sera, secondo il tema del sistema; con il 3D il
+browser non le scarica. Una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
 
 - `scheda`: la scheda grafica non risponde, o il sistema l'ha ripresa. La pagina riparte da sola, sullo stesso oggetto.
 - `file`: un file o un programma della scena non è arrivato. La pagina riparte da sola.
@@ -214,6 +216,11 @@ testi uno sotto l'altro. Una riga dice perché, e il tasto «Apri in 3D» riprov
 La pagina riparte da sola al massimo tre volte per scheda del browser, mai due in un minuto. Il codice è in testa a
 `Scrivania.astro` e in `scrivania/ripiego.ts`.
 
+### La pagina 404
+
+Ce n'è una per lingua, e Cloudflare Pages usa quella della cartella più vicina all'indirizzo sbagliato: `404.html` o `it/404.html`. La
+seconda viene spostata al suo posto a fine build, in `astro.config.mjs`. La papera e il mare sono due foto della scena, `papera.webp` e `mare.webp`.
+
 ### Rifare la scena
 
 Sono necessari Python con `bpy`, `numpy` e `Pillow`:
@@ -224,7 +231,9 @@ python3 scarica.py     # la pianta e i legni da Poly Haven
 ./tutto.sh             # scrive public/scrivania
 ```
 
-Per rifare le due foto `ferma`: `npm run build` e poi `npm run ferma`.
+Per rifare le foto: `npm run build` e poi `npm run ferma`. Con `npm run ferma -- anteprima` si rifà solo un gruppo: `intera`, `oggetti`,
+`anteprima` o `naufragio`; con `npm run ferma -- oggetti lego` un solo oggetto. Le foto contengono testi: vanno rifatte quando cambiano il
+mestiere, il luogo, i contatti, i plugin o le fotografie dei siti.
 
 La pianta e i legni sono di [Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in
 `scripts/scrivania/mod.py` e `mensola.py`. Le icone, e la corona sulla sterlina, sono di [Phosphor](https://phosphoricons.com), con licenza MIT.
