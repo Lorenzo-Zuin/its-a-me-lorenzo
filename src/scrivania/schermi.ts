@@ -13,7 +13,7 @@ import { dice } from '@/testi/lingua';
 import { Transform, Vec3, type Mesh, type Palco, type Program, type Texture } from './palco';
 
 /** `href` è l'indirizzo del sito, `pubblico` quello da mostrare e da aprire a parte: nelle anteprime il primo è una copia. `immagine` è la sua fotografia, `alta` quella per lo schermo stretto o in verticale. */
-export interface Sito { id: string; nome: string; href: string; pubblico: string; dentro: boolean; accetta?: string[]; immagine?: string; alta?: string }
+export interface Sito { id: string; nome: string; href: string; pubblico: string; dentro: boolean; mio?: boolean; accetta?: string[]; immagine?: string; alta?: string }
 type Punto = [number, number]; type Punti = [Punto, Punto, Punto, Punto];
 const ANGOLI = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, z]) => new Vec3(x, 0, z));
 /** I quattro angoli di un rettangolo della scena, in pixel. */
@@ -81,7 +81,8 @@ class Vetro {
     let q = this.quadri.get(s.id);
     if (!q) {
       q = document.createElement('iframe'); q.title = t(`${s.nome}, il sito vero`, `${s.nome}, the live site`); q.name = s.id; q.referrerPolicy = 'strict-origin-when-cross-origin'; q.allow = 'clipboard-write'; q.hidden = this.sito?.id !== s.id;
-      q.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox');
+      // Senza `allow-popups-to-escape-sandbox` le mappe che ZENIT Lab apre in un'altra finestra diventano una pagina di errore.
+      q.setAttribute('sandbox', `allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox${s.mio ? ' allow-downloads' : ''}`);
       const senza = new AbortController(); window.setTimeout(() => senza.abort(), 15000);
       // Un iframe dice «caricato» anche quando mostra la pagina di errore del browser: se il sito risponde lo dice questa richiesta.
       const risponde = fetch(s.href, { mode: 'no-cors', credentials: 'omit', signal: senza.signal }).then(() => true, () => false);
