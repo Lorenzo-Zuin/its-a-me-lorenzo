@@ -11,6 +11,7 @@ const mostra = () => {
   for (const r of righe) r.toggleAttribute('data-trovato', trovati.has(r.dataset.segreto!));
   for (const s of $$('[data-stella]')) s.toggleAttribute('data-trovato', trovati.has(s.dataset.stella!));
   for (const c of $$('[data-conto]')) c.textContent = `${trovati.size}/${nomi.size}`;
+  document.documentElement.toggleAttribute('data-qualcuno', trovati.size > 0); // da qui il contatore è nella barra
   document.documentElement.toggleAttribute('data-tutti', trovati.size === nomi.size);
 };
 /** Una riga in alto, che se ne va da sola. */
@@ -19,7 +20,8 @@ export function dì(testo: string, secondi = 5) { if (!avviso) return; avviso.te
 export function trova(chi: Segreto, testo = ''): boolean {
   if (trovati.has(chi)) return false; trovati.add(chi); memoria.scrivi('segreti', [...trovati]); mostra();
   const nome = righe.find((r) => r.dataset.segreto === chi)?.dataset.nome ?? '', tutti = trovati.size === nomi.size;
-  dì(`${t('Segreto', 'Secret')} ${trovati.size}/${nomi.size}: ${nome}. ${tutti ? t('Trovati tutti.', 'That is all of them.') : testo}`.trim(), testo ? 7 : 5); return true;
+  const premio = document.querySelector<HTMLElement>('.strumento.raggi')?.offsetParent ? t('Trovati tutti: ora nella barra ci sono i raggi X.', 'That is all of them: X-ray is now in the bar.') : t('Trovati tutti: ora nel riquadro dei segreti ci sono i raggi X.', 'That is all of them: X-ray is now in the secrets panel.');
+  dì(`${t('Segreto', 'Secret')} ${trovati.size}/${nomi.size}: ${nome}. ${tutti ? premio : testo}`.trim(), tutti || testo ? 7 : 5); return true;
 }
-export const quanti = () => trovati.size;
+export const trovato = (chi: Segreto) => trovati.has(chi);
 mostra();
