@@ -1,0 +1,6 @@
+---
+/** Il segno del logo. I colori vengono da --m-dietro, --m-centro e --m-davanti, gli strati si muovono con lo stile della pagina. */
+interface Props { class?: string }
+---
+
+<svg class:list={['marchio', Astro.props.class]} viewBox="-6 4 252 252" aria-hidden="true" focusable="false"><use class="dietro" href="#s-dietro"></use><use class="centro" href="#s-centro"></use><use class="davanti" href="#s-davanti"></use></svg>

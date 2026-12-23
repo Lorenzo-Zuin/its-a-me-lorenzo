@@ -1,0 +1,35 @@
+---
+/** Il tasto della musica, nella barra. Quando suona, al posto della nota ci sono le barre. */
+import note from '@phosphor-icons/core/assets/bold/music-notes-bold.svg?raw';
+import { dice } from '@/testi/lingua';
+const t = dice(Astro.currentLocale);
+---
+
+<button type="button" class="musica" data-musica aria-pressed="false">
+  <span class="nota" aria-hidden="true" set:html={note} />
+  <span class="barre" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <span class="nome">{t('Musica', 'Music')}</span>
+</button>
+
+<script>import '@/suoni/tasto';</script>
+
+<style>
+  .musica {
+    position: fixed; z-index: 3; top: max(0.6rem, env(safe-area-inset-top)); right: calc(var(--bordo) * 0.7); display: flex; align-items: center; gap: 0.6rem;
+    min-width: 48px; min-height: 48px; padding: 0 0.95rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 600; cursor: pointer;
+    transition: scale 0.35s var(--molla), background-color 0.2s;
+  }
+  .musica:hover { background: var(--comando-su); }
+  .musica:active { scale: 0.95; }
+  .musica:focus-visible { outline-color: var(--comando-testo); outline-offset: -6px; }
+  .nota :global(svg) { display: block; width: 20px; height: 20px; }
+  .barre { display: none; align-items: center; justify-content: center; gap: 3px; width: 20px; height: 18px; }
+  [aria-pressed='true'] .barre { display: flex; } [aria-pressed='true'] .nota { display: none; }
+  i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; scale: 1 0.2; transition: scale 0.3s; }
+  [aria-pressed='true'] i { background: var(--accento); animation: barra 0.9s ease-in-out infinite alternate; }
+  i:nth-child(2) { animation-delay: -0.55s !important; } i:nth-child(3) { animation-delay: -0.2s !important; } i:nth-child(4) { animation-delay: -0.8s !important; }
+  [data-attesa] i { animation-play-state: paused; opacity: 0.6; }
+  @keyframes barra { from { scale: 1 0.25; } to { scale: 1 1; } }
+  @media (max-width: 699px) { .musica { justify-content: center; } .nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  @media (prefers-reduced-motion: reduce) { [aria-pressed='true'] i { scale: 1 0.8; } }
+</style>

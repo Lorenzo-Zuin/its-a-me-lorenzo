@@ -1,107 +1,56 @@
-/**
- * I progetti nel raccoglitore. Ogni voce è una carta.
- * `tessera` decide quanto spazio occupa nella griglia (colonne × righe su 4 colonne);
- * `olografia` è il motivo della lamina al passaggio del mouse;
- * `musica` è l'effetto sul sottofondo quando la carta è sfiorata.
- */
-import type { NomeEffetto } from '@/lib/musica';
+import { dice } from '@/testi/lingua';
 
-export type Olografia = 'cosmos' | 'righe' | 'ghiaccio' | 'galassia' | 'pioggia' | 'oro';
-
-export interface Progetto {
-  id: string;
-  nome: string;
-  riga: string;
-  tipo: 'app' | 'sito' | 'repository' | 'programma' | 'idea';
-  stato: 'in corso' | 'fatto' | 'in arrivo';
+export interface SitoVero {
   href: string;
-  colore: string;
-  tessera: '2x2' | '1x1' | '1x2' | '2x1';
-  olografia?: Olografia;
-  musica: NomeEffetto;
-  /** segnaposto finché non c'è una schermata vera */
-  schermata?: string;
+  /** vero se il sito accetta di stare dentro un'altra pagina: lo decide lui, con `frame-ancestors` o `X-Frame-Options` */
+  dentro: boolean;
+  /** i soli domini da cui lo accetta, quando non sono tutti: altrove si vede la fotografia */
+  accetta?: string[];
+  /** la fotografia del sito: si vede finché quello vero non è pronto, o al suo posto se non risponde */
+  immagine?: string;
+  /** la stessa, per lo schermo stretto o in verticale */
+  alta?: string;
 }
 
-export const progetti: Progetto[] = [
-  {
-    id: 'bucklet',
-    nome: 'Bucklet',
-    riga: 'App per le finanze personali e condivise.',
-    tipo: 'app',
-    stato: 'in corso',
-    href: '#',
-    colore: 'var(--blu)',
-    tessera: '2x2',
-    olografia: 'cosmos',
-    musica: 'arpeggio',
-  },
-  {
-    id: 'lorenzozuin-com',
-    nome: 'lorenzozuin.com',
-    riga: 'Questo sito.',
-    tipo: 'sito',
-    stato: 'in corso',
-    href: 'https://github.com/Lorenzo-Zuin/its-a-me-lorenzo',
-    colore: 'var(--corallo)',
-    tessera: '1x1',
-    olografia: 'righe',
-    musica: 'filtro',
-  },
-  {
-    id: 'progetto-3',
-    nome: '[Progetto 3]',
-    riga: '[Una riga su cosa fa.]',
-    tipo: 'repository',
-    stato: 'fatto',
-    href: '#',
-    colore: 'var(--verde)',
-    tessera: '1x2',
-    olografia: 'ghiaccio',
-    musica: 'eco',
-    schermata: '[SCHERMATA]',
-  },
-  {
-    id: 'progetto-4',
-    nome: '[Progetto 4]',
-    riga: '[Una riga su cosa fa.]',
-    tipo: 'programma',
-    stato: 'fatto',
-    href: '#',
-    colore: 'var(--viola)',
-    tessera: '1x1',
-    olografia: 'galassia',
-    musica: 'ottava',
-  },
-  {
-    id: 'progetto-5',
-    nome: '[Progetto 5]',
-    riga: '[Una riga su cosa fa.]',
-    tipo: 'sito',
-    stato: 'in corso',
-    href: '#',
-    colore: 'var(--carta)',
-    tessera: '2x1',
-    olografia: 'pioggia',
-    musica: 'pad',
-  },
-  {
-    id: 'progetto-6',
-    nome: '[Progetto 6]',
-    riga: 'In arrivo.',
-    tipo: 'idea',
-    stato: 'in arrivo',
-    href: '#',
-    colore: 'var(--carta)',
-    tessera: '1x1',
-    musica: 'silenzio',
-  },
-];
+export interface Progetto {
+  nome: string;
+  link: { testo: string; href: string };
+  /** il sito che la scrivania mostra dentro uno schermo */
+  sito: SitoVero;
+}
 
-export const INDICI: Record<Progetto['tipo'], string> = {
-  app: 'B',
-  sito: 'S',
-  repository: 'R',
-  programma: 'P',
-  idea: '·',
-};
+/** I progetti che hanno un sito. I plugin stanno più sotto. */
+export const progetti = (l?: string) => { const t = dice(l); return {
+  bucklet: {
+    nome: 'Bucklet',
+    link: { testo: t('Apri bucklet.app', 'Open bucklet.app'), href: t('https://bucklet.app', 'https://bucklet.app/en/') },
+    sito: { href: t('https://bucklet.app/', 'https://bucklet.app/en/'), dentro: true, accetta: ['lorenzozuin.com', 'www.lorenzozuin.com'], immagine: t('/scrivania/bucklet.webp', '/scrivania/bucklet-en.webp') },
+  },
+  docs: {
+    nome: 'Docs Review',
+    link: { testo: t('Apri Docs Review', 'Open Docs Review'), href: 'https://docs-review.lorenzozuin.com' },
+    sito: { href: 'https://docs-review.lorenzozuin.com/', dentro: true, immagine: t('/scrivania/docs.webp', '/scrivania/docs-en.webp'), alta: t('/scrivania/docs-alta.webp', '/scrivania/docs-alta-en.webp') },
+  },
+  zenit: {
+    nome: 'ZENIT Lab',
+    link: { testo: t('Apri zenit-lab.it', 'Open zenit-lab.it'), href: 'https://www.zenit-lab.it/' },
+    sito: { href: 'https://www.zenit-lab.it/', dentro: true, immagine: '/scrivania/zenit.webp', alta: '/scrivania/zenit-stretta.webp' },
+  },
+  napkin: {
+    nome: 'Napkin',
+    link: { testo: t('Apri Napkin', 'Open Napkin'), href: 'https://napkin.lorenzozuin.com/' },
+    sito: { href: 'https://napkin.lorenzozuin.com/', dentro: true },
+  },
+} satisfies Record<string, Progetto>; };
+
+export const repositoryPlugin = (l?: string) => ({ testo: dice(l)('Apri il repository', 'Open the repository'), href: 'https://github.com/Lorenzo-Zuin/claude-plugins' });
+
+export interface Plugin { nome: string; fa: string }
+export const plugin = (l?: string): Plugin[] => { const t = dice(l); return [
+  { nome: 'recap', fa: t('Mette in ordine il messaggio finale di Claude: prima ciò che manca, poi i passi da fare, in fondo ciò che è fatto.', 'Puts Claude’s closing message in order: first what is missing, then the steps to take, last what is done.') },
+  { nome: 'flow', fa: t('Divide lo sviluppo in fasi, dalla specifica alla pull request.', 'Splits development into phases, from the spec to the pull request.') },
+  { nome: 'orchestra', fa: t('La sessione principale pianifica, affida il lavoro ai subagent e lo rilegge.', 'The main session plans, hands the work to subagents and reviews it.') },
+  { nome: 'plancia', fa: t('Un pannello accanto alla chat con consumo, limiti, sessioni attive, diario e cose da fare.', 'A panel beside the chat with usage, limits, active sessions, a log and a to-do list.') },
+  { nome: 'audit-fix', fa: t('Legge un rapporto di audit, verifica ogni voce alla fonte e corregge i problemi confermati.', 'Reads an audit report, checks every item at the source and fixes the confirmed problems.') },
+  { nome: 'scrittura-testi', fa: t('Regole per scrivere in italiano testi corti e chiari.', 'Rules for writing short, clear texts in Italian.') },
+]; };

@@ -1,11 +1,16 @@
 # its-a-me-lorenzo
 
-Il sito personale di Lorenzo Zuin: lorenzozuin.com.
+Il sito personale di Lorenzo Zuin, per lorenzozuin.com: una scrivania in 3D con il logo sul muro. Ogni progetto e ogni hobby è un
+oggetto con la sua animazione. Gli schermi mostrano i siti veri. L'inglese, la lingua predefinita, è in `/`; l'italiano in `/it/`.
 
-- **Astro** per le pagine (HTML statico, View Transitions tra le pagine).
-- **React** solo per le isole con stato: interruttore musica, orologio, «ora in ascolto».
-- **Motion** per le transizioni di scena (caffè → Contatti, sistema solare → Chi sono, lente → raccoglitore).
-- **Web Audio API** per la musica di sottofondo generata nel browser (`src/lib/musica.ts`), senza file audio.
+Con che cosa è fatto:
+
+- **Astro** genera HTML statico. In pagina ci sono solo moduli TypeScript.
+- **WebGL2**, con la piccola libreria `ogl`, disegna la scena (`src/scrivania`). La luce è calcolata prima, in Blender.
+- **Web Audio API** per il volume della musica di sottofondo, i coni della cassa, i suoni degli oggetti e la batteria.
+- **Spotify**: una funzione di Cloudflare Pages (`functions/api/ascolto.js`) restituisce il brano in ascolto.
+
+Per pubblicarlo: [cloudflare/README.md](cloudflare/README.md).
 
 ## Comandi
 
@@ -15,22 +20,145 @@ npm run dev        # http://localhost:4321
 npm run build      # produce dist/
 npm run preview    # serve dist/
 npm run check      # controllo dei tipi
+npm run ferma      # rifà le foto della scrivania per chi non vede il 3D (richiede Playwright con Chromium)
+npm run marchio    # rifà icone e dorso delle carte dal logo (richiede Playwright con Chromium)
+npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi cloudflare/README.md)
 ```
 
 ## Struttura
 
 ```
 src/
-  pages/          index, chi-sono, contatti, esperimenti, collezione
-  layouts/        Base.astro (head, testata, piè di pagina, router)
-  components/     Tavolo (scena + transizioni), TavoloSvg (disegno), Raccoglitore (carte),
-                  Testata, Pie, Musica.tsx, Orologio.tsx, Spotify.tsx, Saturno
-  data/           progetti.ts: le carte del raccoglitore
-  lib/            musica.ts (audio), cielo.ts (luna e pianeti)
-  styles/         global.css: token e regole comuni
-cloudflare/       istruzioni di deploy e Worker Spotify
+  pages/         gli indirizzi: index, it/index, 404, sitemap.xml
+  pagine/        Scrivania: la pagina, uguale per le due lingue
+  testi/         lingua.ts: le lingue, i loro indirizzi e la funzione che sceglie il testo
+  layouts/       Base.astro: head, colori del logo, dati per i motori di ricerca
+  componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano)
+  scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
+                 ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
+  giochi/        la batteria; viene caricata quando il suo pannello è vicino
+  marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
+  suoni/         musica.ts (i brani di sottofondo e i suoni degli oggetti), tasto.ts (accende, spegne, sceglie), spotify.ts (chiede e mostra il brano)
+  data/          progetti.ts e persona.ts: i contenuti
+scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
+functions/          la funzione di Cloudflare per Spotify
 ```
 
-## Contenuti da sostituire
+## Modificare i contenuti
 
-Cerca `[` nei file sotto `src/`: ogni testo tra parentesi quadre è un segnaposto (email, LinkedIn, righe su di te, progetti 3–6, schermate).
+- **Lingue**: ogni testo è scritto nelle due lingue nello stesso punto, `t('italiano', 'inglese')`. I dati sono funzioni della lingua:
+  `persona(l)`, `progetti(l)`.
+- **Contatti**: `src/data/persona.ts`. Un canale compare in pagina solo se ha un indirizzo.
+- **Progetti**: nomi, indirizzi e siti in `src/data/progetti.ts`; i testi dei pannelli in `src/pagine/Scrivania.astro`.
+
+## La scrivania
+
+La scena è modellata e illuminata in Blender. Gli script calcolano la luce una volta sola e la scrivono nelle immagini: il
+browser disegna oggetti già illuminati, senza luci né ombre da calcolare. Ci sono due luci, giorno e sera, e la lampada
+passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del sistema.
+
+Gli oggetti da aprire sono undici: telefono, tablet, portatile, tovagliolo, mazzo, cassa, rullante, taccuino, ciotola di
+ramen, mensola con i Lego e biglietto da visita. Tazza, pianta e dadi sono di scena; la lampada cambia la luce. Ogni oggetto
+è una `Voce` di `voci.ts`: la funzione `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto.
+La chiusura può quindi partire anche con l'oggetto aperto a metà.
+
+### Come capire che cosa aprire
+
+Ogni oggetto da aprire ha un alone corallo e un gesto proprio: il portatile accende lo schermo e la luce sotto i tasti, le
+bacchette battono sul rullante, lo stilo cerchia il titolo sul tablet, il mazzo apre un ventaglio, il razzo decolla e torna.
+
+- All'arrivo i gesti partono uno dopo l'altro, da sinistra a destra, ognuno con il nome dell'oggetto.
+- Poi ne parte uno ogni pochi secondi, prima quelli degli oggetti non ancora aperti. Sul telefono, solo quelli della tappa in vista.
+- L'oggetto sotto il puntatore, o con il fuoco della tastiera, fa subito il suo gesto.
+- Quando il puntatore è in movimento, o dopo un tocco in un punto vuoto, l'alone è visibile su tutti.
+
+Con un oggetto aperto i gesti sono fermi. Il gesto è `cenno` di ogni `Voce` in `voci.ts`, la sequenza è in `scrivania.ts`, l'alone in
+`alone.ts`. Gli oggetti fermi da accendere sono ritagliati dalla geometria al caricamento: `separa`, in `palco.ts`. Con la
+preferenza di sistema per meno animazioni il 3D non viene caricato, quindi non c'è nessun gesto.
+
+### Movimenti
+
+Un clic o un tocco apre un oggetto. La rotella in avanti entra nell'oggetto sotto il puntatore, e ancora in avanti nel suo
+sito a tutto schermo; all'indietro esce. Quando il puntatore è sopra un sito, dopo il primo movimento la rotella lo scorre.
+Con la tastiera, Tab mostra l'elenco delle voci sopra la barra: è lo stesso elenco della pagina senza 3D.
+
+Sul telefono la scrivania ha tre tappe, elencate in `TAPPE` di `scrivania.ts`: a riposo la vista è sempre in una delle tre, dove
+gli oggetti stanno interi. Il segno sopra la barra indica quale. I gesti sono gli stessi sulla scena e sul pannello:
+
+- di lato si va lungo la scrivania: da una tappa all'altra, oppure, con un oggetto aperto, a quello vicino;
+- giù il pannello si chiude, e la camera lo segue;
+- un tocco apre.
+
+Il punto toccato resta sotto il dito. Al rilascio la vista continua con la velocità del dito fino alla tappa.
+
+### La mensola
+
+Il razzo e il torii sono fatti di mattoni separati, in `scripts/scrivania/mensola.py`. Ogni mattone ha la sua luce anche per le
+facce che gli altri coprono, così resta corretto quando il modello è smontato. La mensola usa immagini proprie, `mensola-*.webp`:
+per cambiarla sono sufficienti `prepara_mensola.py` e le cotture `mensola`, `smontata`, `libera` e `muro`.
+
+### I siti negli schermi
+
+ZENIT Lab è sul portatile, Docs Review sul tablet, Bucklet sul telefono e Napkin su un tovagliolo di carta. Ogni sito sta dentro
+un iframe disteso sul vetro con una trasformazione CSS. «A tutto schermo» ingrandisce lo stesso iframe, senza ricaricare la pagina.
+
+Una trasformazione 3D ingrandisce la pagina già disegnata, e il testo diventa sfocato. Per questo i vetri paralleli allo schermo
+usano una trasformazione piana, e quelli inclinati ingrandiscono la pagina con `zoom`: `piana` e `nitida`, in `schermi.ts`.
+
+Il tablet sta in orizzontale sul computer e in verticale sul telefono. A riposo mostra `docs.webp`, una schermata vera di
+Docs Review; all'apertura l'app vera prende il suo posto.
+
+I siti vengono caricati nei secondi dopo l'arrivo, uno alla volta, oppure al passaggio sull'oggetto. Finché non
+sono pronti gli schermi mostrano la loro fotografia. `node scripts/scrivania/siti.mjs` rifà le fotografie; con `-en` quelle
+in inglese.
+
+Un sito può stare in uno schermo solo se lo permette con le sue intestazioni. Lo indica il campo `sito.dentro` di
+`src/data/progetti.ts`; quando è falso, sullo schermo resta la fotografia. Il campo `accetta`
+contiene i domini permessi, quando non sono tutti. bucklet.app accetta solo `lorenzozuin.com` e `www.lorenzozuin.com`: da altri
+indirizzi, comprese le anteprime di Cloudflare Pages e il proprio computer, sul telefono c'è la fotografia.
+
+### Il taccuino
+
+Il taccuino ha tre aperture: lavoro, scienza e hobby. I testi del pannello stanno in `src/pagine/Scrivania.astro`, i disegni in
+`src/scrivania/taccuino.ts`. Ogni disegno è un elenco di tratti nell'ordine in cui la penna li fa: `tracciato.ts` ne ricava
+un'immagine che indica, punto per punto, quando arriva l'inchiostro. La stessa sequenza muove la penna.
+
+La pagina del cielo usa la data del giorno: i pianeti sono alla loro longitudine e la luna nella sua fase.
+
+Le lettere sono di EMS Tech, un carattere a tratto singolo. Per rifare `lettere.json` sono necessari `node scripts/scrivania/lettere.mjs` e il
+file `EMSTech.svg` del pacchetto npm `hersheytext`.
+
+### Il logo
+
+I contorni e i colori stanno in `src/marchio`. Da lì li prendono la pagina, l'insegna sul muro, lo schermo del portatile, la tazza,
+il taccuino, i biglietti da visita, il dorso delle carte e le icone. I colori delle ombre e dei riflessi nella scena sono quelli della cottura: se
+cambia il colore del muro o del taccuino, la scena va rifatta. La geometria dell'insegna è in `geometria.bin`: se cambiano i
+contorni va rifatta con `esporta.py`.
+
+### Senza 3D
+
+Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, la pagina mostra una foto della scrivania e i
+testi uno sotto l'altro.
+
+### Rifare la scena
+
+Sono necessari Python con `bpy`, `numpy` e `Pillow`:
+
+```
+cd scripts/scrivania
+python3 scarica.py     # la pianta e i legni da Poly Haven
+./tutto.sh             # scrive public/scrivania
+```
+
+Per rifare le due foto `ferma`: `npm run build` e poi `npm run ferma`.
+
+La pianta e i legni sono di [Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in
+`scripts/scrivania/mod.py` e `mensola.py`. Le icone, e la corona sulla sterlina, sono di [Phosphor](https://phosphoricons.com), con licenza MIT.
+La musica di sottofondo è di [Kevin MacLeod](https://incompetech.com), con licenza
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): «Cool Vibes», «Smooth Lovin», «Nile's Blues» e «Drankin Song», in
+`public/musica`. I file sono ricodificati e hanno tutti lo stesso volume, -20 LUFS. La licenza chiede il nome dell'autore: è nel
+pannello della musica. Per cambiare i brani: `src/data/brani.ts`.
+I suoni degli oggetti, in `public/suoni`, vengono da [SFX Kit di Wyzowl](https://github.com/wyzowl/sfx-kit), con licenza CC0: ogni oggetto ha il
+suono del suo materiale. `scripts/suoni/prepara.py` li rifà, con meno acuti e tutti allo stesso volume.
+I caratteri Outfit, Archivo (solo nella scena) ed EMS Tech hanno licenza OFL: i testi sono in `public/font` e in
+`scripts/scrivania/font`.

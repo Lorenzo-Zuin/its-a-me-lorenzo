@@ -1,11 +1,10 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import react from '@astrojs/react';
 
-// Sito statico: ogni pagina è HTML pronto, le isole React si caricano solo dove servono.
+// Una pagina statica in due lingue: inglese in /, italiano in /it/.
 export default defineConfig({
   site: 'https://lorenzozuin.com',
   output: 'static',
-  integrations: [react()],
-  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
+  i18n: { defaultLocale: 'en', locales: ['en', 'it'] },
+  build: { inlineStylesheets: 'always' },
 });

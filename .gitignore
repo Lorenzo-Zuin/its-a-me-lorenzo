@@ -6,3 +6,9 @@ dist/
 !.env.example
 .DS_Store
 npm-debug.log*
+# scena di Blender: modelli scaricati e file intermedi
+scripts/scrivania/modelli/
+scripts/scrivania/cotto/
+scripts/scrivania/out/
+scripts/scrivania/scena.blend*
+__pycache__/

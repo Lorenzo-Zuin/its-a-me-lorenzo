@@ -1,25 +1,33 @@
-# Cloudflare
+# Pubblicazione su Cloudflare Pages
 
-## Sito (Cloudflare Pages)
+## Prima volta
 
-1. Cloudflare → Workers & Pages → Create → Pages → Connect to Git → scegli `Lorenzo-Zuin/its-a-me-lorenzo`.
-2. Framework preset: **Astro**. Build command: `npm run build`. Output: `dist`. Node: 22.
-3. Variabile d'ambiente (Production): `PUBLIC_SPOTIFY_ENDPOINT` = indirizzo del Worker qui sotto (quando esiste).
-4. Custom domains → aggiungi `lorenzozuin.com` (il DNS è già su Cloudflare).
+1. Dashboard di Cloudflare → **Workers & Pages** → **Create application** → **Continue to Pages** (o **Get started**) →
+   **Import an existing Git repository** → `Lorenzo-Zuin/its-a-me-lorenzo` → **Begin setup**.
+2. Production branch: `main`. Framework preset: **Astro**. Build command: `npm run build`. Build output directory: `dist`. Poi
+   **Save and Deploy**. La versione di Node è in `.node-version`.
+3. Il dominio `lorenzozuin.com` è già su Cloudflare e a dicembre 2026 porta a Firebase App Hosting, dove non c'è nessuna app. In
+   **DNS** → **Records** vanno tolti i record di `lorenzozuin.com` e di `www` che portano lì. I record degli altri sottodomini
+   (`docs-review`, `napkin`) e quelli della posta restano.
+4. Nel progetto Pages: **Custom domains** → **Set up a custom domain** → `lorenzozuin.com` → **Continue**. Lo stesso per
+   `www.lorenzozuin.com`. Cloudflare crea da solo i record nuovi.
 
-Ogni push su `main` pubblica. Ogni pull request ha un'anteprima con indirizzo proprio.
+Ogni push su `main` pubblica il sito. Ogni pull request ha un'anteprima con un indirizzo proprio. Nelle anteprime il telefono della
+scrivania mostra la fotografia di Bucklet: bucklet.app accetta solo `lorenzozuin.com` e `www.lorenzozuin.com`.
 
-## Worker «ora in ascolto» (Spotify)
+## Spotify: il brano in ascolto
 
-1. Spotify for Developers → Create app. Redirect URI: `http://127.0.0.1:8888/callback`. Segna Client ID e Client Secret.
-2. Ottieni una volta sola il refresh token con lo scope `user-read-currently-playing user-read-recently-played`:
-   apri nel browser
-   `https://accounts.spotify.com/authorize?client_id=CLIENT_ID&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%3A8888%2Fcallback&scope=user-read-currently-playing%20user-read-recently-played`
-   e copia il `code` dall'indirizzo di ritorno; poi:
-   `curl -X POST https://accounts.spotify.com/api/token -u CLIENT_ID:CLIENT_SECRET -d grant_type=authorization_code -d code=CODE -d redirect_uri=http://127.0.0.1:8888/callback`
-   La risposta contiene `refresh_token`.
-3. Cloudflare → Workers & Pages → Create → Worker → incolla `cloudflare/spotify/worker.js`.
-4. Settings → Variables and Secrets: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` (segreti), `ORIGINE_CONSENTITA` = `https://lorenzozuin.com`.
-5. Copia l'indirizzo del Worker in `PUBLIC_SPOTIFY_ENDPOINT` del sito (Pages → Settings → Variables) e rifai il deploy.
+La cartella `functions/` viene pubblicata da Pages insieme al sito. `/api/ascolto` risponde con il brano in ascolto, oppure
+con l'ultimo ascoltato. Finché mancano le tre chiavi la risposta è vuota (204) e il riquadro resta nascosto.
 
-Senza il Worker il piè di pagina mostra i segnaposto; non rompe nulla.
+1. Con un account Spotify **Premium**, su [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) →
+   **Create app**. Redirect URI: `http://127.0.0.1:8888/callback`, scritto esattamente così. Se il modulo chiede quale API, è la
+   Web API.
+2. Sul proprio computer, nella cartella del progetto: `npm run spotify`. Lo script chiede Client ID e Client Secret, mostra
+   l'indirizzo per il consenso e stampa il refresh token.
+3. Workers & Pages → il progetto → **Settings** → **Variables and Secrets** → **Add**, tre voci, ognuna con **Encrypt**:
+   `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`.
+4. Rifare il deploy: le chiavi valgono dal deploy successivo.
+
+Il refresh token vale sei mesi dal consenso, e l'uso non lo prolunga. Quando scade il riquadro torna nascosto: vanno ripetuti i
+passi 2, 3 e 4.
