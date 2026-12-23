@@ -19,10 +19,11 @@ export async function prendi(indirizzo: string): Promise<Response> {
 
 /**
  * Toglie da un pezzo i triangoli che stanno in quelle scatole e ne fa un pezzo a parte: così un oggetto fermo può accendersi da solo.
+ * Con `sfera` prende solo quelli che stanno anche lì dentro.
  */
-export function ritaglia(da: Pezzo, nome: string, scatole: [Terna, Terna][]): Pezzo {
+export function ritaglia(da: Pezzo, nome: string, scatole: [Terna, Terna][], sfera?: { centro: Terna; raggio: number }): Pezzo {
   const { posizioni: p, uv, indici } = da, E = 0.0015, in_ = new Uint8Array(p.length / 3), posto = new Map<number, number>(), restano: number[] = [], miei: number[] = [];
-  for (let v = 0; v < in_.length; v++) in_[v] = scatole.some(([m, n]) => [0, 1, 2].every((k) => p[v * 3 + k]! > m[k]! - E && p[v * 3 + k]! < n[k]! + E)) ? 1 : 0;
+  for (let v = 0; v < in_.length; v++) in_[v] = scatole.some(([m, n]) => [0, 1, 2].every((k) => p[v * 3 + k]! > m[k]! - E && p[v * 3 + k]! < n[k]! + E)) && (!sfera || Math.hypot(...sfera.centro.map((c, k) => p[v * 3 + k]! - c)) < sfera.raggio) ? 1 : 0;
   for (let i = 0; i < indici.length; i += 3) {
     const t = [indici[i]!, indici[i + 1]!, indici[i + 2]!];
     if (t.every((v) => in_[v])) for (const v of t) { if (!posto.has(v)) posto.set(v, posto.size); miei.push(posto.get(v)!); } else restano.push(...t);

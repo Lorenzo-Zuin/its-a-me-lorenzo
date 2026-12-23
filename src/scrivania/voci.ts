@@ -6,6 +6,10 @@ import * as fogli from './fogli';
 import type { Schermi, Sito } from './schermi';
 import { video } from './insegna';
 import { Tracciato } from './tracciato';
+import { trova } from '@/officina/segreti';
+import { memoria } from '@/officina/memoria';
+import type { Razzo } from '@/officina/razzo';
+import { dice } from '@/testi/lingua';
 import colori from '@/marchio/colori.json';
 
 export interface Vista { mira: Terna; angolo: number; alto: number; largo: number; alta: number }
@@ -20,7 +24,7 @@ export interface Voce {
   id: string; vista: Vista; scatole: [Terna, Terna][]; corpi?: Corpo[];
   prepara?(): Promise<void>;
   posa(q: number, t: number, ora: number): void;
-  sempre?(dt: number): void; tocca?(r: Raggio): boolean; trascina?(dy: number): void; punta?(r: Raggio | null): boolean;
+  sempre?(dt: number): void; tocca?(r: Raggio, quando: number): boolean; trascina?(dy: number): void; punta?(r: Raggio | null): boolean;
   /** Il dito che tiene un foglio: lo prende, lo muove, lo lascia. */
   prende?(r: Raggio): boolean; muove?(r: Raggio, dt: number): void; lascia?(annulla: boolean): void;
   q: number; t: number;
@@ -41,7 +45,7 @@ export interface Voce {
 /** Sale fra `a` e `b`, resta, scende fra `c` e `d`. */
 const sale = (s: number, a: number, b: number, c: number, d: number) => morbida(tratto(s, a, b)) * (1 - morbida(tratto(s, c, d)));
 const v3 = (a: ArrayLike<number>) => new Vec3(a[0], a[1], a[2]);
-const G = Math.PI / 180;
+const G = Math.PI / 180, t_ = dice(document.documentElement.lang);
 
 /** La camera davanti allo schermo del portatile, quasi dritta: è inclinato di 20 gradi e girato di 4. */
 export const PORTATILE: Vista = { mira: [-0.0294, 0.1146, -0.32], angolo: 4 * G, alto: 18.5 * G, largo: 0.318, alta: 0.222 };
@@ -51,7 +55,8 @@ export class Ombre {
   private libere: { m: Mesh; p: Program }[] = []; private usate = 0;
   constructor(private palco: Palco) {}
   inizia() { this.usate = 0; }
-  sotto(x: number, z: number, alto: number, l: number, a: number, giro: number, forza: number) {
+  /** `tondo`: il raggio degli angoli, metà del lato per un disco. */
+  sotto(x: number, z: number, alto: number, l: number, a: number, giro: number, forza: number, tondo = 0.003) {
     if (forza < 0.01) return;
     let o = this.libere[this.usate];
     if (!o) {
@@ -63,7 +68,7 @@ export class Ombre {
     const [bx, by, bz] = LAMPADINA, lx = (x - bx) / (by - Math.min(k, 0.34)), lz = (z - bz) / (by - Math.min(k, 0.34));
     const sfuma = 0.0035 + k * 0.3, m = o.m;
     m.visible = true; m.position.set(x + k * misto(0.96, lx, peso), 0.0042, z + k * misto(-0.39, lz, peso)); m.rotation.y = giro; m.scale.set(l + 2 * sfuma, 1, a + 2 * sfuma);
-    o.p.uniforms.uMezzo!.value = [l / 2, a / 2]; o.p.uniforms.uSfuma!.value = sfuma; o.p.uniforms.uForza!.value = forza * 0.62 * Math.exp(-k * 3.2);
+    o.p.uniforms.uMezzo!.value = [l / 2, a / 2]; o.p.uniforms.uRaggio!.value = tondo; o.p.uniforms.uSfuma!.value = sfuma; o.p.uniforms.uForza!.value = forza * 0.62 * Math.exp(-k * 3.2);
   }
   finisci() { this.libere.forEach((o, i) => { if (i >= this.usate) o.m.visible = false; }); }
 }
@@ -90,7 +95,7 @@ function corpo(m: Mesh): Corpo {
 }
 
 /** La mensola: `cambia` smonta o rimonta uno dei due modelli, `smontati` dice come sono. */
-export type Lego = Voce & { cambia(i: number): void; smontati(): boolean[]; colpita(g: Raggio): number };
+export type Lego = Voce & { cambia(i: number): void; smontati(): boolean[]; colpita(g: Raggio): number; razzo: { m: Mesh; casa: { p: Vec3; g: Quat } }[]; rimonta(): void; intero(): boolean; volo: Razzo | null };
 export type IdSito = 'bucklet' | 'docs' | 'zenit' | 'napkin';
 export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; scegli(i: number): void; sfoglia(i: number): void; assaggia(i: number): void; smonta(i: number): void; suona(nome: string, alto?: number, forte?: number): void }): Voce[] {
   const { pezzi, modello, zona } = palco, B = modello.scatole;
@@ -269,16 +274,21 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
   const plugin = ((): Voce => {
     const da = new Vec3(0.045, 0.0162, 0.2), dg = per(giraY(9 * G), giraZ(Math.PI)), carte: { m: Mesh; su: number }[] = []; let scelta = 0;
     const r = { fronte: { value: null as unknown as Texture }, retro: { value: null as unknown as Texture } }, alto = 34 * G;
+    // Una volta ogni tanto una carta è olografica: una apertura su dieci, e di sicuro alla quarta senza trovarla.
+    let rara = -1, aperto = false, senza = memoria.leggi<number>('mazzo', 0); const viste = Array.from({ length: 6 }, () => [0, 0] as number[]), rare = Array.from({ length: 6 }, () => ({ value: 0 }));
+    const mescola = () => { rara = Math.random() < 0.1 || senza >= 3 ? 1 + Math.floor(Math.random() * 5) : -1; senza = rara < 0 ? senza + 1 : 0; memoria.scrivi('mazzo', senza); rare.forEach((x, i) => { x.value = i === rara ? 1 : 0; }); };
+    const guarda = (i: number) => { if (i === rara && aperto) trova('rara', t_('È una carta olografica. Ne esce una ogni tanto.', 'It is a holographic card. One turns up now and then.')); };
     return {
       ...base, id: 'plugin', vista: { mira: [0.045, 0.165, 0.13], angolo: 0, alto, largo: 0.4, alta: 0.2 }, scatole: scatola('mazzo'), corpi: [], sagoma: sagoma('mazzo'), gesto: 2.2,
       async prepara() {
         r.fronte.value = palco.tessuto(fogli.facce(dati.plugin)); r.retro.value = await palco.immagine('dorso.webp');
         for (let i = 0; i < 6; i++) {
-          const p = palco.programma(glsl.carta, { uFronte: r.fronte, uRetro: r.retro, uCampo: { value: [(i % 3) / 3, Math.floor(i / 3) / 2, 1 / 3, 1 / 2] }, uTinta: palco.tinta, uAlfa: { value: 1 } }, { trasparente: true, scrivi: true });
+          const p = palco.programma(glsl.carta, { uFronte: r.fronte, uRetro: r.retro, uCampo: { value: [(i % 3) / 3, Math.floor(i / 3) / 2, 1 / 3, 1 / 2] }, uTinta: palco.tinta, uAlfa: { value: 1 }, uRara: rare[i], uVista: { value: viste[i] } }, { trasparente: true, scrivi: true });
           const m = palco.piano(p, 0.063, 0.088, palco.scena, 3); m.visible = false; carte.push({ m, su: 0 }); this.sagoma.push(m); this.corpi!.push({ m, da: [-0.5, 0, -0.5], a: [0.5, 0, 0.5] });
         }
       },
       posa(q, t, ora) {
+        if (q > 0 && !aperto && this.t > 0) { aperto = true; mescola(); } else if (q <= 0) aperto = false;
         carte.forEach((c, i) => {
           const k = rimbalza(tratto(t, 0.12 + i * 0.09, 1.25 + i * 0.09)) * liscia(tratto(q, 0, 0.9)), a = (i - 2.5) * 8.5 * G, R = 0.44, z = 1.16;
           c.su += ((i === scelta ? 1 : 0) - c.su) * 0.16;
@@ -286,15 +296,16 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
           const x = Math.sin(a) * R, y = Math.cos(a) * R - R + c.su * 0.03 + Math.sin(ora * 0.9 + i * 0.7) * 0.0012, n = i * 0.0011;
           const p = v3([0.045 + x, 0.165 + y * Math.cos(alto) + n * Math.sin(alto), 0.13 - y * Math.sin(alto) + n * Math.cos(alto)]);
           porta(c.m, v3([da.x, da.y + i * 0.0003, da.z]), dg, p, per(verso(0, alto), giraY(-a)), k, 0.03); c.m.scale.set(0.063 * misto(1, z, k), 1, 0.088 * misto(1, z, k)); c.m.visible = k > 0.001;
+          if (i === rara) { const o = new Vec3().copy(palco.camera.position).sub(c.m.position).normalize().applyQuaternion(new Quat().copy(c.m.quaternion).inverse()); viste[i]![0] = o.x; viste[i]![1] = o.z + Math.sin(ora * 0.5) * 0.02; }
           ombre.sotto(c.m.position.x, c.m.position.z, c.m.position.y - 0.01, 0.06, misto(0.085, 0.05, limita(k)), 0, limita(k) * 0.42);
         });
       },
       punta(g) { return !!g && carte.some((c) => { const p = sulPiano(g, c.m); return !!p && Math.abs(p[0]) < 0.5 && Math.abs(p[1]) < 0.5; }); },
       tocca(g) {
-        for (let i = 5; i >= 0; i--) { const p = sulPiano(g, carte[i]!.m); if (p && Math.abs(p[0]) < 0.5 && Math.abs(p[1]) < 0.5) { scelta = i; dati.scegli(i); return true; } }
+        for (let i = 5; i >= 0; i--) { const p = sulPiano(g, carte[i]!.m); if (p && Math.abs(p[0]) < 0.5 && Math.abs(p[1]) < 0.5) { scelta = i; dati.scegli(i); guarda(i); return true; } }
         return false;
       },
-      set scelta(i: number) { scelta = i; },
+      set scelta(i: number) { scelta = i; guarda(i); },
       /** Quattro carte escono dal mazzo a ventaglio; quella di sopra gira la faccia un istante. */
       cenno(s, f) {
         const perno = new Vec3(-0.012, 0, 0.05).applyQuaternion(giraY(9 * G)).add(da);
@@ -327,7 +338,15 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     const punti = [new Vec3(-0.659, 0.0905, 0.108), new Vec3(-0.711, 0.0905, 0.106)], manici = [new Vec3(0.41, 0.4, 0.84), new Vec3(-0.4, 0.4, 0.84)];
     const b = [pezzi.bacchetta_1!, pezzi.bacchetta_2!].map((m, i) => ({ m, casa: riposo(m), colpi: [] as number[], manico: manici[i]!.normalize().multiply(0.4046).add(punti[i]!) }));
     const anelli = [0, 1].map(() => { const p = palco.programma(glsl.anello, { uTempo: { value: 1 }, uForza: { value: 0 }, uSpesso: { value: 0.09 } }, { trasparente: true }), m = palco.piano(p, 0.2, 0.2, palco.scena, 2); m.position.set(-0.685, 0.0874, 0.095); return p; });
-    let partita = false;
+    let partita = false, colpi: number[] = [];
+    const suPelle = (g: Raggio | null) => { if (!g || g.d.y >= 0) return null; const t = (0.0874 - g.o.y) / g.d.y, x = g.o.x + g.d.x * t, z = g.o.z + g.d.z * t; return Math.hypot(x + 0.685, z - 0.095) < 0.128 ? x : null; };
+    const batti = (i: number, fra: number) => { b[i]!.colpi.push(dati.adesso() + fra); window.dispatchEvent(new CustomEvent('rullante', { detail: { fra } })); };
+    /** Cinque colpi col ritmo di «ammazza la vecchia»: gli intervalli stanno come 1, ½, ½, 1. Le bacchette rispondono con gli ultimi due. */
+    const bussa = () => {
+      const n = colpi.slice(-5); if (n.length < 5) return; const lungo = n[4]! - n[0]!, battito = lungo / 3; if (lungo < 0.75 || lungo > 4.5) return;
+      if ([1, 0.5, 0.5, 1].some((q, i) => Math.abs((n[i + 1]! - n[i]!) / battito - q) > 0.24)) return;
+      colpi = []; batti(0, battito * 2); batti(1, battito * 3); window.setTimeout(() => trova('toc', t_('Le bacchette conoscono la risposta.', 'The sticks know the reply.')), battito * 3000 + 250);
+    };
     const alza = (colpi: number[], ora: number) => {
       let h = 0.5 + Math.sin(ora * 1.7) * 0.03;
       for (const c of colpi) { const d = ora - c; if (d < 0) h = Math.min(h, misto(0, 1, esce(limita(-d / 0.13)))); else h = Math.min(h, 0.62 * esce(limita(d / 0.2)) + 0.001); if (d < 0 && d > -0.34 && d < -0.13) h = Math.max(h, 0.9); }
@@ -337,6 +356,9 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       ...base, id: 'batteria', vista: { mira: [-0.685, 0.13, 0.16], angolo: -8 * G, alto: 33 * G, largo: 0.43, alta: 0.36 }, scatole: scatola('rullante', 'bacchetta_1', 'bacchetta_2'), corpi: b.map((s) => corpo(s.m)), sagoma: sagoma('rullante', 'bacchetta_1', 'bacchetta_2'), gesto: 2.8,
       /** Le bacchette salgono sul rullante, battono quattro colpi e tornano giù: è l'inizio di ciò che fanno quando si apre. */
       comincia(ora) { [1.05, 1.22, 1.39, 1.56].forEach((s, i) => b[i % 2]!.colpi.push(ora + s)); },
+      punta: (g) => voce.q > 0.8 && suPelle(g) !== null,
+      /** Un tocco sulla pelle è un colpo, con la bacchetta più vicina. Il ritmo si misura sull'ora del tocco, non su quando la pagina lo legge. */
+      tocca(g, quando) { const x = suPelle(g); if (voce.q < 0.8 || x === null) return false; batti(x > -0.685 ? 0 : 1, 0); colpi = [...colpi.slice(-7), quando]; bussa(); return true; },
       gia() { return this.c < 0 ? 0 : tratto(this.c, 0, 0.95) * (1 - tratto(this.c, 1.78, 2.68)); },
       cenno(_, f, ora) { const k = this.gia!() * f; if (k > this.q) this.posa(k, 0, ora); },
       posa(q, t, ora) {
@@ -606,15 +628,16 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     const cambia = (g: (typeof gruppi)[number], smontato: boolean) => { if (g.smontato === smontato) return; g.smontato = smontato; g.da = 0; };
     const insieme = (n: string, quanti: number): [Terna, Terna] => { const s = scatola(...Array.from({ length: quanti }, (_, i) => `${n}_${i + 1}`)); return [[0, 1, 2].map((i) => Math.min(...s.map((x) => x[0][i]!))) as Terna, [0, 1, 2].map((i) => Math.max(...s.map((x) => x[1][i]!))) as Terna]; };
     return {
-      ...base, id: 'lego', vista: { mira: [0.172, 0.428, -0.425], angolo: -9 * G, alto: 9 * G, largo: 0.31, alta: 0.252 }, scatole: [...scatola('mensola', 'sciolti'), insieme('razzo', 9), insieme('torii', 5)], sagoma: [...sagoma('mensola'), ...gruppi.flatMap((g) => g.parti.map((p) => p.m))], gesto: 2.4,
+      ...base, id: 'lego', volo: null, get vista(): Vista { const v: Vista = { mira: [0.172, 0.428, -0.425], angolo: -9 * G, alto: 9 * G, largo: 0.31, alta: 0.252 }; return this.volo?.vista(v) ?? v; }, scatole: [...scatola('mensola', 'sciolti'), insieme('razzo', 9), insieme('torii', 5)], sagoma: [...sagoma('mensola'), ...gruppi.flatMap((g) => g.parti.map((p) => p.m))], gesto: 2.4,
       /** Il razzo trema, sale e torna sulla rampa; le travi del torii sobbalzano quando atterra. */
       cenno(s, f) {
-        const trema = sale(s, 0, 0.12, 0.5, 0.8) * f, alto = sale(s, 0.3, 1.05, 1.2, 1.85) * f, colpo = tratto(s, 1.72, 2.2), botto = Math.sin(colpo * Math.PI) * (1 - colpo) * f;
+        if (this.volo?.attivo) return; const trema = sale(s, 0, 0.12, 0.5, 0.8) * f, alto = sale(s, 0.3, 1.05, 1.2, 1.85) * f, colpo = tratto(s, 1.72, 2.2), botto = Math.sin(colpo * Math.PI) * (1 - colpo) * f;
         for (const { m } of razzo.parti.slice(1)) { m.position.x += Math.sin(s * 88) * 0.0007 * trema; m.position.y += 0.044 * alto; }
         torii.parti.slice(2).forEach(({ m }, i) => { m.position.y += 0.005 * (i + 1) * botto; });
       },
       smontati: () => gruppi.map((g) => g.smontato),
-      cambia(i) { mano = true; cambia(gruppi[i]!, !gruppi[i]!.smontato); },
+      cambia(i) { if (!i && this.volo?.attivo) return; mano = true; cambia(gruppi[i]!, !gruppi[i]!.smontato); },
+      razzo: razzo.parti, rimonta() { mano = true; cambia(razzo, false); }, intero: () => razzo.parti.every((p) => p.x <= 0),
       /** Quale dei due sta sotto il raggio: 0 il razzo, 1 il torii, -1 niente. */
       colpita(g) {
         let chi = -1, vicino = 9;
@@ -625,7 +648,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       tocca(g) { const i = this.colpita(g); if (this.q < 0.6 || i < 0) return false; dati.smonta(i); return true; },
       posa(q, _t, ora) {
         const k = morbida(limita(q * 1.15));
-        for (const { parti } of gruppi) parti.forEach((p, i) => {
+        for (const { parti } of gruppi) if (parti !== razzo.parti || !this.volo?.muove) parti.forEach((p, i) => {
           // Parte veloce e rallenta; al ritorno parte piano e arriva con uno scatto.
           const s = (1 - (1 - p.x) ** 2.4) * k, su = new Vec3().copy(p.casa.p).add(p.via); su.y += Math.sin(ora * 1.5 + i * 0.9) * 0.0011;
           p.m.position.copy(p.casa.p).lerp(su, s); p.m.quaternion.copy(per(giraY((p.giro + Math.sin(ora * 0.6 + i) * 0.12) * s), p.casa.g));
@@ -634,7 +657,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       sempre(dt) {
         if (this.q <= 0) { mano = false; for (const g of gruppi) { g.smontato = false; g.da = 9; for (const p of g.parti) p.x = 0; } return; }
         // All'apertura vanno in pezzi e tornano interi da soli, il razzo e poi il torii; poi decide chi guarda.
-        if (!mano) { cambia(razzo, this.t > 0.25 && this.t < 2.1); cambia(torii, this.t > 0.45 && this.t < 3.5); }
+        if (!mano && !this.volo?.attivo) { cambia(razzo, this.t > 0.25 && this.t < 2.1); cambia(torii, this.t > 0.45 && this.t < 3.5); }
         for (const g of gruppi) {
           g.da += dt; const n = g.parti.length;
           g.parti.forEach((p, i) => {

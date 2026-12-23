@@ -2,23 +2,25 @@
  * I programmi della scheda grafica. La luce è già calcolata: gli oggetti la leggono da un'immagine, il piano la moltiplica
  * per la venatura del legno. `uOra` dice quanto è accesa la luce del giorno (x) e quanto quella della sera (y).
  */
-const testa = `#version 300 es
+export const testa = `#version 300 es
 precision highp float;`;
 
-const comune = `
-uniform vec2 uOra;
+/** `buio`: con la lampada rotta resta la luce della luna, poca e azzurra. `uBuio` dice quanto. Gli schermi non passano di qui e restano accesi. */
+export const comune = `
+uniform vec2 uOra; uniform float uBuio;
 vec3 lineare(vec3 c) { return pow(c, vec3(2.2)); }
-vec3 schermo(vec3 c) { return pow(max(c, 0.), vec3(1. / 2.2)); }
+vec3 buio(vec3 c) { return mix(c, dot(c, vec3(.3, .55, .15)) * vec3(.62, .84, 1.22) * .82 + c * .16, uBuio); }
+vec3 schermo(vec3 c) { return buio(pow(max(c, 0.), vec3(1. / 2.2))); }
 float grana(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))) - .5; }
 vec4 fuori(vec3 c, float a) { return vec4((c + grana(gl_FragCoord.xy) / 255.) * a, a); }`;
 
 /** Da luce per colore a immagine: la stessa curva di Blender, in una tabella. */
-const tono = `
+export const tono = `
 uniform sampler2D uCurva;
 vec3 curva(vec3 c) {
   vec3 s = clamp((log2(max(c, vec3(.0009765625))) + 10.) / 14., 0., 1.) * 31.;
   float f = floor(s.b), r = s.b - f; vec2 q = vec2((s.r + .5) / 1024., (s.g + .5) / 32.);
-  return mix(texture(uCurva, q + vec2(f / 32., 0.)).rgb, texture(uCurva, q + vec2(min(f + 1., 31.) / 32., 0.)).rgb, r);
+  return buio(mix(texture(uCurva, q + vec2(f / 32., 0.)).rgb, texture(uCurva, q + vec2(min(f + 1., 31.) / 32., 0.)).rgb, r));
 }`;
 
 /**
@@ -46,6 +48,31 @@ float veloNome(vec2 p, float h) {
   float nato = step(-2.4, p.x); p.x -= uPosa.w; vec2 q = (p + vec2(-146., 42.)) / vec2(500., 360.); vec2 d = step(vec2(0.), q) * step(q, vec2(.97, .21));
   return textureLod(uSegno, vec2(q.x, q.y + 276. / 360.), fuoco(h)).g * d.x * d.y * nato;
 }
+/**
+ * Fuori dalla finestra c'è una pianta: l'ombra dei suoi rami si muove sul muro dove batte il sole. Ogni ramo parte da «da» (m), va verso
+ * «a» (radianti), si piega in giù e ha le foglie alterne. Più è lontano dal muro, più il suo bordo è morbido.
+ */
+uniform float uVento;
+vec2 storta(vec2 p, float a) { return vec2(cos(a) * p.x + sin(a) * p.y, cos(a) * p.y - sin(a) * p.x); }
+float ramo(vec2 p, vec2 da, float a, float lungo, float morbida) {
+  vec2 q = storta(p - da, a + sin(uVento * .62 + da.x * 9.) * .022 + sin(uVento * 1.37 + da.y * 7.) * .008); q.y -= .32 * q.x * q.x;
+  if (q.x < 0. || q.x > lungo + .13 || abs(q.y) > .15) return 0.;
+  float o = q.x < lungo ? smoothstep(morbida, -morbida, abs(q.y) - .0035) * .8 : 0., qui = floor(q.x / .046);
+  for (float i = -2.; i < 1.5; i++) {
+    float k = qui + i, s = k * .046; if (k < 1. || s > lungo) continue;
+    float r = fract(sin(k * 12.9 + da.x * 78.2) * 437.5), lato = mod(k, 2.) < .5 ? 1. : -1., grande = .118 * (1. - .42 * s / lungo) * (.82 + .36 * r);
+    vec2 d = storta(q - vec2(s, 0.), lato * (.72 + .4 * r) + sin(uVento * (1.1 + r) + k * 1.9) * .10) / grande;
+    if (d.x > 0. && d.x < 1.) o = max(o, smoothstep(morbida, -morbida, (abs(d.y) - .86 * d.x * (1. - d.x) * (1.25 - .7 * d.x)) * grande));
+  }
+  return o;
+}
+float foglie(vec2 m) {
+  // Il sole arriva di sbieco: l'ombra è inclinata come la luce sul muro.
+  vec2 p = vec2(m.x + m.y * .35, m.y); float dove = smoothstep(-.45, .05, m.x) * smoothstep(.02, .22, m.y); if (dove <= 0.) return 0.;
+  float vicini = max(max(ramo(p, vec2(1.18, .74), 3.22, .86, .006), ramo(p, vec2(1.22, .50), 3.12, .72, .007)), ramo(p, vec2(.80, .92), 3.62, .62, .006));
+  float lontani = max(ramo(p, vec2(1.30, .66), 3.02, .95, .016), ramo(p, vec2(.62, .98), 3.95, .60, .015));
+  return dove * max(vicini * .56, lontani * .40);
+}
 vec3 luceMuro(sampler2D t, vec3 m) { vec3 c = texture(t, vec2((m.x + 2.2) / 4.4, 1. - (m.y + .8) / 2.7)).rgb; return c * c * 5.; }
 /** Quanta luce diretta toglie il logo a un punto alto h unità dal muro, con la luce che arriva dalla direzione d. */
 float copre(vec2 p, float h, vec3 d) {
@@ -64,6 +91,7 @@ float angolo(vec2 p, float h) { float o = h < BASE ? max(velo(ruota(p, uGiro.x),
 vec3 luce(vec3 m, float h, vec3 n) {
   vec2 p = vec2(m.x - uPosa.x, uPosa.y - m.y) / uPosa.z;
   vec3 g = luceMuro(uGiorno, m), s = luceMuro(uSera, m) / (1. + .3 * luceMuro(uSera, m)), sole = normalize(vec3(-2.2, 2.3, 1.)), lampo = normalize(uLampada - m);
+  if (uOra.x > .01 && uBuio < .99 && g.g > .12) g *= 1. - foglie(m.xy) * smoothstep(.12, .7, g.g) * (1. - uBuio);
   float viva = smoothstep(.35, 1.3, g.g) * .86, calda = .74 * smoothstep(.02, .3, s.r), a = 0., b = 0., c = 1.;
   // Di sera la lampada è vicina al muro: la sua chiazza si comprime, altrimenti il blu diventa azzurro acceso.
   if (p.x > -230. && p.x < 700. && abs(p.y) < 260.) { if (uOra.x > .01) a = copre(p, h, sole); if (uOra.y > .01) b = .72 * copre(p, h, lampo); c = angolo(p, h); }
@@ -145,8 +173,11 @@ void main() {
 }`;
 /** Centro della tazza (.245, -.135), raggio 40,5 mm: il logo guarda la camera, a sinistra del manico. */
 export const tazza = timbro(
-  'vec2 r = vMondo.xz - vec2(.245, -.135); float raggio = length(r); vec2 p = vec2((atan(r.x, r.y) + .22) * .0405, .049 - vMondo.y) / .000165;',
-  'vec3 s = strati(p) * smoothstep(.0399, .0403, raggio) * step(raggio, .0410); c = mix(mix(mix(c, c * uTinte[0], s.r), c * uTinte[1], s.g), c * uTinte[2], s.b);');
+  'vec2 r = vLocale.xz - vec2(.245, -.135); float raggio = length(r); vec2 p = vec2((atan(r.x, r.y) + .22) * .0405, .049 - vLocale.y) / .000165;',
+  'vec3 s = strati(p) * smoothstep(.0399, .0403, raggio) * step(raggio, .0410); c = mix(mix(mix(c, c * uTinte[0], s.r), c * uTinte[1], s.g), c * uTinte[2], s.b);' +
+  // Quando il caffè scende, la parete che resta scoperta è di ceramica, con un anello secco dove arrivava prima.
+  'if (uCaffe < .074 && raggio < .0378 && vLocale.y < .0752 && vLocale.y > uCaffe + .0003) { float giu = clamp((.0745 - vLocale.y) / .062, 0., 1.), segno = smoothstep(.0045, 0., .0745 - vLocale.y) * .65 + .10 * smoothstep(.4, 1., fract(vLocale.y * 210.)); c = mix(vec3(.62, .63, .62), vec3(.30, .16, .07), segno) * (1. - .72 * giu) * (uOra.x + uOra.y * vec3(.62, .45, .30)); }',
+  'uniform float uCaffe;');
 export const copertina = timbro(
   'vec2 p = vec2(vLocale.x - .066, vLocale.z) / .00017;',
   'float su_ = step(.0018, vLocale.y), m = strato(p).b * su_, luce = (strato(p + vec2(2.2, 2.6)).b - strato(p - vec2(2.2, 2.6)).b) * su_; c *= 1. - .3 * m - .34 * luce;');
@@ -307,16 +338,24 @@ void main() {
   colore = fuori(c * uTinta, 1. - smoothstep(-w, 0., b));
 }`;
 
-/** Una carta: angoli tondi, una faccia per lato. */
+/** Una carta: angoli tondi, una faccia per lato. uRara: quanto è olografica; uVista: da dove la si guarda, lungo i suoi due lati. */
 export const carta = `${testa}
 in vec2 vUv; out vec4 colore;
-uniform sampler2D uFronte, uRetro; uniform vec4 uCampo; uniform vec3 uTinta; uniform float uAlfa;
+uniform sampler2D uFronte, uRetro; uniform vec4 uCampo; uniform vec3 uTinta; uniform float uAlfa, uRara; uniform vec2 uVista;
 ${comune}
 void main() {
   vec2 m = vec2(.063, .088), p = (vUv - .5) * m, d = abs(p) - m * .5 + .0034;
   float b = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - .0034, a = 1. - smoothstep(-fwidth(b), 0., b);
   vec3 c = gl_FrontFacing ? texture(uFronte, uCampo.xy + vUv * uCampo.zw).rgb : texture(uRetro, vec2(1. - vUv.x, vUv.y)).rgb;
-  colore = fuori(c * uTinta, a * uAlfa);
+  c *= uTinta;
+  if (uRara > 0. && gl_FrontFacing) {
+    // Il foglio olografico: bande di arcobaleno che scorrono inclinando la carta, e una griglia di stelline che si accendono una per volta.
+    vec2 q = vUv * vec2(1., 1.4); float fase = dot(q, vec2(1.3, 1.)) * 1.5 + dot(uVista, vec2(7., 5.)), banda = .5 + .5 * sin(fase * 6.2832 * .8 + sin(q.y * 9. + uVista.x * 11.) * .5);
+    vec3 iride = .5 + .5 * cos(6.2832 * (fase + vec3(0., .33, .67)));
+    vec2 g = q * 11., i = floor(g), f = fract(g) - .5; float s = fract(sin(dot(i, vec2(41.3, 289.1))) * 43758.5), lampo = pow(.5 + .5 * sin(s * 40. + fase * 14.), 10.), croce = max(0., 1. - 9. * abs(f.x * f.y) * 14.) * smoothstep(.42, .0, length(f));
+    vec3 luce = iride * (.16 + .30 * banda) + vec3(1.) * lampo * croce * .9 + iride * smoothstep(-.0035, -.0015, b) * .7; c = 1. - (1. - c) * (1. - clamp(luce * uRara, 0., 1.));
+  }
+  colore = fuori(c, a * uAlfa);
 }`;
 
 /** L'ombra morbida sotto ciò che si alza. */

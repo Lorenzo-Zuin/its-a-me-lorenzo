@@ -10,3 +10,4 @@ for m in giorno sera; do
   $P pulisci.py $m-mensola $m-smontata $m-libera $m-chiuso $m-aperto $m-sollevati $m-muro $m-con-piano $m-con-tappeto $m-senza-piano $m-senza-tappeto
 done
 $P componi.py ../../public/scrivania giorno sera
+$P togli_dadi.py ../../public/scrivania
