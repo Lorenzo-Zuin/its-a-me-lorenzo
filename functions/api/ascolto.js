@@ -3,19 +3,22 @@
  * Le chiavi stanno nei segreti del progetto Pages (vedi cloudflare/README.md) e non arrivano mai al browser.
  */
 const DURA = 20; // secondi: quante volte al minuto si interroga Spotify non dipende da quante persone aprono il sito
+const PAUSA = 30; // secondi senza richieste a Spotify dopo un errore: un guasto non diventa una raffica
 let chiave = { valore: '', scade: 0 };
 
 export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET || !env.SPOTIFY_REFRESH_TOKEN) return new Response(null, { status: 204 }); // Spotify non è ancora collegato
-  const memoria = caches.default, voce = new Request(new URL('/api/ascolto', request.url));
+  const memoria = caches.default, voce = new Request(new URL('/api/ascolto', request.url)), guasto = new Request(new URL('/api/ascolto/guasto', request.url));
   const pronta = await memoria.match(voce);
   if (pronta) return pronta;
+  if (await memoria.match(guasto)) return rispondi({ errore: 'non disponibile' }, 503);
   try {
     const r = rispondi(await brano(env), 200);
     waitUntil(memoria.put(voce, r.clone()));
     return r;
   } catch (e) {
     console.error('Spotify:', e.message);
+    waitUntil(memoria.put(guasto, new Response('guasto', { headers: { 'cache-control': `public, max-age=${PAUSA}` } })));
     return rispondi({ errore: 'non disponibile' }, 503);
   }
 }
