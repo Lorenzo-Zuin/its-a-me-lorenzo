@@ -36,10 +36,10 @@ const tinte = `:root{--davanti:${colori.muro};--notte:${colori.notte};--accento:
     <meta property="og:title" content={titolo} />
     <meta property="og:description" content={descrizione} />
     <meta property="og:url" content={intero(Astro.url.pathname)} />
-    <meta property="og:image" content={intero('/scrivania/anteprima.jpg')} />
+    <meta property="og:image" content={intero(`/scrivania/${t('anteprima-it', 'anteprima')}.jpg?v=${__VERSIONE__}`)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={t('Una scrivania con il portatile, il telefono, il tablet e il logo di Lorenzo Zuin sul muro.', 'A desk with a laptop, a phone, a tablet and Lorenzo Zuin’s logo on the wall.')} />
+    <meta property="og:image:alt" content={t('Lorenzo Zuin, software engineer, Venezia. Sotto la scritta, una scrivania con il portatile, il telefono e il tablet.', 'Lorenzo Zuin, software engineer, Venice. Below the name, a desk with a laptop, a phone and a tablet.')} />
     <meta name="twitter:card" content="summary_large_image" />
     {indicizza && <script is:inline type="application/ld+json" set:html={JSON.stringify(scheda)} />}
     <style is:inline set:html={tinte}></style>

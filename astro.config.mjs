@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
 
 // L'impronta dei file della scena, che finisce nel loro indirizzo: quando cambiano, nessun browser usa più quelli vecchi.
 const cartella = new URL('./public/scrivania/', import.meta.url), impronta = createHash('sha256');
@@ -33,12 +33,16 @@ const impronte = {
   },
 };
 
+// Per un indirizzo sbagliato Cloudflare Pages usa il 404.html della cartella più vicina. Astro lo scrive così solo per l'inglese: quello italiano va spostato.
+const errori = { name: 'errori', hooks: { 'astro:build:done': (/** @type {{ dir: URL }} */ { dir }) => { renameSync(new URL('it/404/index.html', dir), new URL('it/404.html', dir)); rmdirSync(new URL('it/404/', dir)); } } };
+
 // Una pagina statica in due lingue: inglese in /, italiano in /it/.
 export default defineConfig({
   site: 'https://lorenzozuin.com',
   output: 'static',
   i18n: { defaultLocale: 'en', locales: ['en', 'it'] },
   vite: { define: { __VERSIONE__: JSON.stringify(versione) } },
+  // prima `errori`, che sposta la pagina 404 italiana; poi `impronte`, che legge tutte le pagine
+  integrations: [errori, impronte],
   build: { inlineStylesheets: 'always' },
-  integrations: [impronte],
 });

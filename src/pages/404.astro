@@ -1,25 +1,5 @@
 ---
-import Base from '@/layouts/Base.astro';
-import Marchio from '@/marchio/Marchio.astro';
+import NonTrovata from '@/pagine/NonTrovata.astro';
 ---
 
-<Base titolo="Page not found" descrizione="This page does not exist." indicizza={false}>
-  <main>
-    <Marchio />
-    <div>
-      <h1>Page not found</h1>
-      <p>There is nothing at this address.</p>
-      <a class="tasto" href="/">Back to the desk</a>
-      <p lang="it">A questo indirizzo non c’è niente. <a href="/it/">Torna alla scrivania</a></p>
-    </div>
-  </main>
-</Base>
-
-<style>
-  main { min-height: 100svh; display: grid; gap: 2rem; place-content: center; padding: 2rem var(--bordo); }
-  main > :global(.marchio) { width: clamp(120px, 26vw, 260px); }
-  main > div { display: grid; gap: 1.1rem; justify-items: start; align-content: center; }
-  h1 { font-size: clamp(2.6rem, 6vw, 5rem); }
-  p a { text-underline-offset: 0.2em; white-space: nowrap; }
-  @media (min-width: 800px) { main { grid-template-columns: auto auto; gap: 4.5rem; } }
-</style>
+<NonTrovata />
