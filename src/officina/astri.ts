@@ -57,13 +57,22 @@ export function luna(d: Date): Punto & { luce: number; cresce: boolean } {
   const b = 5.13 * s(93.3, 483202.02) + 0.28 * s(228.2, 960400.89) - 0.28 * s(318.3, 6003.15) - 0.17 * s(217.6, -407332.21), t = attorno(TERRA, T), via = (((l - Math.atan2(-t[1], -t[0]) / G) % 360) + 360) % 360;
   return { ...equatore(Math.cos(l * G) * Math.cos(b * G), Math.sin(l * G) * Math.cos(b * G), Math.sin(b * G)), luce: (1 - Math.cos(via * G)) / 2, cresce: via < 180 };
 }
+/** Le ore di Roma in un certo giorno, da 0 a 23. `Date` non sa costruire un'ora in un altro fuso: si parte da UTC e si toglie lo scarto di quel giorno. */
+function alle(d: Date, ore: number): Date {
+  const parti = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).map((p) => [p.type, p.value]));
+  const base = new Date(`${parti.year}-${parti.month}-${parti.day}T${String(ore).padStart(2, '0')}:00:00Z`), qui = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' }).format(base));
+  return new Date(base.getTime() - ((qui - ore + 24) % 24) * 36e5);
+}
+/** Il centro dello Scorpione, e la prima sera, da oggi in poi, in cui alle 23 è alto a sud. */
+export const SCORPIONE: Punto = { ar: 252, dec: -32 };
+export function sera(d: Date): Date {
+  for (let k = 0; k < 370; k++) { const q = alle(new Date(d.getTime() + k * 864e5), 23), via = ((siderale(q) - SCORPIONE.ar + 540) % 360) - 180; if (Math.abs(via) < 1.2 && orizzonte(sole(q), siderale(q)).alt < -9) return q; }
+  return d;
+}
 /**
  * Il momento da mostrare: adesso, se a Venezia è notte; altrimenti le dieci di sera del giorno di Venezia.
- * `Date` non sa costruire un'ora in un altro fuso: si parte dalle 22 UTC e si toglie lo scarto di quel giorno.
  */
 export function momento(d: Date): { quando: Date; adesso: boolean } {
   if (orizzonte(sole(d), siderale(d)).alt < -7) return { quando: d, adesso: true };
-  const parti = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).map((p) => [p.type, p.value]));
-  const base = new Date(`${parti.year}-${parti.month}-${parti.day}T22:00:00Z`), qui = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' }).format(base));
-  return { quando: new Date(base.getTime() - ((qui - 22 + 24) % 24) * 36e5), adesso: false };
+  return { quando: alle(d, 22), adesso: false };
 }

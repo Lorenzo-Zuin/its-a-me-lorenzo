@@ -7,10 +7,13 @@ export interface Pezzo { nome: string; posizioni: Float32Array; uv: Float32Array
 export interface Modello { pezzi: Record<string, Pezzo>; scatole: Record<string, [Terna, Terna]> }
 interface Testa { pezzi: { nome: string; vertici: number; indici: number; min: Terna; scala: Terna; posto?: Terna; giro?: Pezzo['giro'] }[]; scatole: Modello['scatole'] }
 
+/** I file di /scrivania/ hanno la loro versione nell'indirizzo: vedi astro.config.mjs. */
+const completo = (u: string) => (u.startsWith('/scrivania/') ? `${u}?v=${__VERSIONE__}` : u);
+
 /** Chiede un file. Se la linea cade un istante prova altre due volte: senza un solo file la scrivania non parte. */
 export async function prendi(indirizzo: string): Promise<Response> {
   for (let volta = 0; ; volta++) {
-    const r = await fetch(indirizzo).catch((e) => { if (volta > 1) throw e; return null; });
+    const r = await fetch(completo(indirizzo)).catch((e) => { if (volta > 1) throw e; return null; });
     if (r?.ok) return r;
     if (r && (r.status < 500 || volta > 1)) throw new Error(`${indirizzo}: ${r.status}`);
     await new Promise((ok) => setTimeout(ok, 350 * (volta + 1)));

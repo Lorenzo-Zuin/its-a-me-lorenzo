@@ -161,12 +161,21 @@ def onde(percorso):
             for r, tinta in ((1, (24, 50, 118)), (.84, (246, 247, 248)), (.68, (24, 50, 118)), (.50, (246, 247, 248)), (.34, (24, 50, 118))): R = r*L/2; d.ellipse((x-R, y-R, x+R, y+R), fill=tinta)
     im.resize((L//k, H//k), Image.LANCZOS).save(percorso)
 def carne(percorso):
-    """Una fetta di chashu: carne chiara a fibre, la spirale del grasso, il bordo scuro della salsa."""
+    """Una fetta di chashu: pancia arrotolata, quindi strati di carne e di grasso a spirale, le fibre lungo la spirale, il bordo laccato e qualche bruciatura."""
     import numpy as np; from PIL import Image, ImageFilter
-    N = 512; g = np.random.default_rng(3); y, x = np.mgrid[0:N, 0:N]/N*2-1; r, a = np.hypot(x, y), np.arctan2(y, x)
-    def rumore(s): return np.asarray(Image.fromarray((g.random((s, s))*255).astype('uint8')).resize((N, N), Image.BICUBIC), float)/255
-    r2 = r+.10*(rumore(7)-.5); giro = np.abs(((r2*2.05-a/(2*np.pi)) % 1)-.5)*2; grasso = np.clip((giro-.70)/.16, 0, 1)*np.clip((r2-.14)/.08, 0, 1)*np.clip((.90-r2)/.06, 0, 1); fibra = rumore(90)*.6+rumore(34)*.4
-    c = np.array([176, 118, 92])*(.80+.40*fibra[..., None]); c = c*(1-grasso[..., None])+np.array([236, 212, 184])*grasso[..., None]; b = np.clip((r2-.80)/.16, 0, 1)[..., None]; c = c*(1-b)+np.array([92, 46, 26])*b
+    N = 1024; g = np.random.default_rng(8); y, x = np.mgrid[0:N, 0:N]/N*2-1
+    def rumore(s, t=None): return np.asarray(Image.fromarray((g.random((t or s, s))*255).astype('uint8')).resize((N, N), Image.BICUBIC), float)/255
+    liscio = lambda a, b, v: (lambda t: t*t*(3-2*t))(np.clip((v-a)/(b-a), 0, 1))
+    xx, yy = x+.10*(rumore(6)-.5)+.04*(rumore(15)-.5), y+.10*(rumore(6)-.5)+.04*(rumore(15)-.5); r, a = np.hypot(xx, yy*1.06), np.arctan2(yy, xx)
+    giro = r*2.35-a/(2*np.pi); strato = giro % 1  # un giro di spirale: carne scura, carne chiara, grasso
+    spesso = .15+.16*rumore(9)+.05*np.sin(a*3+1); grasso = liscio(1-spesso-.05, 1-spesso+.03, strato)*(1-liscio(.955, 1., strato))*liscio(.10, .22, r)*(1-liscio(.86, .93, r))
+    fini = np.maximum(liscio(.62, .72, rumore(26))*liscio(.5, .7, rumore(110))*.55, liscio(.30, .34, strato)*(1-liscio(.35, .40, strato))*liscio(.45, .75, rumore(12))*.7)*(1-grasso)*(1-liscio(.82, .9, r))
+    # Le fibre corrono lungo la spirale: rumore allungato in coordinate polari.
+    pol = rumore(64, 512); u = ((a/(2*np.pi)+.5)*(N-1)).astype(int), (np.clip(r, 0, 1.2)/1.2*(N-1)).astype(int); fibra = pol[u[1], u[0]]*.65+rumore(170)*.35
+    c = np.array([172, 104, 80])*(1-strato[..., None]*.25)+np.array([205, 150, 122])*strato[..., None]*.25; c = c*(.74+.46*fibra[..., None])*(.90+.2*rumore(5)[..., None])
+    m = np.clip(grasso+fini, 0, 1)[..., None]; c = c*(1-m)+np.array([240, 216, 184])*(.94+.08*rumore(60)[..., None])*m
+    b = liscio(.80, .97, r+.05*(rumore(30)-.5))[..., None]; c = c*(1-b)+np.array([104, 50, 24])*(.75+.5*rumore(40)[..., None])*b
+    q = (liscio(.60, .78, rumore(8))*liscio(.42, .66, rumore(48))*liscio(.35, .75, r)*.62)[..., None]; c = c*(1-q)+np.array([70, 34, 18])*q  # le bruciature del cannello
     Image.fromarray(np.clip(c, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1)).save(percorso)
 def ramen(cartella):
     """Una ciotola di ramen: porcellana bianca con le onde blu, spaghetti, uovo, chashu, naruto, nori, cipollotto e bacchette. Rende i pezzi per nome."""
@@ -196,36 +205,95 @@ def ramen(cartella):
     est = [(0, .0030), (.0275, .0030), (.0285, 0), (.0325, 0), (.0335, .0012), (.0335, .0080)]+[(fuori(z), z) for z in [.0095, .0125, .017, .023, .030, .038, .047, .056, .063, .0672]]+[(.0799, .0683), (.0790, .0688), (.0780, .0684)]
     ciotola = tornio('ciotola', est, porc, 96)
     dentro_ = mat('porcellana_dentro', (.90, .91, .92), .16); interno = avanti(tornio('d', [(.0780, .0684), (.0772, .0665), (.0740, .0600), (.0690, .0520), (.0640, .0455)], dentro_, 96)); O['ciotola'] = unisci('ciotola', [ciotola, interno])
-    # Brodo con le gocce d'olio, e gli spaghetti che affiorano
-    brodo = mat('brodo', (.30, .125, .030), .10); n2, l2 = brodo.node_tree.nodes, brodo.node_tree.links; c2 = n2.new('ShaderNodeTexCoord'); vo = n2.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 150; l2.new(c2.outputs['Object'], vo.inputs['Vector']); ra = n2.new('ShaderNodeValToRGB'); e = ra.color_ramp.elements; e[0].position = .26; e[0].color = (.50, .235, .055, 1); e[1].position = .32; e[1].color = (.27, .110, .026, 1); l2.new(vo.outputs['Distance'], ra.inputs[0]); l2.new(ra.outputs[0], n2['Principled BSDF'].inputs['Base Color'])
-    pasta = mat('pasta', (.80, .55, .22), .30, Subsurface_Weight=.15); pezzi = [avanti(tornio('b', [(0, B), (.0681, B)], brodo, 96))]
-    def filo_(punti, r, m, lati=4):
+    # Brodo: più scuro verso il bordo, con gli occhi di grasso, tondi e di misure diverse
+    brodo = mat('brodo', (.30, .125, .030), .07); n2, l2 = brodo.node_tree.nodes, brodo.node_tree.links; c2 = n2.new('ShaderNodeTexCoord')
+    def nodo(tipo, *ingressi, **k):
+        x = n2.new(tipo)
+        for a_, v_ in k.items(): setattr(x, a_, v_)
+        for i, v_ in enumerate(ingressi):
+            if v_ is None: continue
+            if isinstance(v_, (int, float, tuple)): x.inputs[i].default_value = v_
+            else: l2.new(v_, x.inputs[i])
+        return x
+    conta = lambda op, a_, b_=None, **k: nodo('ShaderNodeMath', a_, b_, operation=op, **k).outputs[0]
+    def tinge(f, a_, b_):
+        x = n2.new('ShaderNodeMix'); x.data_type = 'RGBA'; l2.new(f, x.inputs['Factor'])
+        for k, w in (('A', a_), ('B', b_)): (setattr(x.inputs[k], 'default_value', (*w, 1)) if isinstance(w, tuple) else l2.new(w, x.inputs[k]))
+        return x.outputs['Result']
+    lontano = nodo('ShaderNodeVectorMath', c2.outputs['Object'], operation='LENGTH').outputs['Value']; velo = nodo('ShaderNodeTexNoise', c2.outputs['Object']); velo.inputs['Scale'].default_value = 55; velo.inputs['Detail'].default_value = 5
+    bordo = nodo('ShaderNodeMapRange', conta('ADD', lontano, conta('MULTIPLY', velo.outputs[0], .014)), .050, .078).outputs[0]
+    colore = tinge(bordo, tinge(velo.outputs[0], (.40, .165, .036), (.30, .108, .022)), (.17, .052, .012)); lucido = None
+    for scala, largo in ((62, .40), (150, .36), (330, .30)):
+        v3 = nodo('ShaderNodeTexVoronoi', c2.outputs['Object']); v3.inputs['Scale'].default_value = scala; sep = nodo('ShaderNodeSeparateColor', v3.outputs['Color']); raggio_ = conta('MULTIPLY', conta('SUBTRACT', sep.outputs[0], .45), largo*1.6)
+        d_ = conta('SUBTRACT', raggio_, v3.outputs['Distance']); dentro_o = nodo('ShaderNodeMapRange', d_, 0, .035).outputs[0]; filo_o = conta('MULTIPLY', nodo('ShaderNodeMapRange', d_, 0, .02).outputs[0], conta('SUBTRACT', 1, nodo('ShaderNodeMapRange', d_, .03, .075).outputs[0]))
+        colore = tinge(conta('MULTIPLY', filo_o, .75), tinge(conta('MULTIPLY', dentro_o, .55), colore, (.62, .27, .050)), (.80, .43, .12))
+    l2.new(colore, n2['Principled BSDF'].inputs['Base Color'])
+    pasta = mat('pasta', (.80, .55, .22), .26, Subsurface_Weight=.15); n3, l3 = pasta.node_tree.nodes, pasta.node_tree.links; c3 = n3.new('ShaderNodeTexCoord'); ns = n3.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 90; l3.new(c3.outputs['Object'], ns.inputs['Vector'])
+    ra = n3.new('ShaderNodeValToRGB'); ra.color_ramp.elements[0].position = .3; ra.color_ramp.elements[0].color = (.74, .43, .115, 1); ra.color_ramp.elements[1].position = .7; ra.color_ramp.elements[1].color = (.92, .64, .235, 1); l3.new(ns.outputs[0], ra.inputs[0]); l3.new(ra.outputs[0], n3['Principled BSDF'].inputs['Base Color'])
+    pezzi = [avanti(tornio('b', [(0, B), (.030, B), (.055, B), (.0681, B)], brodo, 96))]
+    def filo_(punti, r, m, lati=6):
         bm = bmesh.new(); giri = []
         for i, p in enumerate(punti):
             d = (punti[min(i+1, len(punti)-1)]-punti[max(i-1, 0)]).normalized(); a = d.cross(Vector((0, 0, 1))).normalized(); b = a.cross(d); giri.append([bm.verts.new(p+(a*math.cos(2*math.pi*k/lati)+b*math.sin(2*math.pi*k/lati))*r) for k in range(lati)])
-        for u, w in zip(giri, giri[1:]):
-            for k in range(lati): bm.faces.new([u[k], u[(k+1) % lati], w[(k+1) % lati], w[k]])
+        # La mappa di un filo è una striscia diritta: nell'immagine non resta spazio perso fra una curva e l'altra (vedi ramen.py).
+        striscia = bm.loops.layers.uv.new('filo'); lungo_ = [0]; passo_ = 2*r*math.sin(math.pi/lati)
+        for p, q in zip(punti, punti[1:]): lungo_.append(lungo_[-1]+(q-p).length)
+        for i, (u, w) in enumerate(zip(giri, giri[1:])):
+            for k in range(lati):
+                f_ = bm.faces.new([u[k], u[(k+1) % lati], w[(k+1) % lati], w[k]])
+                for l_, (a_, b_) in zip(f_.loops, ((i, k), (i, k+1), (i+1, k+1), (i+1, k))): l_[striscia].uv = (lungo_[a_], b_*passo_)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return oggetto('s', bm, m, 180)
-    for strato, (quanti, giro, su, passo) in enumerate(((44, -24, .0004, .0029), (17, 38, .0026, .0027))):
-        cs, sn = math.cos(math.radians(giro)), math.sin(math.radians(giro))
+    def curva_(p, t):
+        """Un punto della linea morbida che passa per tutti i punti `p`."""
+        x = min(t*(len(p)-1), len(p)-1.0001); i = int(x); u = x-i; q = [Vector(p[max(0, min(len(p)-1, i+k))]) for k in (-1, 0, 1, 2)]
+        return .5*((2*q[1])+(q[2]-q[0])*u+(2*q[0]-5*q[1]+4*q[2]-q[3])*u*u+(3*q[1]-q[0]-3*q[2]+q[3])*u**3)
+    def matassa(spina, quanti, largo, su, torce=.7):
+        """Fili quasi paralleli lungo una linea: ondeggiano insieme, si torcono, e i capi si tuffano nel brodo."""
+        f1, f2, f3 = (g.uniform(0, 6.28) for _ in range(3)); P = 40
         for i in range(quanti):
-            t0 = (i-(quanti-1)/2)*passo+(0 if not strato else -.022); f1, f2 = i*.23+g.uniform(-.35, .35), i*.09+g.uniform(-.3, .3); lungo = math.sqrt(max(0, .0655**2-t0*t0))
-            if lungo < .012: continue
-            if strato: lungo *= g.uniform(.72, .95)
-            pp = []
-            for k in range(27):
-                u = -1+2*k/26; x = u*lungo; y = t0+.0021*math.sin(x*210+f1)+.0032*math.sin(x*62+f2); z = B+su+.0017*math.sin(x*95+f2*2+i*.5)+.0010*math.sin(x*180+f1)-.0065*max(0, abs(u)-.72)/.28
-                X, Y = x*cs-y*sn, x*sn+y*cs; q_ = math.hypot(X, Y); lim = .0672
-                if q_ > lim: X *= lim/q_; Y *= lim/q_
-                pp.append(Vector((X, Y, z)))
-            pezzi.append(filo_(pp, .00125, pasta))
+            v = (i-(quanti-1)/2)/max(1, quanti-1); mio, piano_ = g.uniform(-.0007, .0007), g.uniform(-.0005, .0007); t0, t1 = g.uniform(0, .07), 1-g.uniform(0, .07); fase = g.uniform(-.5, .5); pp = []
+            for k in range(P+1):
+                t = t0+(t1-t0)*k/P; c = curva_(spina, t); d = (curva_(spina, min(1, t+.01))-curva_(spina, max(0, t-.01))).normalized(); nn = Vector((-d.y, d.x)); gira_ = torce*math.sin(t*5.2+f3)
+                l_ = v*largo*(1+.22*math.sin(t*7+f1))*math.cos(gira_)+mio+.0010*math.sin(t*21+f2+fase)+.0006*math.sin(t*37+fase*4); z = B+su+v*largo*.42*math.sin(gira_)+piano_+.0012*math.sin(t*13+f1+v*2.4)+.0007*math.sin(t*29+fase*3); e = max(0, abs(2*(k/P)-1)-.84)/.16
+                x, y = c.x+nn.x*l_, c.y+nn.y*l_; z = max(z, B-.0002)*(1-e*e)+(B-.0065)*e*e; q_ = math.hypot(x, y); lim = .0668
+                if q_ > lim: x *= lim/q_; y *= lim/q_
+                pp.append(Vector((x, y, z)))
+            pezzi.append(filo_(pp, .00122, pasta))
+    matassa([(-.056, .016), (-.020, .010), (.018, .014), (.054, .006)], 15, .044, .0004, .3)
+    matassa([(-.046, .042), (-.018, .050), (.014, .054), (.044, .044)], 9, .018, .0012)
+    matassa([(-.064, .010), (-.055, -.018), (-.034, -.040), (-.002, -.050), (.030, -.050)], 17, .024, .0026)
+    matassa([(.006, -.058), (.036, -.048), (.056, -.024), (.062, .006), (.052, .032)], 12, .018, .0016)
+    matassa([(-.050, -.030), (-.026, -.022), (.004, -.030), (.032, -.030), (.056, -.014)], 13, .022, .0052, .9)
+    matassa([(-.030, -.054), (-.018, -.030), (.006, -.016), (.030, -.010)], 7, .012, .0074, 1.1)
+    for capi in ([(-.058, -.010), (-.030, -.012), (-.012, -.040), (.014, -.052)], [(-.052, -.034), (-.030, -.036), (-.014, -.024), (.004, -.034)]): matassa(capi, 2, .003, .0082, .4)
+    # Semi di sesamo, sul brodo e sugli spaghetti
+    sesamo = mat('sesamo', (.80, .62, .36), .5)
+    for _ in range(26):
+        a, d = g.uniform(0, 6.28), g.uniform(.022, .064); m_ = bmesh.new(); bmesh.ops.create_icosphere(m_, subdivisions=1, radius=.0011); o_ = oggetto('s', m_, sesamo, 180); o_.data.transform(Matrix.Translation((d*math.cos(a), d*math.sin(a), 0)) @ Matrix.Rotation(g.uniform(0, 6.28), 4, 'Z') @ Matrix.Diagonal((1.35, .8, .5, 1))); pezzi.append(o_)
+    semi = pezzi[-26:]; bpy.context.view_layer.update(); dg_ = bpy.context.evaluated_depsgraph_get()
+    for o_ in semi:  # ognuno si appoggia su ciò che ha sotto
+        c = sum((v.co for v in o_.data.vertices), Vector())/len(o_.data.vertices); alto_ = B
+        for p_ in pezzi[1:-26]:
+            for v in p_.data.vertices:
+                if (v.co.x-c.x)**2+(v.co.y-c.y)**2 < 2.6e-6: alto_ = max(alto_, v.co.z)
+        o_.data.transform(Matrix.Translation((0, 0, alto_+.0003)))
     O['brodo'] = unisci('brodo', pezzi)
     def posa(nome, o, x, y, z, rx=0., ry=0., rz=0.): o.name = nome; o.location = (x, y, z); o.rotation_euler = [math.radians(k) for k in (rx, ry, rz)]; O[nome] = o
     # Uovo marinato, a metà
-    bruno = mat('uovo_fuori', (.40, .185, .070), .35); bianco = mat('uovo_bianco', (.86, .80, .68), .32, Subsurface_Weight=.2); tuorlo = mat('uovo_tuorlo', (.86, .28, .018), .12)
+    bruno = rilievo(mat('uovo_fuori', (.40, .185, .070), .35), 130, .15, .0003, dettaglio=6, varia=((.30, .125, .042), (.52, .27, .115))); bianco = mat('uovo_bianco', (.86, .80, .68), .30, Subsurface_Weight=.2); tuorlo = mat('uovo_tuorlo', (.86, .28, .018), .10)
+    def sfuma(m, centro, stira, passi, mosso=.0):
+        """Il colore cambia con la distanza dal centro: `passi` sono coppie (distanza, colore)."""
+        n4, l4 = m.node_tree.nodes, m.node_tree.links; c4 = n4.new('ShaderNodeTexCoord'); mp = n4.new('ShaderNodeMapping'); mp.vector_type = 'TEXTURE'; mp.inputs['Location'].default_value = (*centro, 0); mp.inputs['Scale'].default_value = (*stira, 1e3); l4.new(c4.outputs['Object'], mp.inputs[0])
+        lu = n4.new('ShaderNodeVectorMath'); lu.operation = 'LENGTH'; l4.new(mp.outputs[0], lu.inputs[0]); nz = n4.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 420; l4.new(c4.outputs['Object'], nz.inputs['Vector']); so = n4.new('ShaderNodeMath'); so.operation = 'MULTIPLY_ADD'; l4.new(nz.outputs[0], so.inputs[0]); so.inputs[1].default_value = mosso; l4.new(lu.outputs['Value'], so.inputs[2])
+        rr = n4.new('ShaderNodeValToRGB'); ee = rr.color_ramp.elements
+        while len(ee) < len(passi): ee.new(.5)
+        for q, (d, col) in zip(ee, passi): q.position = d; q.color = (*col, 1)
+        l4.new(so.outputs[0], rr.inputs[0]); l4.new(rr.outputs[0], n4['Principled BSDF'].inputs['Base Color'])
+    sfuma(tuorlo, (-.0022, 0), (.0098, .0098), ((0, (.70, .135, .004)), (.50, (.80, .19, .007)), (.80, (.90, .32, .018)), (.97, (.93, .47, .055))), .08)
+    sfuma(bianco, (0, 0), (.0225, .0172), ((.0, (.88, .82, .70)), (.80, (.88, .82, .69)), (.93, (.78, .60, .38)), (1., (.52, .27, .11))), .05)
     for i in (0, 1):
         def uovo(u, k=1.): r = 1-.10*math.cos(u); return (.0225*k*math.cos(u), .0172*k*r*math.sin(u))
-        bm = bmesh.new(); M, J = 40, 7; giri = [[bm.verts.new((uovo(2*math.pi*a/M, math.cos(math.pi/2*j/J))[0], uovo(2*math.pi*a/M, math.cos(math.pi/2*j/J))[1], -.0145*math.sin(math.pi/2*j/J))) for a in range(M)] for j in range(J)]; fondo = bm.verts.new((0, 0, -.0145))
+        bm = bmesh.new(); M, J = 56, 7; giri = [[bm.verts.new((uovo(2*math.pi*a/M, math.cos(math.pi/2*j/J))[0], uovo(2*math.pi*a/M, math.cos(math.pi/2*j/J))[1], -.0145*math.sin(math.pi/2*j/J))) for a in range(M)] for j in range(J)]; fondo = bm.verts.new((0, 0, -.0145))
         for p, w in zip(giri, giri[1:]):
             for a in range(M): bm.faces.new([p[a], p[(a+1) % M], w[(a+1) % M], w[a]])
         for a in range(M): bm.faces.new([giri[-1][a], giri[-1][(a+1) % M], fondo])
@@ -233,15 +301,15 @@ def ramen(cartella):
         for indice, (p, w) in enumerate(((giri[0], anelli[0]), (anelli[0], anelli[1]), (anelli[1], tondo[0]), (tondo[0], tondo[1]), (tondo[1], tondo[2]))):
             for a in range(M): f = bm.faces.new([p[a], p[(a+1) % M], w[(a+1) % M], w[a]]); f.material_index = 1 if indice < 3 else 2
         for a in range(M): f = bm.faces.new([tondo[2][a], tondo[2][(a+1) % M], alto]); f.material_index = 2
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = oggetto('uovo', bm, [bruno, bianco, tuorlo], 50); posa(f'uovo_{i+1}', o, *((.0330, .0170, B+.0085, 16, 7, 62), (.0170, -.0170, B+.0082, 20, 4, 24))[i])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = oggetto('uovo', bm, [bruno, bianco, tuorlo], 50); posa(f'uovo_{i+1}', o, *((.0350, .0200, B+.0100, 15, 9, 66), (.0310, -.0125, B+.0136, 17, 3, -12))[i])
     # Chashu
-    crosta = mat('chashu_crosta', (.13, .045, .018), .38); fetta = dipinto(mat('chashu', rug=.34), cartella+'/carne.png', .052)
+    crosta = mat('chashu_crosta', (.13, .045, .018), .38); fetta = dipinto(mat('chashu', rug=.34), cartella+'/carne.png', .0505)
     for i in (0, 1):
-        bm = bmesh.new(); M = 48; R = [.0232*(1+.05*math.sin(a*2+i)+.035*math.sin(a*3+1.3*i)+.012*math.sin(a*7)) for a in [2*math.pi*k/M for k in range(M)]]
-        giri = [[bm.verts.new((R[k]*q*math.cos(2*math.pi*k/M), R[k]*q*math.sin(2*math.pi*k/M), z)) for k in range(M)] for q, z in ((.95, 0), (1, .0008), (1, .0032), (.965, .0042))]
+        bm = bmesh.new(); M = 64; R = [.0236*(1+.05*math.sin(a*2+i)+.035*math.sin(a*3+1.3*i)+.012*math.sin(a*7)) for a in [2*math.pi*k/M for k in range(M)]]
+        giri = [[bm.verts.new((R[k]*q*math.cos(2*math.pi*k/M), R[k]*q*math.sin(2*math.pi*k/M), z)) for k in range(M)] for q, z in ((.95, 0), (1, .0009), (1.004, .0030), (.985, .0043), (.955, .0048))]
         for p, w in zip(giri, giri[1:]):
             for a in range(M): bm.faces.new([p[a], p[(a+1) % M], w[(a+1) % M], w[a]]).material_index = 0
-        bm.faces.new(giri[-1]).material_index = 1; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = oggetto('chashu', bm, [crosta, fetta], 40); posa(f'chashu_{i+1}', o, *((-.0360, .0200, B+.0050, 14, -6, 20), (-.0270, -.0060, B+.0068, 12, -4, 75))[i])
+        bm.faces.new(giri[-1]).material_index = 1; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = oggetto('chashu', bm, [crosta, fetta], 40); posa(f'chashu_{i+1}', o, *((-.0350, .0230, B+.0060, 15, -7, 20), (-.0320, -.0020, B+.0095, 14, -6, 118))[i])
     # Naruto
     pesce, rosa = mat('naruto', (.88, .87, .85), .42, Subsurface_Weight=.2), mat('naruto_rosa', (.80, .12, .20), .45)
     for i in (0, 1):
@@ -251,7 +319,7 @@ def ramen(cartella):
         bm.faces.new(giri[-1]); K = 70; lato = []
         for k in range(K+1): u = k/K; a = u*2.35*2*math.pi; r = .0012+.0086*u; h = .00125*min(1, (1-u)*7+.12, u*9+.3); lato.append([bm.verts.new(((r+w)*math.cos(a), (r+w)*math.sin(a), .00378)) for w in (-h, h)])
         for p, w in zip(lato, lato[1:]): f = bm.faces.new([p[0], p[1], w[1], w[0]]); f.material_index = 1; f.normal_update(); f.normal.z < 0 and f.normal_flip()
-        o = oggetto('naruto', bm, [pesce, rosa], 40); posa(f'naruto_{i+1}', o, *((.0060, .0250, B+.0080, 24, 0, 30), (-.0060, -.0445, B+.0040, 12, 0, 200))[i])
+        o = oggetto('naruto', bm, [pesce, rosa], 40); posa(f'naruto_{i+1}', o, *((.0020, .0290, B+.0085, 26, 0, 30), (.0210, -.0445, B+.0075, 13, 3, 200))[i])
     # Nori: due fogli appoggiati al bordo, dietro
     alga = rilievo(mat('nori', (.010, .020, .013), .38), 900, .5, .0004, dettaglio=6, varia=((.006, .012, .008), (.022, .042, .020)))
     for i in (0, 1):
@@ -263,10 +331,22 @@ def ramen(cartella):
         for u, w in zip(orlo, orlo[1:]+orlo[:1]): bm.faces.new([gr[1][u[0]][u[1]], gr[1][w[0]][w[1]], gr[0][w[0]][w[1]], gr[0][u[0]][u[1]]])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = oggetto('nori', bm, alga, 40); posa(f'nori_{i+1}', o, *((-.0130, .0455, B-.0060, -17, 0, 13), (.0170, .0480, B-.0060, -20, 0, -9))[i])
     # Cipollotto: anelli sparsi al centro
-    verdi = [mat('negi_scuro', (.13, .33, .045), .35), mat('negi_chiaro', (.42, .60, .20), .35)]; pezzi = []
-    for i in range(42):
-        r, h = g.uniform(.0024, .0038), g.uniform(.0014, .0026); an = tornio('n', [(r, 0), (r, h), (r*.62, h), (r*.62, h*.2)], verdi[i % 3 == 0], 11); a, d = g.uniform(0, 6.28), .0190*math.sqrt(g.random()); x, y = -.0010+d*math.cos(a)*1.1, .0030+d*math.sin(a)*.9
-        an.data.transform(Matrix.Translation((x, y, .0056+.0062*max(0, 1-d/.0190)*g.uniform(.3, 1))) @ Matrix.Rotation(g.uniform(-.9, .9), 4, 'X') @ Matrix.Rotation(g.uniform(-.9, .9), 4, 'Y')); pezzi.append(an)
+    verdi = [mat('negi_scuro', (.095, .28, .030), .30), mat('negi_medio', (.22, .44, .075), .30), mat('negi_chiaro', (.56, .70, .30), .32)]; dentro_n = mat('negi_dentro', (.66, .76, .42), .34); pezzi = []
+    from mathutils.bvhtree import BVHTree
+    sotto = []  # ogni anello si appoggia su ciò che trova: ingredienti, spaghetti, altri anelli
+    for o_ in O.values(): m4 = o_.matrix_basis; sotto.append(BVHTree.FromPolygons([m4 @ v.co for v in o_.data.vertices], [tuple(f.vertices) for f in o_.data.polygons]))
+    posati = []
+    for i in range(46):
+        sparso = i >= 38; r, h = g.uniform(.0025, .0041), g.uniform(.0014, .0025); st = r*g.uniform(.70, .80); an = tornio('n', [(st, h*.12), (r*.97, 0), (r, h*.1), (r, h*.9), (r*.97, h), (st, h*.94), (st, h*.12)], [verdi[0], verdi[1], verdi[0], verdi[2]][i % 4], 16); an.data.materials.append(dentro_n)
+        for f in an.data.polygons:
+            if math.hypot(f.center.x, f.center.y) < r*.93: f.material_index = 1
+        if i % 3 == 0: an2 = tornio('n', [(st*.52, h*.2), (st*.80, h*.1), (st*.80, h*.86), (st*.52, h*.80), (st*.52, h*.2)], dentro_n, 12); an = unisci('n', [an, an2])
+        a, d = g.uniform(0, 6.28), .0165*math.sqrt(g.random())
+        if sparso: a, d = g.uniform(3.4, 6.0), g.uniform(.020, .040)
+        x, y = .0010+d*math.cos(a)*1.05, .0045+d*math.sin(a)*.95; colpi = [b_.ray_cast(Vector((x, y, .2)), Vector((0, 0, -1)))[0] for b_ in sotto]; z = max([c.z for c in colpi if c] or [B])+r*.35
+        for x_, y_, z_, r_ in posati:
+            if math.hypot(x-x_, y-y_) < (r+r_)*.55: z = max(z, z_+r*.55)
+        posati.append((x, y, z, r)); an.data.transform(Matrix.Translation((x, y, z-B)) @ Matrix.Rotation(g.uniform(-.8, .8), 4, 'X') @ Matrix.Rotation(g.uniform(-.8, .8), 4, 'Y') @ Matrix.Translation((0, 0, -h/2))); pezzi.append(an)
     posa('negi', unisci('negi', pezzi), 0, 0, B)
     # Bacchette, posate sull'orlo. L'origine è la punta.
     scuro, lacca = mat('hashi', (.060, .020, .012), .26), mat('hashi_lacca', (.62, .075, .040), .30)

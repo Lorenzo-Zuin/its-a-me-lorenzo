@@ -43,6 +43,9 @@ export const progetti = (l?: string) => { const t = dice(l); return {
   },
 } satisfies Record<string, Progetto>; };
 
+/** Il gioco della papera. Non accetta di stare dentro un'altra pagina: sulla scrivania c'è un suo pezzo, non uno schermo. */
+export const gioco = (l?: string) => ({ nome: 'Ammiragli allo sbaraglio', testo: dice(l)('Apri il gioco', 'Open the game'), href: 'https://seasick.lorenzozuin.com/' });
+
 export const repositoryPlugin = (l?: string) => ({ testo: dice(l)('Apri il repository', 'Open the repository'), href: 'https://github.com/Lorenzo-Zuin/claude-plugins' });
 
 export interface Plugin { nome: string; fa: string }

@@ -11,3 +11,10 @@ for m in giorno sera; do
 done
 $P componi.py ../../public/scrivania giorno sera
 $P togli_dadi.py ../../public/scrivania
+# Il ramen ha la sua immagine, più fitta: si guarda da vicino.
+$P ramen.py prepara
+for m in giorno sera; do
+  for c in aperto chiuso sollevati; do $P ramen.py $m $c 2048 48; done
+  $P pulisci.py ramen-$m-aperto ramen-$m-chiuso ramen-$m-sollevati
+done
+$P ramen.py componi ../../public/scrivania

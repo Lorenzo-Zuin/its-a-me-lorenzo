@@ -37,7 +37,7 @@ src/
   componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano), InAscolto (il brano nella barra)
   scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
-  officina/      ciò che si muove con la fisica o nasce dal codice: razzo, lampada, cielo, orto, dadi, caffè, raggi X, epoche, segreti
+  officina/      ciò che si muove con la fisica o nasce dal codice: razzo, lampada, cielo, orto, dadi, papera, caffè, raggi X, epoche, segreti
   giochi/        la batteria; viene caricata quando il suo pannello è vicino
   marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
   suoni/         musica.ts (i brani di sottofondo e i suoni degli oggetti), tasto.ts (accende, spegne, sceglie), spotify.ts (chiede e mostra il brano)
@@ -61,7 +61,7 @@ La scena è modellata e illuminata in Blender. Gli script calcolano la luce una 
 browser disegna oggetti già illuminati, senza luci né ombre da calcolare. Ci sono due luci, giorno e sera, e la lampada
 passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del sistema.
 
-Gli oggetti da aprire sono undici: telefono, tablet, portatile, tovagliolo, mazzo, cassa, rullante, taccuino, ciotola di
+Gli oggetti da aprire sono dodici: telefono, tablet, portatile, tovagliolo, papera, mazzo, cassa, rullante, taccuino, ciotola di
 ramen, mensola con i Lego e biglietto da visita. La lampada cambia la luce, la pianta grassa è di scena; tazza, dadi e vasetto
 dei pomodori fanno qualcosa sul posto. Ogni oggetto
 è una `Voce` di `voci.ts`: la funzione `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto.
@@ -70,11 +70,11 @@ La chiusura può quindi partire anche con l'oggetto aperto a metà.
 ### Come capire che cosa aprire
 
 Ogni oggetto da aprire ha un alone corallo e un gesto proprio: il portatile accende lo schermo e la luce sotto i tasti, le
-bacchette battono sul rullante, lo stilo cerchia il titolo sul tablet, il mazzo apre un ventaglio, il razzo decolla e torna.
+bacchette battono sul rullante, lo stilo cerchia il titolo sul tablet, il mazzo apre un ventaglio, la papera salta, il razzo decolla e torna.
 
-- All'arrivo i gesti partono uno dopo l'altro, da sinistra a destra, ognuno con il nome dell'oggetto.
-- Poi ne parte uno ogni pochi secondi, prima quelli degli oggetti non ancora aperti. Sul telefono, solo quelli della tappa in vista.
-- L'oggetto sotto il puntatore, o con il fuoco della tastiera, fa subito il suo gesto.
+- Dopo 18 secondi senza aprire niente (`PAUSA` in `scrivania.ts`) un oggetto fa il suo gesto e mostra il suo nome. Poi un altro ogni 18 secondi, prima quelli
+  non ancora aperti. Sul telefono, solo quelli della tappa in vista.
+- L'oggetto sotto il puntatore, o con il fuoco della tastiera, fa subito il suo gesto, e lo ripete dopo otto secondi.
 - Quando il puntatore è in movimento, o dopo un tocco in un punto vuoto, l'alone è visibile su tutti.
 
 Con un oggetto aperto i gesti sono fermi. Il gesto è `cenno` di ogni `Voce` in `voci.ts`, la sequenza è in `scrivania.ts`, l'alone in
@@ -101,6 +101,20 @@ Il punto toccato resta sotto il dito. Al rilascio la vista continua con la veloc
 Il razzo e il torii sono fatti di mattoni separati, in `scripts/scrivania/mensola.py`. Ogni mattone ha la sua luce anche per le
 facce che gli altri coprono, così resta corretto quando il modello è smontato. La mensola usa immagini proprie, `mensola-*.webp`:
 per cambiarla sono sufficienti `prepara_mensola.py` e le cotture `mensola`, `smontata`, `libera` e `muro`.
+
+### La papera
+
+Rimanda ad «Ammiragli allo sbaraglio», `seasick.lorenzozuin.com`. Il gioco non accetta di stare dentro un'altra pagina
+(`frame-ancestors 'none'`): sulla scrivania non c'è uno schermo ma una sua nave. È in `papera.ts` e non passa da Blender. La forma è scritta
+come distanza da una superficie, ellissoidi fusi fra loro, e `scultura.ts` la trasforma in triangoli al caricamento. Aperta, sotto di
+lei cresce un tondo di mare: le onde sono calcolate con la stessa formula nell'ombreggiatore e nel codice, che ne ricava altezza e inclinazione
+della papera. Un tocco sull'acqua spara un colpo; senza tocchi ne cade uno ogni 2,6 secondi.
+
+### Il ramen
+
+Dal pannello si sceglie un ingrediente e le bacchette lo prendono: le fette fra una bacchetta sopra e una sotto, l'uovo dai lati, il
+cipollotto a ciuffo, gli spaghetti a cavallo delle due. Le prese sono in `prese`, dentro `giappone` di `voci.ts`. Gli ingredienti si guardano da vicino e
+usano immagini proprie, `ramen-*.webp`: per cambiarli sono sufficienti gli ultimi passi di `tutto.sh`, quelli con `ramen.py`.
 
 ### Il lancio del razzo
 
@@ -137,7 +151,8 @@ Sono otto. Dopo il primo trovato compare nella barra il contatore, che apre un r
 I segreti trovati, la pianta e l'oro della lampada sono ricordati nel browser, in `localStorage`. Niente viene inviato.
 
 Il cielo usa 1860 stelle, le linee delle costellazioni, i cinque pianeti visibili a occhio nudo e la luna, alle loro posizioni sopra Venezia:
-adesso se è sera, altrimenti alle 22 dello stesso giorno. I conti sono in `astri.ts`. `scripts/cielo.mjs` rifà `stelle.json` dai dati
+adesso se è sera, altrimenti alle 22 dello stesso giorno. Dopo undici secondi il cielo scorre fino alla prima sera in cui lo Scorpione è alto a sud alle 23,
+fra fine giugno e inizio luglio. I conti sono in `astri.ts`. `scripts/cielo.mjs` rifà `stelle.json` dai dati
 di [d3-celestial](https://github.com/ofrohn/d3-celestial), con licenza BSD-3, presi dal catalogo Hipparcos.
 
 ### I siti negli schermi

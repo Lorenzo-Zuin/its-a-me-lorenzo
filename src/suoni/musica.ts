@@ -113,7 +113,7 @@ const caricaSuoni = (c: AudioContext) => SUONI.forEach(async (n) => {
 
 /** Il suono di un oggetto toccato: `alto` lo rende più acuto o più grave, `forte` è il volume. Tace se la musica è spenta. */
 export function tocca(nome: string, alto = 1, forte = 1) {
-  const b = suoni.get(nome); if (!b || !ctx || !accesa || ctx.state !== 'running') return;
+  const b = suoni.get(nome === 'seasick' ? 'acqua' : nome); if (!b || !ctx || !accesa || ctx.state !== 'running') return;
   const s = new AudioBufferSourceNode(ctx, { buffer: b, playbackRate: alto * (0.97 + Math.random() * 0.06) }); // mai due volte identico
   s.connect(new GainNode(ctx, { gain: forte })).connect(ctx.destination); s.start();
 }

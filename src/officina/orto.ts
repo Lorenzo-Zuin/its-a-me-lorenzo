@@ -3,7 +3,7 @@
  * al giorno, e se passano due giorni senza acqua si affloscia. I pomodori maturi si raccolgono.
  * La pianta è un solo pezzo: ogni vertice sa a che altezza del fusto è attaccato e quando nasce, il resto lo fa la scheda grafica.
  */
-import { Geometry, LAMPADINA, Mesh, Quat, Transform, Vec3, giraX, giraY, per, type Palco } from '@/scrivania/palco';
+import { Geometry, LAMPADINA, Mesh, Transform, Vec3, giraX, giraY, giraZ, per, type Palco } from '@/scrivania/palco';
 import type { Ombre, Raggio } from '@/scrivania/voci';
 import type { Terna } from '@/scrivania/geometria';
 import { limita, liscia, misto, rimbalza, tratto } from '@/scrivania/moto';
@@ -20,6 +20,9 @@ import * as luci from './luci';
 const t_ = dice(document.documentElement.lang);
 export const POSTO: Terna = [0.415, 0, -0.215];
 const TERRA = 0.049, ALTA = 0.165, PASSI = 6, GIORNO = 864e5, RAGGIO = 0.0088;
+/** I grappoli: a che punto del fusto, da che parte, quanto è lungo il picciolo. L'ultimo fiore non dà frutto. */
+type Grappolo = readonly [s: number, a: number, d: number];
+const GRAPPOLI: Grappolo[] = [[0.60, 0.4, 0.028], [0.60, 0.95, 0.036], [0.68, 2.5, 0.031], [0.76, 1.5, 0.030], [0.76, 1.0, 0.021], [0.9, 4.1, 0.024]], CALA = -0.006, SBOCCIA = 0.6, MOLLE = 0.2;
 /** I passi: 0 seme, 1 germoglio, 2 prime foglie, 3 pianta, 4 fiori, 5 pomodori verdi, 6 maturi. */
 const NOMI = [t_('Un vaso di terra', 'A pot of soil'), t_('Un germoglio', 'A sprout'), t_('Le prime foglie', 'The first leaves'), t_('Una piantina di pomodori', 'A tomato seedling'), t_('Pomodori in fiore', 'Tomato flowers'), t_('Pomodori acerbi', 'Green tomatoes'), t_('Pomodori maturi', 'Ripe tomatoes')];
 
@@ -27,7 +30,8 @@ const verticePianta = `${testa}
 in vec3 position, normal, tinta, ancora; in vec2 nasce; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 uPosto, uPunta; uniform float uCresce, uT, uSete, uScossa;
 out vec3 vMondo, vNorma, vTinta, vLocale;
 void main() {
-  float k = smoothstep(nasce.x, nasce.x + .16, uCresce), alto = ancora.y; vec3 p = position * k, a = uCresce < nasce.x ? uPunta : ancora;
+  float k = smoothstep(nasce.x, nasce.x + .16, uCresce) * (tinta.r > .6 ? 1. - smoothstep(.72, .79, uCresce) : 1.), alto = ancora.y; // i petali, gialli, cadono quando arriva il frutto
+  vec3 p = position * k, a = uCresce < nasce.x ? uPunta : ancora;
   // Le foglie pendono di più lontano dal fusto, e si afflosciano se manca l'acqua.
   float fuori = length(p.xz), molle = nasce.y; p.y -= molle * (fuori * fuori * 6. + uSete * fuori * 1.15); p.xz *= 1. - .35 * uSete * molle;
   float vento = sin(uT * 1.3 + ancora.x * 60. + ancora.y * 25.) * .020 + sin(uT * 2.7 + ancora.z * 90.) * .008; p.y += molle * fuori * (vento * 2. + uScossa * sin(uT * 31. + ancora.y * 90.) * .35);
@@ -39,7 +43,7 @@ const pianta = luci.forma.replace('void main() {', `void main() {
   vec3 n_ = rivolta(vNorma, vMondo), l_ = normalize(uLampada - vMondo); float dietro = max(-dot(n_, normalize(vec3(-2.2, 2.3, 1.))), 0.) * uOra.x + max(-dot(n_, l_), 0.) * uOra.y * .9;
   vec3 passa = vTinta * vec3(1.25, 1.35, .55) * dietro * .75;`).replace('uPunta) * (1. + uSu)', 'uPunta) * (1. + uSu) + passa');
 
-interface Frutto { m: Mesh; picciolo: Vec3; c: Corpo3 | null; preso: boolean; maturo: { value: number[] }; t: number }
+interface Frutto { m: Mesh; dove: Grappolo; capo: Vec3; oscilla: [number, number, number, number]; c: Corpo3 | null; preso: boolean; maturo: { value: number[] }; t: number }
 
 export class Orto {
   private passi: number; private acqua: number; private cresce: number; private sete = { value: 0 }; private scossa = { value: 0 }; private uCresce = { value: 0 }; private punta_ = { value: [0, 0, 0] as number[] }; private frutti: Frutto[] = []; private mondo: Mondo; private su = { value: 0 };
@@ -64,13 +68,18 @@ export class Orto {
     // Il fusto sale storto, come fa una pianta vera; le foglie girano attorno a passi di 137 gradi.
     this.fusto = (s) => new Vec3(Math.sin(s * 3.1) * 0.0065 * s, TERRA + s * ALTA, Math.cos(s * 2.3) * 0.005 * s);
     this.pianta(palco, r);
-    const rossi = [[0.60, 0.4, 0.028], [0.60, 0.95, 0.036], [0.68, 2.5, 0.031], [0.76, 1.5, 0.030], [0.76, 1.0, 0.021]] as const;
-    for (const [s, a, d] of rossi) {
+    for (const dove of GRAPPOLI.slice(0, 5)) {
       const g = new Forma(); sfera(g, [0, 0, 0], RAGGIO, [1, 1, 1], 0.94, 20); const verde = tinta('#3f7a33');
       for (let i = 0; i < 5; i++) { const w = (i / 5) * Math.PI * 2; foglia(g, new Vec3(0, RAGGIO * 0.9, 0), new Vec3(Math.cos(w), 0.25, Math.sin(w)).normalize(), 0.0085, 0.0028, verde); }
       const maturo = { value: tinta('#6f9a3a') as number[] }, program = palco.programma(luci.forma.replace('uniform float uLucido', 'uniform vec3 uMaturo; uniform float uLucido').replace('illumina(vTinta,', 'illumina(vTinta.r > .99 ? uMaturo : vTinta,'), { uLampada: { value: LAMPADINA }, uLucido: { value: 0.5 }, uPunta: { value: 48 }, uSu: this.su, uMaturo: maturo }, { vertex: luci.verticeForma });
-      const m = new Mesh(palco.gl, { geometry: g.geometria(palco), program, frustumCulled: false }); m.setParent(palco.scena); m.visible = false; const q = this.fusto(s); this.frutti.push({ m, picciolo: new Vec3(q.x + Math.cos(a) * d, q.y - 0.016, q.z + Math.sin(a) * d), c: null, preso: false, maturo, t: 0 }); this.pezzi.push(m);
+      const m = new Mesh(palco.gl, { geometry: g.geometria(palco), program, frustumCulled: false }); m.setParent(palco.scena); m.visible = false; this.frutti.push({ m, dove, capo: new Vec3(), oscilla: [0, 0, 0, 0], c: null, preso: false, maturo, t: 0 }); this.pezzi.push(m);
     }
+  }
+  /** Dov'è adesso la punta di un picciolo, da cui pende il pomodoro: gli stessi conti di `verticePianta`. */
+  private capo([s, a, d]: Grappolo, ora: number) {
+    const c = this.fusto(s), k = liscia(tratto(this.cresce, SBOCCIA, SBOCCIA + 0.16)), alto2 = c.y * c.y, sete = this.sete.value, scossa = this.scossa.value, f = d * k, stretto = 1 - 0.35 * sete * MOLLE;
+    const vento = Math.sin(ora * 1.3 + c.x * 60 + c.y * 25) * 0.02 + Math.sin(ora * 2.7 + c.z * 90) * 0.008, giu = MOLLE * (f * f * 6 + sete * f * 1.15) - MOLLE * f * (vento * 2 + scossa * Math.sin(ora * 31 + c.y * 90) * 0.35);
+    return new Vec3(POSTO[0] + c.x + Math.cos(a) * f * stretto + alto2 * (Math.sin(ora * 0.9) * 0.1 + scossa * Math.sin(ora * 23) * 0.5) + sete * alto2 * 1.3, c.y + CALA * k - giu - sete * alto2 * 0.9, POSTO[2] + c.z + Math.sin(a) * f * stretto);
   }
   private aggiungi(m: Mesh) { m.setParent(this.vaso); this.pezzi.push(m); return m; }
 
@@ -86,9 +95,9 @@ export class Orto {
       foglia(f, new Vec3().copy(d).multiply(lunga * 0.94), new Vec3(d.x, d.y * 0.4, d.z).normalize(), lunga * 0.52, lunga * 0.2, tono); segna(c, s * 0.62, 1);
     }
     // I grappoli: picciolo e fiori gialli a cinque punte. I fiori appassiscono quando arriva il frutto.
-    for (const [s, a, d] of [[0.60, 0.4, 0.028], [0.60, 0.95, 0.036], [0.68, 2.5, 0.031], [0.76, 1.5, 0.030], [0.76, 1.0, 0.021], [0.9, 4.1, 0.024]] as const) {
-      const c = this.fusto(s), p = new Vec3(Math.cos(a) * d, -0.006, Math.sin(a) * d); ramo(f, new Vec3(), p, 0.0007, verde); const giallo = tinta('#f2c230');
-      for (let i = 0; i < 5; i++) { const w = (i / 5) * Math.PI * 2; foglia(f, new Vec3().copy(p).add(new Vec3(0, -0.001, 0)), new Vec3(Math.cos(w), 0.2, Math.sin(w)).normalize(), 0.0092, 0.0032, giallo); } sfera(f, [p.x, p.y, p.z], 0.0018, tinta('#d99a1c'), 1.4, 7); segna(c, 0.60, 0.2);
+    for (const [s, a, d] of GRAPPOLI) {
+      const c = this.fusto(s), p = new Vec3(Math.cos(a) * d, CALA, Math.sin(a) * d); ramo(f, new Vec3(), p, 0.0007, verde); const giallo = tinta('#f2c230');
+      for (let i = 0; i < 5; i++) { const w = (i / 5) * Math.PI * 2; foglia(f, new Vec3().copy(p).add(new Vec3(0, -0.001, 0)), new Vec3(Math.cos(w), 0.2, Math.sin(w)).normalize(), 0.0092, 0.0032, giallo); } sfera(f, [p.x, p.y, p.z], 0.0018, tinta('#d99a1c'), 1.4, 7); segna(c, SBOCCIA, MOLLE);
     }
     const g = f.geometria(palco, { ancora: { size: 3, data: new Float32Array(ancora) }, nasce: { size: 2, data: new Float32Array(nasce) } } as never);
     const m = new Mesh(palco.gl, { geometry: g as Geometry, program: palco.programma(pianta, { uLampada: { value: LAMPADINA }, uLucido: { value: 0.07 }, uPunta: { value: 16 }, uSu: this.su, uPosto: { value: POSTO }, uCresce: this.uCresce, uT: palco.vento, uSete: this.sete, uScossa: this.scossa, uPuntaFusto: this.punta_ }, { vertex: verticePianta.replaceAll('uPunta', 'uPuntaFusto') }), frustumCulled: false });
@@ -128,8 +137,11 @@ export class Orto {
     this.frutti.forEach((x, i) => {
       const cresciuto = tratto(f, 0.70 + i * 0.012, 0.83), m = x.m;
       if (x.preso) { x.t += dt; const c = x.c!; m.position.copy(c.p); m.quaternion.copy(c.g); const via = limita((x.t - 25) / 1.2); m.scale.set(1 - liscia(via)); m.visible = !c.via && via < 1; if (m.visible) ombre.sotto(c.p.x, c.p.z, Math.max(0.0015, c.p.y - 0.007), 0.0165, 0.0165, 0, 0.95 * (1 - via), 0.008); if (via >= 1 && f < 0.6) { this.mondo.corpi = this.mondo.corpi.filter((y) => y !== c); x.c = null; x.preso = false; if (this.frutti.every((y) => !y.preso)) this.raccolti = 0; } return; }
-      m.visible = cresciuto > 0; if (!m.visible) return; const alto = x.picciolo.y - TERRA, onda = alto * alto * (Math.sin(ora * 0.9) * 0.1);
-      m.position.set(POSTO[0] + x.picciolo.x + onda, x.picciolo.y - 0.004 - 0.004 * cresciuto, POSTO[2] + x.picciolo.z); const z = misto(0.2, 1, rimbalza(cresciuto)); m.scale.set(z); m.quaternion.copy(new Quat().fromEuler([Math.sin(ora * 1.1 + i) * 0.06, i, Math.cos(ora * 0.8 + i) * 0.06] as never));
+      m.visible = cresciuto > 0; if (!m.visible) { x.capo.set(0, 0, 0); return; }
+      // Il pomodoro è un pendolo attaccato al picciolo: lo segue, e quando il ramo si muove resta un po' indietro.
+      const capo = this.capo(x.dove, ora), h = Math.min(dt, 0.04), o = x.oscilla, z = misto(0.2, 1, rimbalza(cresciuto)); if (!x.capo.y || h <= 0) x.capo.copy(capo);
+      for (const j of [0, 1] as const) { const spinta = j ? capo.z - x.capo.z : capo.x - x.capo.x; o[j + 2]! -= spinta * 38 + (o[j]! * 190 + o[j + 2]! * 3.4) * h; o[j] = limita(o[j]! + o[j + 2]! * h, -0.9, 0.9); } x.capo.copy(capo);
+      m.scale.set(z); m.quaternion.copy(per(giraZ(o[0]), giraX(-o[1]), giraY(i))); m.position.copy(new Vec3(0, -RAGGIO * 0.98 * z, 0).applyQuaternion(m.quaternion)).add(capo);
       const k = tratto(f, 0.86 + i * 0.015, 0.98 + i * 0.004), verde = tinta('#6f9a3a'), arancio = tinta('#e08a2a'), rosso = tinta('#d62a1c'); x.maturo.value = verde.map((v, j) => (k < 0.5 ? misto(v, arancio[j]!, k * 2) : misto(arancio[j]!, rosso[j]!, k * 2 - 1)));
     });
   }
