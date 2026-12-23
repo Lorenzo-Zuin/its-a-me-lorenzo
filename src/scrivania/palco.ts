@@ -10,6 +10,9 @@ export type Ora = 'giorno' | 'sera';
 /** Il centro del globo: da lì vengono le ombre della sera. */
 export const LAMPADINA: Terna = [0.585, 0.4385, -0.255];
 
+/** Come si chiede la scheda grafica. Vale la prima richiesta: chi prova se risponde deve usare le stesse scelte. */
+export const SCHEDA = { antialias: true, alpha: false, depth: true, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' } as const;
+
 /** Tutto ciò che sta sulla scheda grafica: tela, immagini, programmi e pezzi della scrivania. */
 export class Palco {
   renderer: Renderer; gl: OGLRenderingContext; scena = new Transform(); camera: Camera;
@@ -26,7 +29,7 @@ export class Palco {
   insegna!: Insegna; fine: boolean; private piana: Geometry; readonly vuota: Texture;
 
   constructor(tela: HTMLCanvasElement, larga: boolean) {
-    this.renderer = new Renderer({ canvas: tela, dpr: 1, antialias: true, alpha: false, powerPreference: 'high-performance', webgl: 2 });
+    this.renderer = new Renderer({ canvas: tela, dpr: 1, ...SCHEDA, webgl: 2 });
     const gl = (this.gl = this.renderer.gl); gl.clearColor(...video(colori.notte), 1);
     this.fine = larga && gl.getParameter(gl.MAX_TEXTURE_SIZE) >= 4096;
     this.camera = new Camera(gl, { fov: 36, near: 0.05, far: 7 });
