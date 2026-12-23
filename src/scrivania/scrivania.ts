@@ -1,5 +1,5 @@
 /** La scrivania: camera, tocchi, pannelli e ciclo di disegno. Gli oggetti e le loro animazioni stanno in voci.ts. */
-import { LAMPADINA, Mat4, Palco, Vec3, giraX, type Ora } from './palco';
+import { LAMPADINA, Mat4, Palco, SCHEDA, Vec3, giraX, type Ora } from './palco';
 import { Ombre, crea, luceCarta, luceSchermo, type Corpo, type IdSito, type Lego, type Raggio, type Vista, type Voce } from './voci';
 import { Alone } from './alone';
 import { Schermi, type Sito } from './schermi';
@@ -7,6 +7,7 @@ import colori from '@/marchio/colori.json';
 import { Inseguitore, limita, liscia, misto, tratto } from './moto';
 import * as fogli from './fogli';
 import * as suono from '@/suoni/musica';
+import { cedi, torna } from './ripiego';
 import type { Terna } from './geometria';
 import { dice } from '@/testi/lingua';
 import { Officina, type Cosa } from '@/officina/officina';
@@ -20,12 +21,24 @@ const legami = [...document.querySelectorAll<HTMLAnchorElement>('.voci a')];
 let ora: Ora = radice.dataset.ora === 'sera' ? 'sera' : 'giorno';
 const TINTE: Record<Ora, Terna> = { giorno: [0.975, 0.97, 0.95], sera: [0.945, 0.93, 0.905] };
 
+/** Appena acceso il browser, o dopo un guasto, la scheda grafica può non rispondere subito: si riprova per un paio di secondi. */
+async function chiediScheda() {
+  for (let volta = 0; !tela.getContext('webgl2', SCHEDA); volta++) { if (volta > 2) throw new Error('scheda'); await new Promise((ok) => window.setTimeout(ok, 700)); }
+}
+
 async function avvia() {
+  await chiediScheda();
+  let viva = true, giro = 0;
+  // Scheda grafica persa: succede quando il sistema la riprende, per esempio con la pagina in secondo piano sul telefono. Si riparte appena la pagina torna visibile.
+  tela.addEventListener('webglcontextlost', () => {
+    viva = false; cancelAnimationFrame(giro); radice.classList.remove('pronta');
+    const riparti = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', riparti); window.setTimeout(() => cedi('scheda', true), 400); };
+    document.addEventListener('visibilitychange', riparti); riparti();
+  });
   const palco = new Palco(tela, matchMedia('(min-width: 1000px)').matches), ombre = new Ombre(palco), { camera } = palco;
   await Promise.all([palco.monta(ora), fogli.caratteri()]);
 
   let salto = 0; const adesso = () => performance.now() / 1000 + salto; // il salto serve alle prove, e quando il tempo corre (vedi `corsa` in officina.ts)
-  let viva = true;
   const aperture = [...document.querySelectorAll<HTMLButtonElement>('[data-taccuino] [role=tab]')];
   const schede = [...document.querySelectorAll<HTMLButtonElement>('[data-plugin] [role=tab]')];
   const ciotola = [...document.querySelectorAll<HTMLButtonElement>('[data-ciotola] [role=tab]')];
@@ -46,6 +59,8 @@ async function avvia() {
   modelli.forEach((s, i) => s.addEventListener('click', () => { (voce('lego') as Lego).cambia(i); sveglia(); }));
 
   await voce('docs')!.prepara!(); pronte.set('docs', Promise.resolve()); // l'app è già sullo schermo del tablet
+  if (viva) await torna();
+  if (!viva) return;
 
   // ---- Camera ------------------------------------------------------------------------------------------------------------
   let l = 1, a = 1, stretta = false, attiva: Voce | null = null, fascia = 0, pannelloL = 0, pannelloA = 0, giu = 0; // giu: di quanti pixel il dito tiene abbassato il pannello
@@ -314,7 +329,7 @@ async function avvia() {
   luceAccesa.position.set(...LAMPADINA);
 
   // ---- Ciclo -----------------------------------------------------------------------------------------------------------------------
-  let ultimo = 0, giro = 0, sveglioFino = 0, nata = adesso(), lente = 0, contati = 0, somma = 0;
+  let ultimo = 0, sveglioFino = 0, nata = adesso(), lente = 0, contati = 0, somma = 0;
   const sveglia = () => { sveglioFino = adesso() + (attiva ? 40 : 120); if (viva && !giro && !document.hidden && !schermi.coperto) { ultimo = 0; giro = requestAnimationFrame(disegna); } };
   const dritto = giraX(Math.PI / 2);
   /** Il punto del muro sotto il mouse, e dove cade sullo schermo un punto del muro: servono al cielo. */
@@ -415,15 +430,13 @@ async function avvia() {
 
   new ResizeObserver(() => { misura(); sveglia(); }).observe(tela); addEventListener('resize', () => { misura(); sveglia(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sveglia(); });
-  // Scheda grafica persa: resta la pagina ferma, con tutti i testi.
-  tela.addEventListener('webglcontextlost', () => { viva = false; cancelAnimationFrame(giro); radice.classList.remove('viva', 'aperta'); for (const p of pannelli.values()) p.inert = false; });
   addEventListener('musica', sveglia); addEventListener('colpo', sveglia);
   for (const p of pannelli.values()) p.inert = true;
   misura();
   // Arrivo: la camera scende verso il piano. Sul telefono parte da sinistra, così si capisce che la scrivania continua.
   const c = casa(); camera8.metti(stretta ? [TAPPE[0]!.x, c[1]!, c[2]!, 0, c[4]! + 6 * G, c[5]! * 1.12, 0, c[7]!] : [c[0]!, c[1]!, c[2]!, -7 * G, c[4]! + 9 * G, c[5]! * 1.22, 0, c[7]!]);
   if (location.hash.length > 1) { mostra(location.hash.slice(1)); camera8.metti(attiva ? inquadra((attiva as Voce).vista) : casa()); }
-  nata = adesso(); if (!attiva) presenta(1.4); sveglia(); radice.classList.add('pronta'); window.clearTimeout((radice as HTMLElement & { riserva?: number }).riserva);
+  nata = adesso(); if (!attiva) presenta(1.4); sveglia(); radice.classList.add('pronta');
   // Il resto si carica con calma, un'immagine alla volta.
   const poi = (f: () => void) => void (window.requestIdleCallback ? window.requestIdleCallback(f, { timeout: 1200 }) : window.setTimeout(f, 400)); // al primo momento libero, ma senza aspettare per sempre
   const fila = voci.filter((v) => v.prepara && !pronte.has(v.id)).sort((v, w) => Number(w.id === 'plugin') - Number(v.id === 'plugin')); // prima le carte: le mostra il gesto del mazzo
@@ -439,4 +452,4 @@ async function avvia() {
   if (import.meta.env.DEV || 'prova' in radice.dataset) Object.assign(window, { scrivania: { officina, premiLampada, casa, avanza(s: number) { for (let i = 0; i < s * 60; i++) { salto += 1 / 60; muovi(1 / 60, adesso()); } sveglia(); }, palco, voci, pronte, schermi, camera8, vai, immagine, chiama: (id: string) => chiama(voce(id)!), cerca(s: number) { cercaFino = adesso() + s; }, calma() { coda = []; quiete = -1e9; for (const v of voci) if (v.c >= 0) v.c = v.gesto; }, get attiva() { return attiva?.id ?? null; }, get tappa() { return tappa; }, get qualita() { return qualita; } } });
 }
 
-if (radice.classList.contains('viva')) avvia().catch((e) => { console.warn('La scrivania 3D non è partita:', e); radice.classList.remove('viva'); });
+if (radice.classList.contains('viva')) avvia().catch((e) => { console.warn('La scrivania 3D non è partita:', e); cedi((e as Error).message === 'scheda' ? 'scheda' : 'file', true); });

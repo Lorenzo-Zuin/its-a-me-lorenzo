@@ -1,6 +1,7 @@
 ---
 import Base from '@/layouts/Base.astro';
 import Batteria from '@/componenti/Batteria.astro';
+import InAscolto from '@/componenti/InAscolto.astro';
 import Lingue from '@/componenti/Lingue.astro';
 import Musica from '@/componenti/Musica.astro';
 import { brani } from '@/data/brani';
@@ -66,14 +67,30 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       var r = document.documentElement, scelta = null;
       try { scelta = sessionStorage.getItem('ora'); } catch (e) { /* memoria bloccata: vale il tema del sistema */ }
       r.dataset.ora = scelta || (matchMedia('(prefers-color-scheme: dark)').matches ? 'sera' : 'giorno');
-      if (window.WebGL2RenderingContext && window.DecompressionStream && window.createImageBitmap && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Passa alla pagina ferma e dice perché. Con `riparti` prima ricarica: al massimo tre volte, mai due in un minuto, mai a chi sta già leggendo.
+      r.cedi = function (motivo, riparti) {
+        if (riparti && !r.dataset.ferma) {
+          try {
+            var fatte = JSON.parse(sessionStorage.getItem('riprove') || '[]'), adesso = Date.now();
+            if (fatte.length < 3 && !(adesso - fatte[fatte.length - 1] < 60000)) { sessionStorage.setItem('riprove', JSON.stringify(fatte.concat(adesso))); location.reload(); return; }
+          } catch (e) { /* memoria bloccata: niente tentativi */ }
+        }
+        clearTimeout(r.riserva);
+        r.dataset.ferma = motivo; r.classList.remove('viva', 'pronta', 'aperta');
+        document.querySelectorAll('main > section').forEach(function (p) { p.inert = false; });
+      };
+      var vista = null;
+      try { vista = localStorage.getItem('vista'); } catch (e) { /* memoria bloccata: vale la preferenza del sistema */ }
+      if (!window.WebGL2RenderingContext || !window.DecompressionStream || !window.createImageBitmap) r.dataset.ferma = 'assente';
+      else if (vista !== '3d' && matchMedia('(prefers-reduced-motion: reduce)').matches) r.dataset.ferma = 'movimento';
+      else {
         r.classList.add('viva');
         // I file della scena partono subito, senza aspettare il programma che li usa.
         var o = r.dataset.ora, larga = matchMedia('(min-width: 1000px)').matches;
         ['geometria.bin', r.lang === 'en' ? 'docs-en.webp' : 'docs.webp', 'legno.webp', 'ombre.webp', 'curva.png', 'luce-' + o + '.webp', 'muro-' + o + '.webp', 'oggetti-' + o + (larga ? '-4' : '-2') + '.webp', 'mensola-' + o + (larga ? '-2' : '-1') + '.webp'].forEach(function (f) {
           var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '/scrivania/' + f; document.head.append(l);
         });
-        r.riserva = setTimeout(function () { if (!r.classList.contains('pronta')) r.classList.remove('viva'); }, 20000);
+        r.riserva = setTimeout(function () { r.cedi('lenta'); }, 20000);
       }
     })();
   </script>
@@ -106,7 +123,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
 
   <div class="barra" role="region" aria-label={t('Comandi', 'Controls')}>
     <div class="chi"><a class="casa" href="#" aria-label={`${persona.nome}, ${t('torna alla scrivania', 'back to the desk')}`}><Marchio /></a>
-      <p><b class="solo-viva">{persona.nome}</b> <span>{persona.mestiere}</span></p></div>
+      <p><b class="solo-viva">{persona.nome}</b> <span>{persona.mestiere}</span></p>
+      <InAscolto /></div>
     <div class="comandi-barra">
       <button type="button" class="luce" data-luce aria-pressed="false"><i class="luna" aria-hidden="true" set:html={luna} /><i class="sole" aria-hidden="true" set:html={sole} /><i class="chiave" aria-hidden="true" set:html={chiave} /><span>{t('Sera', 'Evening')}</span></button>
       <Musica />
@@ -127,6 +145,17 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     <p>{t('Sulla scrivania ci sono otto cose nascoste.', 'There are eight hidden things on the desk.')}</p>
     <ul role="list">{segreti.map((s) => <li data-segreto={s.id} data-nome={s.nome}><b>{s.nome}</b><span>{s.dove}</span></li>)}</ul>
     <button type="button" class="tasto sobrio raggi-qui" popovertarget="segreti" popovertargetaction="hide" data-raggi aria-pressed="false">{t('Raggi X: di che cosa è fatta la scrivania', 'X-ray: what the desk is made of')}</button>
+  </div>
+
+  {/* Senza il 3D: perché, e come provarci. */}
+  <div class="avviso" role="status">
+    <p data-per="movimento">{t('Il sistema chiede meno animazioni, quindi la scrivania è una foto.', 'This system asks for less motion, so the desk is a photo.')}</p>
+    <p data-per="lenta">{t('La scrivania in 3D è ancora in caricamento.', 'The 3D desk is still loading.')}</p>
+    <p data-per="arrivata">{t('La scrivania in 3D è pronta.', 'The 3D desk is ready.')}</p>
+    <p data-per="scheda">{t('La scheda grafica non risponde, quindi la scrivania è una foto.', 'The graphics card is not responding, so the desk is a photo.')}</p>
+    <p data-per="file">{t('Un file della scrivania in 3D non è arrivato, quindi qui c’è una foto.', 'A file of the 3D desk did not load, so the desk is a photo.')}</p>
+    <p data-per="assente">{t('Questo browser non mostra il 3D, quindi la scrivania è una foto.', 'This browser cannot show 3D, so the desk is a photo.')}</p>
+    <button type="button" class="tasto" data-torna>{t('Apri in 3D', 'Open in 3D')}</button>
   </div>
 
   {/* Con il 3D gli oggetti si aprono dalla scena: l'elenco compare solo a chi usa la tastiera, e resta per la voce. */}
@@ -287,7 +316,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   <script type="application/json" id="dati" set:html={JSON.stringify(dati).replace(/</g, '\\u003c')} is:inline></script>
   <script>
     import '@/giochi/giochi';
-    if (document.documentElement.classList.contains('viva')) void import('@/scrivania/scrivania');
+    import { cedi } from '@/scrivania/ripiego';
+    if (document.documentElement.classList.contains('viva')) import('@/scrivania/scrivania').catch((e) => { console.warn(e); cedi('file', true); });
   </script>
 </Base>
 
@@ -326,6 +356,15 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .lingue a { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 999px; color: var(--comando-testo); font-weight: 500; text-decoration: none; transition: background-color 0.2s, scale 0.35s var(--molla); }
   .lingue a:hover, .lingue a[aria-current] { background: var(--comando-su); }
   .lingue a:active { scale: 0.95; }
+  .avviso { display: none; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.2rem; padding: 1.2rem var(--bordo) 0.4rem; }
+  html[data-ferma]:not(.viva) .avviso { display: flex; }
+  .avviso p, html[data-ferma='assente'] .avviso button { display: none; }
+  html[data-ferma='movimento'] .avviso [data-per='movimento'],
+  html[data-ferma='lenta'] .avviso [data-per='lenta'],
+  html[data-ferma='arrivata'] .avviso [data-per='arrivata'],
+  html[data-ferma='scheda'] .avviso [data-per='scheda'],
+  html[data-ferma='file'] .avviso [data-per='file'],
+  html[data-ferma='assente'] .avviso [data-per='assente'] { display: block; }
   .indice { padding: 0 var(--bordo); }
   .voci { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
   .voci a { display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color 0.2s, color 0.2s, scale 0.35s var(--molla); }
@@ -561,7 +600,12 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     .segreti { padding: 1.1rem 1.2rem; inset: auto 0.75rem calc(72px + 0.75rem + env(safe-area-inset-bottom)); width: auto; }
     .viva .comandi-barra { gap: 0; } .viva .comandi-barra .musica { min-width: 44px; min-height: 44px; padding: 0; } .viva .comandi-barra .lingue { margin: 0; }
   }
-  @media (max-width: 22rem) { .viva .chi span { display: none; } }
+  @media (max-width: 22rem) { .viva .chi :is(p > span, .in-ascolto) { display: none; } }
+  /* Telefono di traverso: due comandi perdono la scritta, così c'è posto per il brano in ascolto. */
+  @media (max-width: 999px) and (min-aspect-ratio: 5/4) {
+    .viva :is(.luce, .raggi) { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+    .viva :is(.luce, .raggi) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
   @media (max-height: 48rem) { .segreti svg { width: 72%; margin-inline: auto; } .segreti li { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } }
   @media (max-height: 30rem) { .segreti svg { display: none; } }
   @media (max-width: 999px) and (min-aspect-ratio: 5/4) { .viva .barra { min-height: 56px; padding-block: 0.25rem max(0.25rem, env(safe-area-inset-bottom)); } .viva .indice { bottom: calc(56px + 0.5rem); } .viva .barra p { font-size: 1rem; } .viva main > section { max-height: calc(100% - 56px - 1.5rem); top: 0.75rem; width: min(24rem, 46vw); padding-block: 1.1rem; gap: 0.7rem; } .viva main > section p { font-size: 1rem; line-height: 1.4; } }

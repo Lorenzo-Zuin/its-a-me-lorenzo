@@ -8,7 +8,8 @@ Con che cosa è fatto:
 - **Astro** genera HTML statico. In pagina ci sono solo moduli TypeScript.
 - **WebGL2**, con la piccola libreria `ogl`, disegna la scena (`src/scrivania`). La luce è calcolata prima, in Blender.
 - **Web Audio API** per il volume della musica di sottofondo, i coni della cassa, i suoni degli oggetti e la batteria.
-- **Spotify**: una funzione di Cloudflare Pages (`functions/api/ascolto.js`) restituisce il brano in ascolto.
+- **Spotify**: una funzione di Cloudflare Pages (`functions/api/ascolto.js`) restituisce il brano in ascolto. Compare nel pannello
+  della musica e, mentre suona, anche nella barra.
 
 Per pubblicarlo: [cloudflare/README.md](cloudflare/README.md).
 
@@ -33,7 +34,7 @@ src/
   pagine/        Scrivania: la pagina, uguale per le due lingue
   testi/         lingua.ts: le lingue, i loro indirizzi e la funzione che sceglie il testo
   layouts/       Base.astro: head, colori del logo, dati per i motori di ricerca
-  componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano)
+  componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano), InAscolto (il brano nella barra)
   scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
   officina/      ciò che si muove con la fisica o nasce dal codice: razzo, lampada, cielo, orto, dadi, caffè, raggi X, epoche, segreti
@@ -78,7 +79,7 @@ bacchette battono sul rullante, lo stilo cerchia il titolo sul tablet, il mazzo 
 
 Con un oggetto aperto i gesti sono fermi. Il gesto è `cenno` di ogni `Voce` in `voci.ts`, la sequenza è in `scrivania.ts`, l'alone in
 `alone.ts`. Gli oggetti fermi da accendere sono ritagliati dalla geometria al caricamento: `separa`, in `palco.ts`. Con la
-preferenza di sistema per meno animazioni il 3D non viene caricato, quindi non c'è nessun gesto.
+preferenza di sistema per meno animazioni il 3D non viene caricato, se non su richiesta.
 
 ### Movimenti
 
@@ -179,7 +180,17 @@ contorni va rifatta con `esporta.py`.
 ### Senza 3D
 
 Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, la pagina mostra una foto della scrivania e i
-testi uno sotto l'altro.
+testi uno sotto l'altro. Una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
+
+- `scheda`: la scheda grafica non risponde, o il sistema l'ha ripresa. La pagina riparte da sola, sullo stesso oggetto.
+- `file`: un file o un programma della scena non è arrivato. La pagina riparte da sola.
+- `lenta`: dopo 20 secondi la scena non è pronta. Quando arriva, il 3D torna da solo se la pagina è ancora in cima; altrimenti il
+  motivo diventa `arrivata` e il 3D aspetta il tasto.
+- `movimento`: il sistema chiede meno animazioni. Il tasto apre il 3D e la scelta resta nel browser.
+- `assente`: il browser non ha quello che è necessario. Non c'è il tasto.
+
+La pagina riparte da sola al massimo tre volte per scheda del browser, mai due in un minuto. Il codice è in testa a
+`Scrivania.astro` e in `scrivania/ripiego.ts`.
 
 ### Rifare la scena
 
