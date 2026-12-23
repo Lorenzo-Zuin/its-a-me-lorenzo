@@ -6,7 +6,7 @@ import * as fogli from './fogli';
 import type { Schermi, Sito } from './schermi';
 import { video } from './insegna';
 import { Tracciato } from './tracciato';
-import { trova, trovato } from '@/officina/segreti';
+import { dì, trova, trovato } from '@/officina/segreti';
 import { memoria } from '@/officina/memoria';
 import type { Razzo } from '@/officina/razzo';
 import { dice } from '@/testi/lingua';
@@ -341,15 +341,16 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     let partita = false, colpi: number[] = [], prova = 0, provata = -99, griglia = -99;
     const suPelle = (g: Raggio | null) => { if (!g || g.d.y >= 0) return null; const t = (0.0874 - g.o.y) / g.d.y, x = g.o.x + g.d.x * t, z = g.o.z + g.d.z * t; return Math.hypot(x + 0.685, z - 0.095) < 0.128 ? x : null; };
     const batti = (i: number, fra: number) => { b[i]!.colpi.push(dati.adesso() + fra); window.dispatchEvent(new CustomEvent('rullante', { detail: { fra } })); };
+    const rispondi = (fra: number, battito: number) => { batti(0, fra); batti(1, fra + battito); window.setTimeout(() => trova('toc', t_('Le bacchette conoscono la risposta.', 'The sticks know the reply.')), (fra + battito) * 1000 + 250); };
     /** Cinque colpi col ritmo di «ammazza la vecchia»: gli intervalli stanno come 1, ½, ½, 1. Le bacchette rispondono con gli ultimi due. */
     const bussa = () => {
-      const n = colpi.slice(-5); if (n.length < 5) return; const lungo = n[4]! - n[0]!, battito = lungo / 3, [a, b, c, d] = n.slice(1).map((x, i) => x - n[i]!) as [number, number, number, number]; if (lungo < 0.75 || lungo > 6) return;
+      const n = colpi.slice(-5); if (n.length < 5) return; const lungo = n[4]! - n[0]!, battito = lungo / 3, [a, b, c, d] = n.slice(1).map((x, i) => x - n[i]!) as [number, number, number, number]; if (lungo < 0.5 || lungo > 7) return;
       // Conta la forma, non il metronomo: due intervalli lunghi ai lati, due corti in mezzo.
-      if (Math.min(a, d) < Math.max(b, c) * 1.25 || Math.max(a, d) > Math.min(a, d) * 1.8 || Math.max(b, c) > Math.min(b, c) * 2) return;
-      window.clearTimeout(prova); colpi = []; batti(0, battito * 2); batti(1, battito * 3); window.setTimeout(() => trova('toc', t_('Le bacchette conoscono la risposta.', 'The sticks know the reply.')), battito * 3000 + 250);
+      if (Math.min(a, d) < Math.max(b, c) * 1.15 || Math.max(a, d) > Math.min(a, d) * 2.2 || Math.max(b, c) > Math.min(b, c) * 2.2) return;
+      window.clearTimeout(prova); colpi = []; rispondi(battito * 2, battito);
     };
     /** Chi batte a caso e poi si ferma sente il ritmo dalle bacchette, finché il segreto non è trovato. */
-    const suggerisci = () => { const o = dati.adesso(); if (voce.q < 0.8 || trovato('toc') || o - provata < 9 || o - griglia < 1.5) return; provata = o; colpi = []; [0.1, 0.6, 0.85, 1.1, 1.6].forEach((s, i) => batti(i % 2, s)); };
+    const suggerisci = () => { const o = dati.adesso(); if (voce.q < 0.8 || trovato('toc') || o - provata < 9 || o - griglia < 1.5) return; provata = o; colpi = []; dì(t_('Toc, toc-toc, toc, toc.', 'Knock, knock-knock, knock, knock.'), 5); [0.1, 0.6, 0.85, 1.1, 1.6].forEach((s, i) => batti(i % 2, s)); };
     const alza = (colpi: number[], ora: number) => {
       let h = 0.5 + Math.sin(ora * 1.7) * 0.03;
       for (const c of colpi) { const d = ora - c; if (d < 0) h = Math.min(h, misto(0, 1, esce(limita(-d / 0.13)))); else h = Math.min(h, 0.62 * esce(limita(d / 0.2)) + 0.001); if (d < 0 && d > -0.34 && d < -0.13) h = Math.max(h, 0.9); }
@@ -380,6 +381,8 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         zona.value[3] = 1 - tratto(k, 0, 0.1);
       },
     };
+    // Lo stesso ritmo scritto nella griglia: vedi giochi/batteria.ts.
+    window.addEventListener('ritmo', (e) => { const { fra, battito } = (e as CustomEvent<{ fra: number; battito: number }>).detail; rispondi(fra + battito, battito); });
     window.addEventListener('colpo', (e) => {
       const { voci, fra } = (e as CustomEvent<{ voci: string[]; fra: number }>).detail, quando = dati.adesso() + fra;
       if (voce.q < 0.5 || !voci.length) return; griglia = quando;

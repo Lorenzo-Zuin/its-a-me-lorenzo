@@ -131,7 +131,7 @@ Sono otto. Dopo il primo trovato compare nella barra il contatore, che apre un r
 | Troppo caffè | Quattro sorsi: per nove secondi va tutto al doppio della velocità |
 | Doppio | Due dadi uguali |
 | Carta rara | Una carta olografica che ogni tanto esce dal mazzo dei plugin |
-| Toc toc | Con la batteria aperta, il ritmo di «ammazza la vecchia» battuto sul rullante. Dopo cinque colpi e una pausa lo suggeriscono le bacchette |
+| Toc toc | Con la batteria aperta, il ritmo di «ammazza la vecchia» battuto sul rullante, o scritto nella sua riga della griglia (caselle 1, 3, 4, 5 e 7). Dopo cinque colpi a caso e una pausa lo suggeriscono le bacchette |
 | Cinquant'anni di grafica | Il codice Konami: ↑ ↑ ↓ ↓ ← → ← → B A, oppure le stesse strisciate sulla barra e due tocchi |
 
 I segreti trovati, la pianta e l'oro della lampada sono ricordati nel browser, in `localStorage`. Niente viene inviato.
