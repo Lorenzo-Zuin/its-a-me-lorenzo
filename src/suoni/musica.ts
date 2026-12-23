@@ -41,6 +41,7 @@ function prepara(): AudioContext {
   lettore = new Audio(silenzio());
   c.createMediaElementSource(lettore).connect(volume).connect(ascolto).connect(c.destination);
   lettore.addEventListener('ended', () => { if (accesa && caricato === quale) void metti((quale + 1) % brani.length); });
+  caricaSuoni(c);
   return c;
 }
 
@@ -102,13 +103,18 @@ export function livello(): number {
   return ((campioni[1]! + campioni[2]!) / 510) ** 2; // fra 50 e 210 Hz circa; al quadrato, così i colpi staccano dal resto
 }
 
-/** Un colpo secco e breve: carta girata, tasto premuto. Tace se la musica è spenta. */
-export function tac(alto = 1) {
-  if (!ctx || !accesa || ctx.state !== 'running') return;
-  const t = ctx.currentTime, g = new GainNode(ctx, { gain: 0 }), o = new OscillatorNode(ctx, { type: 'triangle', frequency: 1700 * alto });
-  o.frequency.exponentialRampToValueAtTime(520 * alto, t + 0.06);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.1);
+/** I suoni degli oggetti: registrazioni brevi in `public/suoni`, una per voce, più la lampada e il logo. */
+const SUONI = ['bucklet', 'docs', 'zenit', 'napkin', 'plugin', 'chi-sono', 'giappone', 'lego', 'batteria', 'musica', 'contatti', 'lampada', 'logo'];
+const suoni = new Map<string, AudioBuffer>();
+const caricaSuoni = (c: AudioContext) => SUONI.forEach(async (n) => {
+  try { const r = await fetch(`/suoni/${n}.mp3`); if (r.ok) suoni.set(n, await c.decodeAudioData(await r.arrayBuffer())); } catch (e) { console.warn(e); } // senza il suo suono l'oggetto è muto
+});
+
+/** Il suono di un oggetto toccato: `alto` lo rende più acuto o più grave, `forte` è il volume. Tace se la musica è spenta. */
+export function tocca(nome: string, alto = 1, forte = 1) {
+  const b = suoni.get(nome); if (!b || !ctx || !accesa || ctx.state !== 'running') return;
+  const s = new AudioBufferSourceNode(ctx, { buffer: b, playbackRate: alto * (0.97 + Math.random() * 0.06) }); // mai due volte identico
+  s.connect(new GainNode(ctx, { gain: forte })).connect(ctx.destination); s.start();
 }
 
 document.addEventListener('visibilitychange', () => {

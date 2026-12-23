@@ -92,7 +92,7 @@ function corpo(m: Mesh): Corpo {
 /** La mensola: `cambia` smonta o rimonta uno dei due modelli, `smontati` dice come sono. */
 export type Lego = Voce & { cambia(i: number): void; smontati(): boolean[]; colpita(g: Raggio): number };
 export type IdSito = 'bucklet' | 'docs' | 'zenit' | 'napkin';
-export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; scegli(i: number): void; sfoglia(i: number): void; assaggia(i: number): void; smonta(i: number): void; scatta(alto: number): void }): Voce[] {
+export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti: Record<IdSito, Sito>; legami: HTMLElement; plugin: string[]; persona: { nome: string; mestiere: string; luogo: string }; canali: { nome: string; testo: string }[]; adesso(): number; scegli(i: number): void; sfoglia(i: number): void; assaggia(i: number): void; smonta(i: number): void; suona(nome: string, alto?: number, forte?: number): void }): Voce[] {
   const { pezzi, modello, zona } = palco, B = modello.scatole;
   const scatola = (...n: string[]): [Terna, Terna][] => n.map((x) => B[x]!);
   const base = { q: 0, t: 0, c: -1, f: 1, lume: 0, fine: -9 }, INTERO = [0, 0, 1, 1];
@@ -389,7 +389,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     /** Dove il raggio incontra le pagine aperte: x dalla cucitura, z dal centro. */
     const sullaPagina = (r: Raggio) => { const inv = new Mat4().inverse(dorso.worldMatrix), o = new Vec3().copy(r.o).applyMatrix4(inv), d = new Vec3().copy(r.o).add(r.d).applyMatrix4(inv).sub(o), t = (0.002 - o.y) / d.y; return [o.x + d.x * t, o.z + d.z * t] as const; };
     const dentro = ([x, z]: readonly [number, number]) => Math.abs(x) < L * 1.03 && Math.abs(z) < A * 0.52;
-    const vai = (i: number) => { if (i < 0 || i > ULTIMA || i === dove) return; stacca(i > dove ? dove + 1 : dove); dove = i; dati.scatta(0.7); dati.sfoglia(i); };
+    const vai = (i: number) => { if (i < 0 || i > ULTIMA || i === dove) return; stacca(i > dove ? dove + 1 : dove); dove = i; dati.suona('chi-sono'); dati.sfoglia(i); };
     const gira = (verso: number) => verso !== 0 && dove + verso >= 0 && dove + verso <= ULTIMA;
     /** Il bordo del foglio segue il dito: da lì si ricava di quanto è girato. */
     const tenuto = () => { const p = presa!, orlo = p.x0 > 0 ? L + (p.x - p.x0) * 1.3 : -L + (p.x - p.x0) * 1.3; return Math.acos(limita(orlo / L, -1, 1)) / Math.PI; };
@@ -639,7 +639,7 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
           g.da += dt; const n = g.parti.length;
           g.parti.forEach((p, i) => {
             if (g.da < (g.smontato ? (n - 1 - i) * 0.05 : i * 0.15)) return;
-            const prima = p.x; p.x = limita(p.x + (g.smontato ? dt / 0.6 : -dt / 0.42)); if (prima > 0 && p.x === 0 && this.q >= 1) dati.scatta(0.8 + (i / n) * 0.7);
+            const prima = p.x; p.x = limita(p.x + (g.smontato ? dt / 0.6 : -dt / 0.42)); if (prima > 0 && p.x === 0 && this.q >= 1) dati.suona('lego', 0.9 + (i / n) * 0.25, 0.6);
           });
         }
       },

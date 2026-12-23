@@ -7,7 +7,7 @@ Con che cosa è fatto:
 
 - **Astro** genera HTML statico. In pagina ci sono solo moduli TypeScript.
 - **WebGL2**, con la piccola libreria `ogl`, disegna la scena (`src/scrivania`). La luce è calcolata prima, in Blender.
-- **Web Audio API** per il volume della musica di sottofondo, i coni della cassa e i suoni della batteria.
+- **Web Audio API** per il volume della musica di sottofondo, i coni della cassa, i suoni degli oggetti e la batteria.
 - **Spotify**: una funzione di Cloudflare Pages (`functions/api/ascolto.js`) restituisce il brano in ascolto.
 
 Per pubblicarlo: [cloudflare/README.md](cloudflare/README.md).
@@ -38,7 +38,7 @@ src/
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
   giochi/        la batteria; viene caricata quando il suo pannello è vicino
   marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
-  suoni/         musica.ts (i brani di sottofondo), tasto.ts (accende, spegne, sceglie), spotify.ts (chiede e mostra il brano)
+  suoni/         musica.ts (i brani di sottofondo e i suoni degli oggetti), tasto.ts (accende, spegne, sceglie), spotify.ts (chiede e mostra il brano)
   data/          progetti.ts e persona.ts: i contenuti
 scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
 functions/          la funzione di Cloudflare per Spotify
@@ -158,5 +158,7 @@ La musica di sottofondo è di [Kevin MacLeod](https://incompetech.com), con lice
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): «Cool Vibes», «Smooth Lovin», «Nile's Blues» e «Drankin Song», in
 `public/musica`. I file sono ricodificati e hanno tutti lo stesso volume, -20 LUFS. La licenza chiede il nome dell'autore: è nel
 pannello della musica. Per cambiare i brani: `src/data/brani.ts`.
+I suoni degli oggetti, in `public/suoni`, vengono da [SFX Kit di Wyzowl](https://github.com/wyzowl/sfx-kit), con licenza CC0: ogni oggetto ha il
+suono del suo materiale. `scripts/suoni/prepara.py` li rifà, con meno acuti e tutti allo stesso volume.
 I caratteri Outfit, Archivo (solo nella scena) ed EMS Tech hanno licenza OFL: i testi sono in `public/font` e in
 `scripts/scrivania/font`.

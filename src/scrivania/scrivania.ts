@@ -33,7 +33,7 @@ async function avvia() {
   const richiami = new Alone(palco), { insegna } = palco, schermi = new Schermi(palco, $('.schermi'), () => { contati = somma = 0; sveglia(); }), { siti } = leggiDati;
   // Un sito che accetta solo alcuni domini, da un altro indirizzo mostrerebbe l'errore del browser: lì resta la sua fotografia.
   for (const s of Object.values(siti)) if (s.accetta && !s.accetta.includes(location.hostname)) { s.dentro = false; document.getElementById(s.id)?.setAttribute('data-foto', ''); }
-  const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, legami: $('.legami'), scegli: (i) => schede[i]?.click(), assaggia: (i) => ciotola[i]?.click(), smonta: (i) => modelli[i]?.click(), scatta: (alto) => suono.tac(alto), sfoglia: (i) => aperture[i]?.click() });
+  const voci = crea(palco, ombre, schermi, { ...leggiDati, adesso, legami: $('.legami'), scegli: (i) => schede[i]?.click(), assaggia: (i) => ciotola[i]?.click(), smonta: (i) => modelli[i]?.click(), suona: suono.tocca, sfoglia: (i) => aperture[i]?.click() });
   const voce = (id: string | null) => voci.find((v) => v.id === id) ?? null;
   const pronte = new Map<string, Promise<void>>();
   const LAMPADA: [Terna, Terna][] = [[[0.52, 0.375, -0.32], [0.65, 0.505, -0.19]], [[0.57, 0.02, -0.27], [0.6, 0.38, -0.24]], [[0.53, 0, -0.355], [0.705, 0.02, -0.18]]];
@@ -110,7 +110,7 @@ async function avvia() {
       if (da !== 'tocco') tappa = TAPPE.findIndex((x) => x.voci.includes(v.id)); // un oggetto toccato era già in vista: alla chiusura la vista torna lì
       if (v.id === 'musica' && gesto && da !== 'lato') suono.accendi(); // dentro il clic, o Safari non la fa partire
     } else { daFuoco?.focus({ preventScroll: true }); daFuoco = null; }
-    suono.tac(attiva ? 1 : 0.75);
+    if (attiva) suono.tocca(attiva.id); else if (prima) suono.tocca(prima.id, 0.88, 0.55); // alla chiusura lo stesso oggetto, più piano
     misura(); sveglia();
   };
   // «Riduci» torna indietro anche nella cronologia, tranne quando nel sito si è cambiata pagina: allora il passo indietro è del sito.
@@ -143,7 +143,7 @@ async function avvia() {
   const scriviOra = () => { radice.dataset.ora = ora; tastoLuce.setAttribute('aria-pressed', String(ora === 'sera')); $<HTMLElement>('span', tastoLuce).textContent = ora === 'sera' ? t('Giorno', 'Day') : t('Sera', 'Evening'); try { sessionStorage.setItem('ora', ora); } catch { /* senza memoria vale il tema del sistema */ } $<HTMLMetaElement>('meta[name=theme-color]').content = ora === 'sera' ? colori.notte : colori.muro; };
   const cambiaOra = async () => {
     if (inCambio) return; const nuova: Ora = ora === 'sera' ? 'giorno' : 'sera'; inCambio = true;
-    try { await palco.accendi(nuova); ora = nuova; cambio = adesso(); scriviOra(); suono.tac(0.6); } catch (e) { console.warn(e); } finally { inCambio = false; }
+    try { await palco.accendi(nuova); ora = nuova; cambio = adesso(); scriviOra(); suono.tocca('lampada'); } catch (e) { console.warn(e); } finally { inCambio = false; }
     sveglia();
   };
   tastoLuce.addEventListener('click', () => void cambiaOra()); scriviOra();
@@ -263,7 +263,7 @@ async function avvia() {
     if (p.mosso || annulla) return;
     const g = raggio(e), largo = e.pointerType === 'mouse' ? 0.004 : 0.014; if (attiva?.tocca?.(g) || suAttiva(g, largo)) return;
     const v = sotto(g, largo);
-    if (!v && suLogo(g)) { insegna.gira(); suono.tac(0.9); if (attiva) vai(null); return; } // il logo riporta alla scrivania
+    if (!v && suLogo(g)) { insegna.gira(); suono.tocca('logo'); if (attiva) vai(null); return; } // il logo riporta alla scrivania
     if (v === 'luce') void cambiaOra(); else if (v) { daFuoco = legami.find((x) => x.hash === `#${v.id}`) ?? null; vai(v.id, attiva ? '' : 'tocco'); } else if (attiva && !attiva.scatole.some((s) => colpisce(g, s, 0.05) < 9)) vai(null);
   };
   tela.addEventListener('pointerup', (e) => lascia(e)); tela.addEventListener('pointercancel', (e) => lascia(e, true));
