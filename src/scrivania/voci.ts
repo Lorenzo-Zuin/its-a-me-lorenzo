@@ -6,7 +6,7 @@ import * as fogli from './fogli';
 import type { Schermi, Sito } from './schermi';
 import { video } from './insegna';
 import { Tracciato } from './tracciato';
-import { trova } from '@/officina/segreti';
+import { dì, trova, trovato } from '@/officina/segreti';
 import { memoria } from '@/officina/memoria';
 import type { Razzo } from '@/officina/razzo';
 import { dice } from '@/testi/lingua';
@@ -24,7 +24,7 @@ export interface Voce {
   id: string; vista: Vista; scatole: [Terna, Terna][]; corpi?: Corpo[];
   prepara?(): Promise<void>;
   posa(q: number, t: number, ora: number): void;
-  sempre?(dt: number): void; tocca?(r: Raggio, quando: number): boolean; trascina?(dy: number): void; punta?(r: Raggio | null): boolean;
+  sempre?(dt: number): void; tocca?(r: Raggio): boolean; /** Alla pressione, prima ancora di sapere se è un tocco o un gesto. */ premi?(r: Raggio, quando: number): void; trascina?(dy: number): void; punta?(r: Raggio | null): boolean;
   /** Il dito che tiene un foglio: lo prende, lo muove, lo lascia. */
   prende?(r: Raggio): boolean; muove?(r: Raggio, dt: number): void; lascia?(annulla: boolean): void;
   q: number; t: number;
@@ -338,15 +338,19 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     const punti = [new Vec3(-0.659, 0.0905, 0.108), new Vec3(-0.711, 0.0905, 0.106)], manici = [new Vec3(0.41, 0.4, 0.84), new Vec3(-0.4, 0.4, 0.84)];
     const b = [pezzi.bacchetta_1!, pezzi.bacchetta_2!].map((m, i) => ({ m, casa: riposo(m), colpi: [] as number[], manico: manici[i]!.normalize().multiply(0.4046).add(punti[i]!) }));
     const anelli = [0, 1].map(() => { const p = palco.programma(glsl.anello, { uTempo: { value: 1 }, uForza: { value: 0 }, uSpesso: { value: 0.09 } }, { trasparente: true }), m = palco.piano(p, 0.2, 0.2, palco.scena, 2); m.position.set(-0.685, 0.0874, 0.095); return p; });
-    let partita = false, colpi: number[] = [];
+    let partita = false, colpi: number[] = [], prova = 0, provata = -99, griglia = -99;
     const suPelle = (g: Raggio | null) => { if (!g || g.d.y >= 0) return null; const t = (0.0874 - g.o.y) / g.d.y, x = g.o.x + g.d.x * t, z = g.o.z + g.d.z * t; return Math.hypot(x + 0.685, z - 0.095) < 0.128 ? x : null; };
     const batti = (i: number, fra: number) => { b[i]!.colpi.push(dati.adesso() + fra); window.dispatchEvent(new CustomEvent('rullante', { detail: { fra } })); };
+    const rispondi = (fra: number, battito: number) => { batti(0, fra); batti(1, fra + battito); window.setTimeout(() => trova('toc', t_('Le bacchette conoscono la risposta.', 'The sticks know the reply.')), (fra + battito) * 1000 + 250); };
     /** Cinque colpi col ritmo di «ammazza la vecchia»: gli intervalli stanno come 1, ½, ½, 1. Le bacchette rispondono con gli ultimi due. */
     const bussa = () => {
-      const n = colpi.slice(-5); if (n.length < 5) return; const lungo = n[4]! - n[0]!, battito = lungo / 3; if (lungo < 0.75 || lungo > 4.5) return;
-      if ([1, 0.5, 0.5, 1].some((q, i) => Math.abs((n[i + 1]! - n[i]!) / battito - q) > 0.24)) return;
-      colpi = []; batti(0, battito * 2); batti(1, battito * 3); window.setTimeout(() => trova('toc', t_('Le bacchette conoscono la risposta.', 'The sticks know the reply.')), battito * 3000 + 250);
+      const n = colpi.slice(-5); if (n.length < 5) return; const lungo = n[4]! - n[0]!, battito = lungo / 3, [a, b, c, d] = n.slice(1).map((x, i) => x - n[i]!) as [number, number, number, number]; if (lungo < 0.5 || lungo > 7) return;
+      // Conta la forma, non il metronomo: due intervalli lunghi ai lati, due corti in mezzo.
+      if (Math.min(a, d) < Math.max(b, c) * 1.15 || Math.max(a, d) > Math.min(a, d) * 2.2 || Math.max(b, c) > Math.min(b, c) * 2.2) return;
+      window.clearTimeout(prova); colpi = []; rispondi(battito * 2, battito);
     };
+    /** Chi batte a caso e poi si ferma sente il ritmo dalle bacchette, finché il segreto non è trovato. */
+    const suggerisci = () => { const o = dati.adesso(); if (voce.q < 0.8 || trovato('toc') || o - provata < 9 || o - griglia < 1.5) return; provata = o; colpi = []; dì(t_('Toc, toc-toc, toc, toc.', 'Knock, knock-knock, knock, knock.'), 5); [0.1, 0.6, 0.85, 1.1, 1.6].forEach((s, i) => batti(i % 2, s)); };
     const alza = (colpi: number[], ora: number) => {
       let h = 0.5 + Math.sin(ora * 1.7) * 0.03;
       for (const c of colpi) { const d = ora - c; if (d < 0) h = Math.min(h, misto(0, 1, esce(limita(-d / 0.13)))); else h = Math.min(h, 0.62 * esce(limita(d / 0.2)) + 0.001); if (d < 0 && d > -0.34 && d < -0.13) h = Math.max(h, 0.9); }
@@ -357,8 +361,9 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
       /** Le bacchette salgono sul rullante, battono quattro colpi e tornano giù: è l'inizio di ciò che fanno quando si apre. */
       comincia(ora) { [1.05, 1.22, 1.39, 1.56].forEach((s, i) => b[i % 2]!.colpi.push(ora + s)); },
       punta: (g) => voce.q > 0.8 && suPelle(g) !== null,
-      /** Un tocco sulla pelle è un colpo, con la bacchetta più vicina. Il ritmo si misura sull'ora del tocco, non su quando la pagina lo legge. */
-      tocca(g, quando) { const x = suPelle(g); if (voce.q < 0.8 || x === null) return false; batti(x > -0.685 ? 0 : 1, 0); colpi = [...colpi.slice(-7), quando]; bussa(); return true; },
+      tocca: (g) => voce.q > 0.8 && suPelle(g) !== null,
+      /** Una pressione sulla pelle è un colpo, con la bacchetta più vicina. Il ritmo si misura sull'ora della pressione, non su quando la pagina la legge. */
+      premi(g, quando) { const x = suPelle(g); if (voce.q < 0.8 || x === null) return; batti(x > -0.685 ? 0 : 1, 0); colpi = [...colpi.slice(-7), quando]; window.clearTimeout(prova); if (colpi.length > 4) prova = window.setTimeout(suggerisci, 1700); bussa(); },
       gia() { return this.c < 0 ? 0 : tratto(this.c, 0, 0.95) * (1 - tratto(this.c, 1.78, 2.68)); },
       cenno(_, f, ora) { const k = this.gia!() * f; if (k > this.q) this.posa(k, 0, ora); },
       posa(q, t, ora) {
@@ -376,9 +381,11 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         zona.value[3] = 1 - tratto(k, 0, 0.1);
       },
     };
+    // Lo stesso ritmo scritto nella griglia: vedi giochi/batteria.ts.
+    window.addEventListener('ritmo', (e) => { const { fra, battito } = (e as CustomEvent<{ fra: number; battito: number }>).detail; rispondi(fra + battito, battito); });
     window.addEventListener('colpo', (e) => {
       const { voci, fra } = (e as CustomEvent<{ voci: string[]; fra: number }>).detail, quando = dati.adesso() + fra;
-      if (voce.q < 0.5 || !voci.length) return;
+      if (voce.q < 0.5 || !voci.length) return; griglia = quando;
       if (voci.some((v) => v !== 'rullante')) b[0]!.colpi.push(quando);
       if (voci.includes('rullante') || (voci.includes('tom') && voci.length > 1)) b[1]!.colpi.push(quando);
     });

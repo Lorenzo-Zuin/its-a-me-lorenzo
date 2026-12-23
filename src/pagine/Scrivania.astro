@@ -45,8 +45,8 @@ const segreti = [
   { id: 'caffe', nome: t('Troppo caffè', 'Too much coffee'), dove: t('La tazza contiene quattro sorsi.', 'The mug holds four sips.') },
   { id: 'doppio', nome: t('Doppio', 'Doubles'), dove: t('Sul tappetino ci sono due dadi.', 'There are two dice on the desk mat.') },
   { id: 'rara', nome: t('Carta rara', 'Rare card'), dove: t('Ogni tanto, nel mazzo dei plugin, una carta è diversa.', 'Now and then one card in the plugin deck is different.') },
-  { id: 'toc', nome: t('Toc toc', 'Knock knock'), dove: t('Con la batteria aperta, il rullante si suona anche a mano. Se il ritmo è quello giusto, risponde.', 'With the drums open, the snare can be played by hand. Knock the right rhythm and it answers.') },
-  { id: 'epoche', nome: t('Cinquant’anni di grafica', 'Fifty years of graphics'), dove: t('Il codice più famoso dei videogiochi funziona anche qui. Con il dito, sulla barra in basso.', 'The most famous code in video games works here too. On a touch screen, use the bottom bar.') },
+  { id: 'toc', nome: t('Toc toc', 'Knock knock'), dove: t('Con la batteria aperta: toc, toc-toc, toc, toc. Con i clic sul rullante, oppure nella griglia: riga Rullante, caselle 1, 3, 4, 5 e 7, poi «Suona».', 'With the drums open: knock, knock-knock, knock, knock. Click it on the snare, or write it in the grid: Snare row, boxes 1, 3, 4, 5 and 7, then “Play”.') },
+  { id: 'epoche', nome: t('Cinquant’anni di grafica', 'Fifty years of graphics'), dove: t('Il codice Konami: ↑ ↑ ↓ ↓ ← → ← → B A sulla tastiera. Sul telefono il dito striscia nelle stesse direzioni sulla barra in basso, poi due tocchi.', 'The Konami code: ↑ ↑ ↓ ↓ ← → ← → B A on the keyboard. On a phone, swipe the same directions on the bottom bar, then tap twice.') },
 ];
 /** Le otto stelle, con ascensione retta e declinazione vere, viste dal polo: l'asse dal Carro alla Polare è verticale. */
 const cielo = [[206.9, 49.3], [201, 54.9], [193.5, 56], [183.9, 57], [178.5, 53.7], [165.5, 56.4], [165.9, 61.8], [38, 89.3]].map(([ar, dec]) => { const a = ((ar! - 186) * Math.PI) / 180, r = 90 - dec!; return [150 - Math.sin(a) * r * 5.6, 8 + Math.cos(a) * r * 2.5] as const; });
@@ -143,8 +143,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       {segreti.map((s, i) => <circle cx={cielo[i]![0]} cy={cielo[i]![1]} r="4.5" data-stella={s.id} />)}
     </svg>
     <p>{t('Sulla scrivania ci sono otto cose nascoste.', 'There are eight hidden things on the desk.')}</p>
-    <ul role="list">{segreti.map((s) => <li data-segreto={s.id} data-nome={s.nome}><b>{s.nome}</b><span>{s.dove}</span></li>)}</ul>
     <button type="button" class="tasto sobrio raggi-qui" popovertarget="segreti" popovertargetaction="hide" data-raggi aria-pressed="false">{t('Raggi X: di che cosa è fatta la scrivania', 'X-ray: what the desk is made of')}</button>
+    <ul role="list">{segreti.map((s) => <li data-segreto={s.id} data-nome={s.nome}><b>{s.nome}</b><span>{s.dove}</span></li>)}</ul>
   </div>
 
   {/* Senza il 3D: perché, e come provarci. */}
@@ -533,10 +533,12 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .viva .strumento:hover { background: var(--comando-su); } .viva .strumento:active { scale: 0.95; }
   .viva .strumento[aria-pressed='true'] { background: var(--comando-testo); color: var(--notte); }
   html[data-tutti] .stelle { color: #ffe2a0; }
+  /* Il contatore compare con il primo segreto, i raggi X quando sono trovati tutti. */
+  html:not([data-qualcuno]) .strumento.stelle, html:not([data-tutti]) .strumento.raggi, html:not([data-tutti]) .segreti .tasto.raggi-qui { display: none; }
   .viva .luce:hover { background: var(--comando-su); }
   .viva .luce:active { scale: 0.95; }
 
-  .viva .barra { position: fixed; z-index: 2; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 72px; padding: 0.6rem max(1.25rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) 1.25rem; background: var(--notte); color: var(--comando-testo); transition: opacity 0.35s, translate 0.5s var(--esce); }
+  .viva .barra { touch-action: none; position: fixed; z-index: 2; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 72px; padding: 0.6rem max(1.25rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) 1.25rem; background: var(--notte); color: var(--comando-testo); transition: opacity 0.35s, translate 0.5s var(--esce); }
   /* Non del tutto opaca: sopra una tela WebGL un piano opaco in basso fa sparire la stessa fascia in alto, in alcuni Chromium. */
   .pronta .barra { opacity: 0.999; }
   .viva .barra p { display: grid; font-size: 1rem; line-height: 1.3; font-weight: 400; }

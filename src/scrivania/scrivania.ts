@@ -267,7 +267,7 @@ async function avvia() {
   let premuto: (Gesto & { id: number; mosso: boolean; dito: boolean; su: boolean; nato: number }) | null = null, mx = 0, my = 0;
   /** Con la lente accesa il dito muove la lente e niente altro; il mouse continua a toccare. */
   const conLente = (e: PointerEvent) => { officina.raggi.sposta(e.clientX, e.clientY); return officina.raggi.acceso && e.pointerType !== 'mouse'; };
-  tela.addEventListener('pointerdown', (e) => { if (premuto) return; if (conLente(e)) { tela.setPointerCapture(e.pointerId); sveglia(); return; } tela.setPointerCapture(e.pointerId); const g = raggio(e), dito = e.pointerType !== 'mouse', v = sotto(g, dito ? 0.014 : 0.004); premuto = { ...comincia(e, e.timeStamp, lontano(g)), id: e.pointerId, mosso: false, dito, su: suAttiva(g, 0.014), nato: adesso() }; insegna.premuta = !suAttiva(g, 0.004) && !v && suLogo(g); if (v && v !== 'luce' && !cosa(v)) scalda(v.id); preso = attiva?.prende?.(g) ? attiva : null; if (!attiva) cercaFino = adesso() + 1.8; sveglia(); });
+  tela.addEventListener('pointerdown', (e) => { if (premuto) return; if (conLente(e)) { tela.setPointerCapture(e.pointerId); sveglia(); return; } tela.setPointerCapture(e.pointerId); const g = raggio(e), dito = e.pointerType !== 'mouse', v = sotto(g, dito ? 0.014 : 0.004); premuto = { ...comincia(e, e.timeStamp, lontano(g)), id: e.pointerId, mosso: false, dito, su: suAttiva(g, 0.014), nato: adesso() }; attiva?.premi?.(g, e.timeStamp / 1000); insegna.premuta = !suAttiva(g, 0.004) && !v && suLogo(g); if (v && v !== 'luce' && !cosa(v)) scalda(v.id); preso = attiva?.prende?.(g) ? attiva : null; if (!attiva) cercaFino = adesso() + 1.8; sveglia(); });
   tela.addEventListener('pointermove', (e) => {
     sveglia(); if (conLente(e)) return;
     if (e.pointerType === 'mouse') { if (!attiva) cercaFino = adesso() + 1.8; mx = (e.clientX / l) * 2 - 1; my = (e.clientY / a) * 2 - 1; if (!premuto) { const g = raggio(e); indica(attiva ? (attiva.punta?.(g) ? attiva : null) : sotto(g, 0.004)); insegna.sopra = !sopra && !suAttiva(g, 0.004) && suLogo(g); if (insegna.sopra) tela.style.cursor = 'pointer'; else if (!sopra) tela.style.cursor = ''; } }
@@ -289,7 +289,7 @@ async function avvia() {
     if (!premuto || e.pointerId !== premuto.id) return; const p = premuto; premuto = null; insegna.premuta = false; sveglia(); preso?.lascia!(annulla || !p.mosso); preso = null; if (e.pointerType === 'mouse') attiva?.punta?.(raggio(e));
     if (p.dito) indica(null); if (p.asse) molla(p, e.timeStamp, annulla);
     if (p.mosso || annulla) return;
-    const g = raggio(e), largo = e.pointerType === 'mouse' ? 0.004 : 0.014; if (attiva?.tocca?.(g, e.timeStamp / 1000) || suAttiva(g, largo)) return;
+    const g = raggio(e), largo = e.pointerType === 'mouse' ? 0.004 : 0.014; if (attiva?.tocca?.(g) || suAttiva(g, largo)) return;
     const v = sotto(g, largo);
     if (!v && suLogo(g)) { insegna.gira(); suono.tocca('logo'); if (attiva) vai(null); return; } // il logo riporta alla scrivania
     if (v === 'luce') premiLampada(); else if (cosa(v)) { v.tocca(g); cartello.textContent = v.nome; } else if (v) { daFuoco = legami.find((x) => x.hash === `#${v.id}`) ?? null; vai(v.id, attiva ? '' : 'tocco'); } else if (attiva && !attiva.scatole.some((s) => colpisce(g, s, 0.05) < 9)) vai(null);

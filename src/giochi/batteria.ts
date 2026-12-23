@@ -1,5 +1,6 @@
 import { faiSpazio } from '../suoni/musica';
 import { dice } from '../testi/lingua';
+import { trovato } from '../officina/segreti';
 
 const t_ = dice(document.documentElement.lang);
 
@@ -9,7 +10,7 @@ export default function batteria(el: HTMLElement) {
   const suona = el.querySelector<HTMLButtonElement>('[data-suona]')!, tempo = el.querySelector<HTMLInputElement>('[data-tempo]')!;
   const battiti = el.querySelector<HTMLElement>('[data-battiti]')!;
   let ctx: AudioContext | null = null, uscita: AudioNode, fruscio: AudioBuffer;
-  let acceso = false, colpo = 0, prossimo = 0, orologio = 0, disegno = 0;
+  let acceso = false, giri = 0, colpo = 0, prossimo = 0, orologio = 0, disegno = 0;
   let coda: { colpo: number; quando: number }[] = [];
 
   const prepara = () => {
@@ -52,16 +53,19 @@ export default function batteria(el: HTMLElement) {
     tom: (t) => tono(t, 190, 92, 0.32, 0.75),
   };
 
+  /** «Ammazza la vecchia» scritta sulla riga del rullante. Dopo un giro la batteria si ferma e le bacchette rispondono, la prima volta. */
+  const domanda = () => giri > 0 && document.documentElement.classList.contains('viva') && !trovato('toc') && voci.rullante!.map((x) => (x.getAttribute('aria-pressed') === 'true' ? 'x' : '-')).join('') === 'x-xxx-x-';
   const passo = () => 60 / Number(tempo.value) / 2; // ottavi
   const programma = () => {
     while (prossimo < ctx!.currentTime + 0.12) {
+      if (colpo === 0 && domanda()) { window.dispatchEvent(new CustomEvent('ritmo', { detail: { fra: prossimo - ctx!.currentTime, battito: passo() * 2 } })); ferma(); return; }
       const ora = Object.keys(voci).filter((n) => voci[n]![colpo]!.getAttribute('aria-pressed') === 'true');
       for (const n of ora) SUONI[n]!(prossimo);
       // Sulla scrivania le bacchette battono insieme al suono.
       window.dispatchEvent(new CustomEvent('colpo', { detail: { voci: ora, fra: prossimo - ctx!.currentTime } }));
       coda.push({ colpo, quando: prossimo });
       prossimo += passo();
-      colpo = (colpo + 1) % 8;
+      colpo = (colpo + 1) % 8; if (!colpo) giri++;
     }
   };
   const segna = (n: number) => { for (const b of Object.values(voci)) b.forEach((x, i) => x.classList.toggle('ora', i === n)); };
@@ -84,9 +88,9 @@ export default function batteria(el: HTMLElement) {
     suona.textContent = t_('Ferma', 'Stop'); suona.setAttribute('aria-pressed', 'true');
     await c.resume();
     if (!acceso) return;
-    colpo = 0; prossimo = c.currentTime + 0.06;
-    programma();
+    colpo = giri = 0; prossimo = c.currentTime + 0.06;
     orologio = window.setInterval(programma, 30);
+    programma();
     mostra();
   };
 
