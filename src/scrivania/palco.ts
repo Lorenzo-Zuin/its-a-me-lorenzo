@@ -52,6 +52,8 @@ export class Palco {
   }
 
   programma(fragment: string, uniforms: Record<string, unknown>, o: { trasparente?: boolean; vertex?: string; cull?: number | false; scrivi?: boolean; prova?: boolean } = {}) {
+    // Un foglio con gli angoli tondi segna la sua profondità solo dove c'è: gli angoli vuoti altrimenti cancellano il foglio dietro.
+    if (o.trasparente && o.scrivi) fragment = fragment.replace(/\}\s*$/, 'if (colore.a < .004) discard; }');
     const p = new Program(this.gl, { vertex: o.vertex ?? glsl.vertice, fragment, uniforms: { uOra: this.ora, uBuio: this.buio, ...uniforms }, transparent: !!o.trasparente, cullFace: (o.cull ?? false) as never, depthWrite: o.scrivi ?? !o.trasparente, depthTest: o.prova ?? true });
     if (o.trasparente) p.setBlendFunc(this.gl.ONE, this.gl.ONE_MINUS_SRC_ALPHA);
     return p;
