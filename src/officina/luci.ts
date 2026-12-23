@@ -7,7 +7,7 @@ import { comune, testa } from '@/scrivania/ombreggiatori';
 const SOLE = 'normalize(vec3(-2.2, 2.3, 1.))';
 
 /** `n`: la normale, `o`: verso chi guarda, `lucido`: quanto riflette. La tinta è luce, non colore di pagina. */
-const accesa = `
+export const accesa = `
 uniform vec3 uLampada, cameraPosition;
 vec3 illumina(vec3 tinta, vec3 m, vec3 n, float lucido, float punta) {
   vec3 o = normalize(cameraPosition - m), sole = ${SOLE}, l = uLampada - m; float d = length(l); l /= d;

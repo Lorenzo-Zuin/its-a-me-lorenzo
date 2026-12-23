@@ -1,6 +1,6 @@
 import type { Terna } from './geometria';
 import * as glsl from './ombreggiatori';
-import { Geometry, LAMPADINA, Mat4, Mesh, Quat, Transform, Vec3, giraX, giraY, giraZ, lungoX, per, verso, type Palco, type Program, type Texture } from './palco';
+import { Geometry, LAMPADINA, Mat3, Mat4, Mesh, Quat, Transform, Vec3, giraX, giraY, giraZ, lungoX, per, verso, type Palco, type Program, type Texture } from './palco';
 import { Inseguitore, esce, limita, liscia, misto, morbida, rimbalza, tratto } from './moto';
 import * as fogli from './fogli';
 import type { Schermi, Sito } from './schermi';
@@ -8,6 +8,7 @@ import { video } from './insegna';
 import { Tracciato } from './tracciato';
 import { dì, trova, trovato } from '@/officina/segreti';
 import { memoria } from '@/officina/memoria';
+import { papera } from '@/officina/papera';
 import type { Razzo } from '@/officina/razzo';
 import { dice } from '@/testi/lingua';
 import colori from '@/marchio/colori.json';
@@ -544,27 +545,78 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     };
   })();
 
-  // ---- Ramen: le bacchette tirano su gli spaghetti, oppure si solleva l'ingrediente scelto nel pannello ------------------------
+  // ---- Ramen: le bacchette prendono ciò che è scelto nel pannello, un pezzo alla volta, e lo tengono sollevato -------------------
   const giappone = ((): Voce & { scelta: number } => {
-    const { ciotola } = B, C = new Vec3((ciotola![0][0] + ciotola![1][0]) / 2, 0, (ciotola![0][2] + ciotola![1][2]) / 2), PIANO = 0.0505, alto = 42 * G;
-    // I pezzi di ogni scheda, dopo gli spaghetti. `lato`: di quanto si spostano dal centro quando si sollevano.
-    const parti = [['uovo_1', 1], ['uovo_2', 1], ['chashu_1', 2], ['chashu_2', 2], ['naruto_1', 3], ['naruto_2', 3], ['nori_1', 4], ['nori_2', 4], ['negi', 5]].map(([n, di], _i, tutti) => {
-      const m = pezzi[n as string]!, c = corpo(m), soli = tutti.filter((x) => x[1] === di), k = soli.findIndex((x) => x[0] === n), largo = c.a[0] - c.da[0];
-      return { m, di: di as number, casa: riposo(m), r: Math.max(largo, c.a[2] - c.da[2]) / 2, su: 0, lato: (k - (soli.length - 1) / 2) * (largo * 1.1 + 0.006), dopo: k, raggio: Math.hypot(...c.a.map((x, j) => x - c.da[j]!)) / 2 };
+    const { ciotola } = B, C = new Vec3((ciotola![0][0] + ciotola![1][0]) / 2, 0, (ciotola![0][2] + ciotola![1][2]) / 2), PIANO = 0.0505, alto = 42 * G, SU = new Vec3(0, 1, 0), OCCHIO = new Vec3(0, Math.sin(alto), Math.cos(alto));
+    const somma = (a: Vec3, b: Vec3, k = 1) => new Vec3().copy(b).multiply(k).add(a), via = (a: Vec3, b: Vec3, k: number) => new Vec3().copy(a).lerp(b, k);
+    /** La parte di `a` perpendicolare a `d`; il giro che porta una coppia di direzioni perpendicolari su un'altra. */
+    const retto = (a: Vec3, d: Vec3) => somma(a, d, -a.dot(d)).normalize(), base3 = (x: Vec3, y: Vec3) => new Quat().fromMatrix3(new Mat3(...x, ...y, ...new Vec3().cross(x, y)));
+    const gira = (x: Vec3, y: Vec3, a: Vec3, b: Vec3) => per(base3(a, b), base3(x, y).inverse());
+
+    // I pezzi di ogni scheda, dopo gli spaghetti. Le bacchette prendono il secondo di ogni coppia, che sta davanti o sopra; l'altro resta lì.
+    const parti = [['uovo_1', 1], ['uovo_2', 1], ['chashu_1', 2], ['chashu_2', 2], ['naruto_1', 3], ['naruto_2', 3], ['nori_1', 4], ['nori_2', 4], ['negi', 5]].map(([n, di]) => {
+      const m = pezzi[n as string]!, c = corpo(m);
+      return { m, di: di as number, casa: riposo(m), r: Math.max(c.a[0] - c.da[0], c.a[2] - c.da[2]) / 2, raggio: Math.hypot(...c.a.map((x, j) => x - c.da[j]!)) / 2 };
     });
     const aste = [pezzi.hashi_1!, pezzi.hashi_2!].map((m) => ({ m, casa: riposo(m) })), LUNGA = 0.206;
+
+    /**
+     * Una presa. `p` è il punto fra le due bacchette, `d` va dalla punta all'impugnatura, `n` è la faccia di ciò che tengono; i valori con
+     * la k sono quelli in aria. Le fette stanno fra una bacchetta sopra e una sotto (`piatta`), il resto fra due bacchette affiancate.
+     * `stretta`: metà della distanza fra le bacchette chiuse; `oltre`: quanto le punte superano la presa.
+     */
+    interface Presa { p: Vec3; d: Vec3; n: Vec3; pk: Vec3; dk: Vec3; nk: Vec3; piatta: boolean; stretta: number; oltre: number; pezzo?: { m: Mesh; casa: ReturnType<typeof riposo>; e: Vec3; n: Vec3; p: Vec3 } }
+    const prese: Presa[] = [];
+    const ferri = (x: number, y: number, z: number) => new Vec3(x, y, z).normalize(), D = ferri(0.66, 0.4, 0.6), DK = ferri(0.85, 0.40, 0.30);
+    prese[0] = { p: v3([C.x - 0.020, PIANO + 0.004, C.z + 0.041]), d: D, n: retto(SU, D), pk: v3([C.x - 0.010, PIANO + 0.077, C.z + 0.032]), dk: ferri(0.72, 0.38, 0.56), nk: SU, piatta: false, stretta: 0.0036, oltre: 0.027 };
+    for (const [nome, di, d, dentro, piatta, mezzo] of [['uovo_2', 1, ferri(0.88, 0.44, 0.19), 0.12, false, 0], ['chashu_2', 2, D, 0.70, true, 0], ['naruto_2', 3, ferri(0.6, 0.52, 0.55), 0.62, true, 0], ['nori_2', 4, ferri(0.92, 0.34, 0.18), 0.68, true, 0.0006]] as const) {
+      const m = pezzi[nome]!, casa = riposo(m), c = corpo(m), v = m.geometry.attributes.position!.data as Float32Array, indietro = new Quat().copy(casa.g).inverse(), centro = v3(c.a.map((x, i) => (x + c.da[i]!) / 2)), asse = di === 4 ? 2 : 1; // il lato sottile: il nori è modellato in piedi
+      const nl = new Vec3(0, 0, 0); nl[asse] = 1; if (new Vec3().copy(nl).applyQuaternion(casa.g).dot(OCCHIO) < 0) nl[asse] = -1; const n = new Vec3().copy(nl).applyQuaternion(casa.g), e = retto(new Vec3().copy(d).applyQuaternion(indietro), nl), l = new Vec3().cross(e, nl);
+      // Quanto è largo il pezzo da quella parte, e lì quanto è alto e quanto è spesso.
+      let bordo = 0; const punti = Array.from({ length: v.length / 3 }, (_, i) => somma(v3(v.subarray(i * 3, i * 3 + 3)), centro, -1)); for (const q of punti) if (Math.abs(q.dot(l)) < 0.004) bordo = Math.max(bordo, q.dot(e));
+      const p = new Vec3().copy(e).multiply(bordo * dentro); let fianco = 0, qui = 0, quanti = 0; for (const q of punti) { if (Math.abs(q.dot(e) - bordo * dentro) < 0.004) fianco = Math.max(fianco, Math.abs(q.dot(l))); const via = somma(q, p, -1); via[asse] = 0; if (mezzo && via.len() < 0.005) { qui += q[asse]; quanti++; } }
+      p[asse] = quanti ? qui / quanti : 0; p.add(centro); if (di === 1) p.y = c.a[1] - 0.0052;
+      const spesso = mezzo || (c.a[asse]! - c.da[asse]!) / 2, dk = DK, nk = retto(OCCHIO, dk), pw = new Vec3().copy(p).applyQuaternion(casa.g).add(casa.p);
+      prese[di] = { p: pw, d, n: retto(n, d), pk: somma(v3([C.x - 0.004, 0.139, C.z + 0.026]), dk, bordo * dentro), dk, nk, piatta, stretta: piatta ? spesso + 0.0015 : fianco * 0.93 + 0.0016, oltre: piatta ? 0.011 : 0.022, pezzo: { m, casa, e, n: nl, p } };
+    }
+
+    // Gli anelli del cipollotto sono un pezzo solo: qui ognuno torna da sé. Quelli più vicini alla presa salgono, chi sta su una fetta la segue.
+    const anelli = (() => {
+      const m = pezzi.negi!, g = m.geometry, x = g.attributes.position!.data as Float32Array, idx = g.attributes.index!.data as Uint16Array, casa = Float32Array.from(x), capo = Array.from({ length: x.length / 3 }, (_, i) => i), stessi = new Map<string, number>();
+      const radice = (i: number): number => { while (capo[i] !== i) i = capo[i] = capo[capo[i]!]!; return i; }, unisci = (a: number, b: number) => { capo[radice(a)] = radice(b); };
+      for (let i = 0; i < capo.length; i++) { const k = [0, 1, 2].map((j) => Math.round(casa[i * 3 + j]! * 2e5)).join(); const y = stessi.get(k); if (y === undefined) stessi.set(k, i); else unisci(i, y); }
+      for (let i = 0; i < idx.length; i += 3) { unisci(idx[i]!, idx[i + 1]!); unisci(idx[i]!, idx[i + 2]!); }
+      const gruppi = new Map<number, number[]>(); capo.forEach((_, i) => { const r = radice(i); if (!gruppi.has(r)) gruppi.set(r, []); gruppi.get(r)!.push(i); });
+      const tutti = [...gruppi.values()].map((v) => { const c = new Vec3(); for (const i of v) c.add(v3(casa.subarray(i * 3, i * 3 + 3))); c.multiply(1 / v.length).applyQuaternion(m.quaternion).add(m.position); return { v, c, con: 0, posto: new Vec3() }; });
+      for (const a of tutti) for (const di of [1, 2, 3]) { const { m: p, casa: k } = prese[di]!.pezzo!, q = somma(a.c, k.p, -1).applyQuaternion(new Quat().copy(k.g).inverse()), b = corpo(p); if (Math.hypot((2 * q.x - b.a[0] - b.da[0]) / (b.a[0] - b.da[0]), (2 * q.z - b.a[2] - b.da[2]) / (b.a[2] - b.da[2])) < 0.94 && q.y > b.a[1] - 0.002 && q.y < b.a[1] + 0.006) { a.con = di; a.posto = q; } }
+      const liberi = tutti.filter((a) => !a.con), folla = (a: (typeof tutti)[number]) => liberi.filter((b) => somma(a.c, b.c, -1).len() < 0.009).length, centro = liberi.reduce((x, y) => (folla(y) > folla(x) ? y : x)).c, lontano = (a: (typeof tutti)[number]) => somma(a.c, centro, -1).len() - 1.6 * a.c.y, presi = [...liberi].sort((a, b) => lontano(a) - lontano(b)).slice(0, 14);
+      presi.forEach((a, i) => { a.con = 5; const t = i * 2.4, r = 0.0082 * Math.sqrt((i + 0.5) / presi.length); a.posto = new Vec3(Math.cos(t) * r * 1.35, Math.sin(t) * r + 0.001, ((i % 3) - 1) * 0.0019); });
+      const p = new Vec3(); let mosso = false;
+      /** `quanto` (0-1): quanto gli anelli di quella presa seguono le bacchette, o la fetta. */
+      const segui = (di: number, quanto: number, dove: (posto: Vec3) => Vec3, giro: Quat) => {
+        if (quanto <= 0 && !mosso) return; mosso = quanto > 0; const nudo = new Quat(), g_ = nudo.slerp(giro, quanto), dentro = new Quat().copy(m.quaternion).inverse();
+        for (const a of tutti) { const mio = a.con === di, c = mio ? via(a.c, dove(a.posto), quanto) : a.c; for (const i of a.v) { if (!mio || quanto <= 0) { x[i * 3] = casa[i * 3]!; x[i * 3 + 1] = casa[i * 3 + 1]!; x[i * 3 + 2] = casa[i * 3 + 2]!; continue; } p.copy(v3(casa.subarray(i * 3, i * 3 + 3))).applyQuaternion(m.quaternion).add(m.position).sub(a.c).applyQuaternion(g_).add(c).sub(m.position).applyQuaternion(dentro); x[i * 3] = p.x; x[i * 3 + 1] = p.y; x[i * 3 + 2] = p.z; } }
+        g.attributes.position!.needsUpdate = true;
+      };
+      return { centro, segui };
+    })();
+    prese[5] = { p: somma(anelli.centro, SU, 0.001), d: ferri(0.6, 0.62, 0.5), n: retto(SU, ferri(0.6, 0.62, 0.5)), pk: v3([C.x + 0.002, 0.132, C.z + 0.030]), dk: ferri(0.74, 0.44, 0.5), nk: retto(SU, ferri(0.74, 0.44, 0.5)), piatta: false, stretta: 0.0052, oltre: 0.011 };
+
     const N = glsl.FILI, M = 52, K = 8, pos = new Float32Array(N * (M + 1) * (K + 1) * 3), idx: number[] = [];
     for (let n = 0, v = 0; n < N; n++) for (let i = 0; i <= M; i++) for (let k = 0; k <= K; k++, v++) { pos.set([lungoFilo(i / M), (k / K) * Math.PI * 2, n], v * 3); if (i && k) { const q = v, p = v - K - 1; idx.push(p - 1, q - 1, q, p - 1, q, p); } }
-    const u = { uPresa: { value: [0, 0, 0] as number[] }, uAsta: { value: [1, 0, 0] as number[] }, uPiede: { value: [C.x - 0.02, PIANO, C.z + 0.034] }, uTempo: { value: 0 }, uTeso: { value: 0 }, uLampada: { value: LAMPADINA }, uOcchio: { value: [0, 0, 0] as number[] } };
+    const u = { uPresa: { value: [0, 0, 0] as number[] }, uAsta: { value: [1, 0, 0] as number[] }, uPiede: { value: [prese[0].p.x, PIANO, prese[0].p.z] }, uTempo: { value: 0 }, uTeso: { value: 0 }, uLampada: { value: LAMPADINA }, uOcchio: { value: [0, 0, 0] as number[] } };
     const fili = new Mesh(palco.gl, { geometry: new Geometry(palco.gl, { position: { size: 3, data: pos }, index: { data: new Uint16Array(idx) } }), program: palco.programma(glsl.spaghetti, u, { vertex: glsl.verticeSpaghetti }), frustumCulled: false });
     fili.setParent(palco.scena); fili.visible = false;
-    let scelta = 0, fase = 0;
-    /** Le bacchette in funzione del tempo: si alzano, scendono nel brodo, stringono e risalgono con gli spaghetti. */
+    /** `chi` è ciò che le bacchette stanno prendendo; cambia solo quando sono di nuovo ferme sopra la ciotola. */
+    let scelta = 0, chi = 0, fase = 0; const PRONTE = 0.85, SOPRA = v3([C.x + 0.006, PIANO + 0.072, C.z + 0.026]);
+    /** Le bacchette in funzione del tempo: si alzano, scendono, stringono e risalgono con ciò che hanno preso. */
     const pose = (ora: number) => {
-      const giu = morbida(tratto(fase, 0.85, 1.4)), tira = morbida(tratto(fase, 1.6, 2.7)), y = PIANO + misto(misto(0.05, 0.0025, giu), 0.074 + Math.sin(ora * 1.3) * 0.0022, tira);
-      const punta = v3([C.x + misto(-0.02, -0.012, tira), y, C.z + misto(0.034, 0.03, tira)]), d = v3([0.66, 0.4 + Math.sin(ora * 1.3 + 0.6) * 0.008 * tira, 0.6]).normalize(), w = new Vec3().cross(new Vec3(0, 1, 0), d).normalize();
-      const apre = misto(0.0125, 0.0042, morbida(tratto(fase, 1.3, 1.6)));
-      return { tira, giu, punta, d, bacchette: [-1, 1].map((l) => { const da = new Vec3().copy(punta).add(new Vec3().copy(w).multiply(l * apre)).sub(new Vec3().copy(d).multiply(0.02)), a = new Vec3().copy(punta).add(new Vec3().copy(d).multiply(LUNGA - 0.02)).add(new Vec3().copy(w).multiply(l * 0.0115)); return { da, d: a.sub(da) }; }) };
+      const x = prese[chi]!, giu = morbida(tratto(fase, PRONTE, 1.24)), entra = morbida(tratto(fase, 1.12, 1.44)), stringe = morbida(tratto(fase, 1.4, 1.62)), tira = morbida(tratto(fase, 1.62, 2.7)), mossa = tira * Math.sin(ora * 1.3);
+      // Le fette si prendono di lato, infilando una bacchetta sotto; il resto dall'alto.
+      const arrivo = x.piatta ? somma(x.p, x.d, 0.034) : somma(x.p, SU, 0.028), p = via(via(via(SOPRA, arrivo, giu), x.p, entra), x.pk, tira); p.y += mossa * 0.0022;
+      const d = via(via(D, x.d, giu), x.dk, tira); d.y += Math.sin(ora * 1.3 + 0.6) * 0.010 * tira; d.normalize(); const n = retto(via(via(SU, x.n, giu), x.nk, tira), d), fianco = new Vec3().cross(d, n);
+      const torce = x.piatta ? giu * Math.PI / 2 : 0, lato = somma(new Vec3().copy(fianco).multiply(Math.cos(torce)), n, Math.sin(torce)), apre = misto(misto(0.0105, x.stretta + 0.0055, giu), x.stretta, stringe), mano = misto(0.0115, Math.max(0.0095, x.stretta * 0.72), stringe);
+      return { tira, stringe, p, d, n, bacchette: [-1, 1].map((l) => { const presa = somma(p, lato, l * apre), dir = somma(somma(p, d, LUNGA - x.oltre), lato, l * mano).sub(presa).normalize(); return { da: somma(presa, dir, -x.oltre), d: dir }; }) };
     };
     const ombreggia = () => {
       // Ogni ingrediente fa ombra sul brodo: netta quando è appoggiato, larga e leggera quando è in alto.
@@ -594,27 +646,27 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
         return chi;
       },
       posa(q, _t, ora) {
-        if (q <= 0) fase = 0; const k = morbida(limita(q)), { tira, bacchette, punta, d } = pose(ora), prende = morbida(tratto(fase, 0.15, 0.85)) * k;
+        if (q <= 0) { fase = 0; chi = scelta; } const k = morbida(limita(q)), { tira, stringe, bacchette, p, d, n } = pose(ora), prende = morbida(tratto(fase, 0.15, PRONTE)) * k, tiene = stringe * k;
         aste.forEach((s, i) => {
           const b = bacchette[i]!, da = new Vec3().copy(s.casa.p).lerp(b.da, prende); da.y += Math.sin(prende * Math.PI) * 0.03;
           s.m.position.copy(da); s.m.quaternion.copy(s.casa.g).slerp(lungoX(b.d), prende).normalize();
           const dir = new Vec3(LUNGA, 0, 0).applyQuaternion(s.m.quaternion); ombre.sotto(da.x + dir.x * 0.78, da.z + dir.z * 0.78, da.y + dir.y * 0.7, 0.07, 0.007, Math.atan2(-dir.z, dir.x), (1 - zona.value[7]!) * 0.7);
         });
         zona.value[7] = 1 - tratto(prende, 0, 0.1);
-        // Gli spaghetti seguono la punta delle bacchette; sotto il pelo del brodo non si vedono.
-        fili.visible = fase > 1.35 && prende > 0.02; u.uPresa.value = [punta.x, misto(PIANO - 0.012, punta.y, k), punta.z]; u.uAsta.value = [d.x, d.y, d.z]; u.uTeso.value = tira; u.uTempo.value = ora; u.uOcchio.value = [...palco.camera.position];
-        u.uPiede.value = [C.x - 0.018, PIANO, C.z + 0.033];
-        const piede = palco.macchie.value[9]!; piede[0] = u.uPiede.value[0]!; piede[1] = u.uPiede.value[2]!; piede[2] = 0.021; piede[3] = 0.3 * tira * k;
-        for (const p of parti) {
-          const s = morbida(p.su) * k, su = v3([C.x + p.lato, 0.128 + Math.sin(ora * 1.2 + p.dopo) * 0.0018 * s, C.z + 0.03]), gira = per(verso(Math.sin(ora * 0.7 + p.dopo) * 0.10, alto + 0.06 + Math.sin(ora * 0.9 + p.dopo) * 0.05), DRITTI[p.di]!);
-          porta(p.m, p.casa.p, p.casa.g, su, gira, s, 0.012); const z = misto(1, INGRANDITI[p.di]!, s); p.m.scale.set(z, z, z);
-        }
+        // Gli spaghetti passano sopra le bacchette; sotto il pelo del brodo non si vedono.
+        fili.visible = chi === 0 && fase > 1.35 && prende > 0.02; u.uPresa.value = [p.x, misto(PIANO - 0.012, p.y, k), p.z]; u.uAsta.value = [d.x, d.y, d.z]; u.uTeso.value = tira; u.uTempo.value = ora; u.uOcchio.value = [...palco.camera.position];
+        const piede = palco.macchie.value[9]!; piede[0] = prese[0]!.p.x; piede[1] = prese[0]!.p.z; piede[2] = 0.021; piede[3] = chi === 0 ? 0.3 * tira * k : 0;
+        for (const x of parti) { x.m.position.copy(x.casa.p); x.m.quaternion.copy(x.casa.g); }
+        // Il pezzo preso si gira quanto basta per stare di piatto fra le bacchette, e da lì le segue.
+        const x = prese[chi]!.pezzo, giro = x ? gira(x.e, x.n, d, n) : new Quat();
+        if (x) { x.m.quaternion.slerp(giro, tiene).normalize(); const fermo = new Vec3().copy(x.p).applyQuaternion(x.casa.g).add(x.casa.p); x.m.position.copy(via(fermo, p, tiene)).sub(new Vec3().copy(x.p).applyQuaternion(x.m.quaternion)); }
+        const fianco = new Vec3().cross(d, n); anelli.segui(chi, chi ? tiene : 0, x ? (a) => new Vec3().copy(a).applyQuaternion(x.m.quaternion).add(x.m.position) : (a) => somma(somma(somma(p, d, a.x), n, a.y), fianco, a.z), x ? per(giro, new Quat().copy(x.casa.g).inverse()) : giro);
         ombreggia();
       },
       sempre(dt) {
         if (this.q <= 0) return;
-        const mangia = scelta === 0 && this.t > 0.35; fase = limita(fase + (mangia ? dt : -dt * 2.1), 0, 2.8);
-        for (const p of parti) { const meta = scelta === p.di && this.t > 0.5 ? 1 : 0; p.su = limita(p.su + (meta ? dt / 0.75 : -dt / 0.55)); }
+        const via = this.t > 0.35 && chi === scelta; fase = limita(fase + (via ? dt * (chi ? 1.15 : 1) : -dt * 2.1), this.t > 0.35 ? Math.min(fase, PRONTE) : 0, 2.8);
+        if (chi !== scelta && fase <= PRONTE) chi = scelta;
       },
     } as Voce & { scelta: number; colpita(g: Raggio): number };
   })();
@@ -676,12 +728,10 @@ export function crea(palco: Palco, ombre: Ombre, schermi: Schermi, dati: { siti:
     } as Lego;
   })();
 
-  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, giappone, lego, contatti];
+  return [bucklet, docs, zenit, napkin, plugin, musica, batteria, chi, giappone, lego, contatti, papera(palco, ombre, base, dati.suona)];
 }
 /** Dove cadono i giri di un filo: un terzo sta nella curva sopra le bacchette, che ne occupa solo un ottavo. */
 const lungoFilo = (x: number) => { const a = x - 0.5, b = Math.abs(a); return 0.5 + Math.sign(a) * (b < 1 / 6 ? b * 0.36 : 0.06 + (b - 1 / 6) * 1.32); };
-/** Come si gira ogni ingrediente per farsi vedere, e quanto si ingrandisce. Il primo posto è degli spaghetti. */
-const DRITTI = [0, 0, 0, 0, -78, 0].map((x) => giraX(x * G)), INGRANDITI = [1, 1.35, 1.35, 1.5, 1.15, 1.7];
 /** Quanto sono luminosi gli schermi a riposo: di sera meno. */
 export const luceSchermo = { value: 1 };
 /** Quanta luce prende la carta bianca del biglietto: la aggiorna il ciclo insieme all'ora. */

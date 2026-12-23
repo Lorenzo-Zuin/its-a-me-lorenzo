@@ -6,7 +6,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /font/*
   Cache-Control: public, max-age=31536000, immutable
-# Geometria, luci e immagini vanno cambiate insieme: il browser chiede sempre se sono ancora buone.
+# Geometria, luci e immagini vanno cambiate insieme. Le chiede la pagina con la versione nell'indirizzo (astro.config.mjs): se Cloudflare
+# o il browser tengono una copia più a lungo di quanto scritto qui, resta valida solo per la versione vecchia.
 /scrivania/*
   Cache-Control: public, max-age=0, must-revalidate
 /musica/*

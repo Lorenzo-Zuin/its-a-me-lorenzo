@@ -1,4 +1,4 @@
-import { Camera, Geometry, Mat4, Mesh, Program, Quat, Renderer, Texture, Transform, Vec3, type OGLRenderingContext } from 'ogl';
+import { Camera, Geometry, Mat3, Mat4, Mesh, Program, Quat, Renderer, Texture, Transform, Vec3, type OGLRenderingContext } from 'ogl';
 import { leggi, prendi, ritaglia, type Modello, type Pezzo, type Terna } from './geometria';
 import * as glsl from './ombreggiatori';
 import { Insegna, lineare, video } from './insegna';
@@ -37,7 +37,7 @@ export class Palco {
     this.camera = new Camera(gl, { fov: 36, near: 0.05, far: 7 });
     this.vuota = new Texture(gl, { image: new Uint8Array([0, 0, 0, 255]), width: 1, height: 1, generateMipmaps: false, flipY: false });
     this.piana = new Geometry(gl, { position: { size: 3, data: new Float32Array([-0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5]) }, uv: { size: 2, data: new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]) }, index: { data: new Uint16Array([0, 1, 2, 0, 2, 3]) } });
-    for (const o of ['giorno', 'sera'] as const) this.luce[o] = Object.fromEntries(['atlante', 'luce', 'muro', 'mensola'].map((n) => [n, { value: this.vuota }]));
+    for (const o of ['giorno', 'sera'] as const) this.luce[o] = Object.fromEntries(['atlante', 'luce', 'muro', 'mensola', 'ramen'].map((n) => [n, { value: this.vuota }]));
   }
 
   /** Un nome da solo sta nella cartella della scrivania, un nome con la sua strada vale così com'è. */
@@ -106,11 +106,11 @@ export class Palco {
     return [0, 1].map((k) => ((uv[b * 2 + k]! - uv[a * 2 + k]!) * z2 - (uv[c * 2 + k]! - uv[a * 2 + k]!) * z1) / det * d);
   }
 
-  /** Le quattro immagini di una luce: oggetti, piano, muro e mensola. */
+  /** Le cinque immagini di una luce: oggetti, piano, muro, mensola e ramen. */
   accendi(o: Ora) {
     return (this.carica[o] ??= (async () => {
-      const [a, l, m, s] = await Promise.all([this.immagine(`oggetti-${o}-${this.fine ? 4 : 2}.webp`), this.immagine(`luce-${o}.webp`), this.immagine(`muro-${o}.webp`), this.immagine(`mensola-${o}-${this.fine ? 2 : 1}.webp`)]);
-      this.luce[o].atlante!.value = a; this.luce[o].luce!.value = l; this.luce[o].muro!.value = m; this.luce[o].mensola!.value = s;
+      const [a, l, m, s, r] = await Promise.all([this.immagine(`oggetti-${o}-${this.fine ? 4 : 2}.webp`), this.immagine(`luce-${o}.webp`), this.immagine(`muro-${o}.webp`), this.immagine(`mensola-${o}-${this.fine ? 2 : 1}.webp`), this.immagine(`ramen-${o}-${this.fine ? 2 : 1}.webp`)]);
+      this.luce[o].atlante!.value = a; this.luce[o].luce!.value = l; this.luce[o].muro!.value = m; this.luce[o].mensola!.value = s; this.luce[o].ramen!.value = r;
     })().catch((e) => { this.carica[o] = null; throw e; }));
   }
 
@@ -136,15 +136,17 @@ export class Palco {
     const fermo = { uSegno: insegna.segno, uGiro: { value: [-0.07, 0.07] }, uTinte: { value: [colori.chiaro.dietro, colori.chiaro.centro, colori.chiaro.davanti, colori.chiaro.davanti].map(lineare) } };
     const { tessera } = colori, stampato = { ...fermo, uTinte: { value: [tessera.dietro, tessera.centro, tessera.davanti, colori.muro].map(lineare) } };
     const rapporto = (a: string, b: string) => { const q = lineare(b); return lineare(a).map((x, i) => x / q[i]!); };
+    // Gli ingredienti prendono solo l'ombra delle bacchette: quella che si fanno fra loro è già nell'immagine.
+    const ramen = (macchie: { value: number[][] }) => this.programma(glsl.brodo, { ...scatola, uGiorno: g.ramen, uSera: s.ramen, uMacchie: macchie, uAste: this.aste, uAlte: this.alte }, { vertex: glsl.verticeTimbro }), ingredienti = ramen({ value: this.macchie.value.map(() => [0, 0, 1, 0]) });
     const speciali: Record<string, Program> = {
-      muro, piano: piano(0), tappeto: piano(1), coni, portatile: this.programma(glsl.tastiera, { ...scatola, uTasti: this.tasti }, { vertex: glsl.verticeTimbro }), brodo: this.programma(glsl.brodo, { ...scatola, uMacchie: this.macchie, uAste: this.aste, uAlte: this.alte }, { vertex: glsl.verticeTimbro }),
+      muro, piano: piano(0), tappeto: piano(1), coni, portatile: this.programma(glsl.tastiera, { ...scatola, uTasti: this.tasti }, { vertex: glsl.verticeTimbro }), brodo: ramen(this.macchie),
       tazza: this.programma(glsl.tazza, { ...scatola, ...fermo, uCaffe: this.caffe }, { vertex: glsl.verticeTimbro }), quaderno_copertina: this.programma(glsl.copertina, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }),
       biglietto: this.programma(glsl.biglietto, { ...scatola, ...stampato }, { vertex: glsl.verticeTimbro }),
       tovagliolo: this.programma(glsl.tovagliolo, { ...scatola, ...fermo, uPenna: this.penna, uTempo: this.tempoPenna, uInchiostro: { value: rapporto(NAPKIN.penna, NAPKIN.carta) } }, { vertex: glsl.verticeTimbro }),
       ...Object.fromEntries(['dietro', 'centro', 'davanti', 'nome'].map((n, i) => [`segno_${n}`, this.programma(glsl.rilievo, { ...parete, uTinta: insegna.tinte[i], uStrato: { value: i } })])),
     };
     for (const p of Object.values(modello.pezzi)) {
-      const program = speciali[p.nome] ?? (/^(mensola|razzo|torii)/.test(p.nome) ? lego : p.posto ? due : oggetti);
+      const program = speciali[p.nome] ?? (/^(mensola|razzo|torii)/.test(p.nome) ? lego : /^(uovo|chashu|naruto|nori|negi)/.test(p.nome) ? ingredienti : p.posto ? due : oggetti);
       const m = (this.pezzi[p.nome] = new Mesh(gl, { geometry: this.geometria(p), program, frustumCulled: false }));
       // Il piano, il muro e poi il tappetino, che non scrive la profondità: il suo bordo sottile bucava le pagine del taccuino.
       // Sopra questi tre cade l'alone (alone.ts), sotto tutto il resto.
@@ -185,4 +187,4 @@ export const per = (...q: Quat[]) => { const r = new Quat(); for (const x of q) 
 export const verso = (angolo: number, alto: number) => per(giraY(angolo), giraX(Math.PI / 2 - alto));
 /** Il giro che porta l'asse x sulla direzione data. */
 export function lungoX(d: Vec3) { const u = new Vec3().copy(d).normalize(), asse = new Vec3().cross(X, u), l = asse.len(); return l < 1e-6 ? new Quat() : new Quat().fromAxisAngle(asse.normalize(), Math.atan2(l, X.dot(u))); }
-export { Mat4, Mesh, Transform, Vec3, Quat, Program, Geometry, Texture };
+export { Mat3, Mat4, Mesh, Transform, Vec3, Quat, Program, Geometry, Texture };

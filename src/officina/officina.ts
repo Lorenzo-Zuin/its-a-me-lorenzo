@@ -31,7 +31,7 @@ export class Officina {
   notte = 0;
 
   constructor(private palco: Palco, ombre: Ombre, voci: Voce[], suona: (nome: string, alto?: number, forte?: number) => void, private sveglia: () => void, private riparata: () => void) {
-    const B = palco.modello.scatole, fermi: [Terna, Terna][] = [...['tazza', 'portatile', 'portatile_schermo', 'tavoletta', 'telefono', 'mazzo', 'ciotola', 'tovagliolo', 'quaderno', 'biglietti', 'stereo', 'rullante', 'sciolti', 'torii_1', 'torii_2', 'torii_5'].map((n) => B[n]!), [[0.029, 0.326, -0.47], [0.311, 0.35, -0.378]], [[0.74, 0, -0.215], [0.9, 0.15, -0.035]], [[0.53, 0, -0.355], [0.705, 0.02, -0.18]], [[0.575, 0, -0.265], [0.595, 0.37, -0.245]], [[POSTO[0] - 0.034, 0, POSTO[2] - 0.034], [POSTO[0] + 0.034, 0.058, POSTO[2] + 0.034]]];
+    const B = palco.modello.scatole, fermi: [Terna, Terna][] = [...['tazza', 'portatile', 'portatile_schermo', 'tavoletta', 'telefono', 'mazzo', 'ciotola', 'tovagliolo', 'quaderno', 'biglietti', 'stereo', 'rullante', 'sciolti', 'torii_1', 'torii_2', 'torii_5'].map((n) => B[n]!), [[0.029, 0.326, -0.47], [0.311, 0.35, -0.378]], [[0.74, 0, -0.215], [0.9, 0.15, -0.035]], [[0.53, 0, -0.355], [0.705, 0.02, -0.18]], [[0.575, 0, -0.265], [0.595, 0.37, -0.245]], ...voci.find((v) => v.id === 'seasick')!.scatole, [[POSTO[0] - 0.034, 0, POSTO[2] - 0.034], [POSTO[0] + 0.034, 0.058, POSTO[2] + 0.034]]];
     const { pezzi } = palco, G = (this.grani = new Grani(palco)), lego = voci.find((v) => v.id === 'lego') as Lego;
     this.globo = new Globo(palco, ombre, G, fermi, suona, () => this.aggiustata());
     this.dadi = new Dadi(palco, ombre, fermi, suona, (a, b) => { this.uscita = { testo: a === b ? t(`Doppio ${a}`, `Double ${a}`) : `${a} + ${b} = ${a + b}`, fino: this.ora + 3.2 }; if (a === b) trova('doppio', t(`${a} e ${a}: capita una volta su sei.`, `${a} and ${a}: it happens one time in six.`)); });
@@ -49,14 +49,14 @@ export class Officina {
     // Con la lampada rotta la luce viene dagli schermi: un riflesso azzurro attorno al tablet, al telefono e al portatile.
     this.bagliori = ([[-0.262, 0.158, 0.62, 0.5, 0.30], [0.205, 0.165, 0.34, 0.4, 0.2], [-0.02, -0.12, 0.7, 0.5, 0.17]] as const).map(([x, z, largo, alto, forte]) => { const u = { value: 0 }, m = palco.piano(palco.programma(luci.bagliore, { uTinta: { value: [0.42, 0.68, 1] }, uForza: u }, { trasparente: true }), largo, alto, palco.scena, 1); m.position.set(x, 0.0046, z); m.visible = false; return { m, u, forte }; });
 
-    this.linee = new Linee(palco); this.raggi = new Raggi(palco, this.linee, this.reperti(), sveglia);
+    this.linee = new Linee(palco); this.raggi = new Raggi(palco, this.linee, this.reperti(voci.find((v) => v.id === 'seasick')!), sveglia);
     this.epoche = new Epoche(palco, this.linee, (anno, testo) => { if (testo) dì(`${anno}. ${testo}`, 4.6); else trova('epoche', t('La scrivania è sempre la stessa.', 'The desk is still the same one.')) || dì(`${anno}.`, 2); });
     const barra = document.querySelector<HTMLElement>('.barra'); if (barra) codice(barra, () => { this.epoche.parti(); sveglia(); });
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-cosa]:not([data-cosa=lampada])')) b.addEventListener('click', () => { this.cose.find((c) => c.id === b.dataset.cosa)?.tocca(null); sveglia(); });
   }
 
   /** Che cosa mostra la lente: un oggetto alla volta, con i suoi pezzi. */
-  private reperti(): Reperto[] {
+  private reperti(papera: Voce): Reperto[] {
     const { pezzi: P, modello: { scatole: B } } = this.palco, viva = t('Costruito dal codice della pagina, luce calcolata adesso', 'Built by the page’s own code, lit in real time'), uno = (nome: string, ...n: string[]): Reperto => ({ nome, pezzi: Object.entries(P).filter(([k]) => n.some((x) => k === x || k.startsWith(`${x}_`))).map(([, m]) => m), scatole: Object.entries(B).filter(([k]) => n.some((x) => k === x || k.startsWith(`${x}_`))).map(([, s]) => s) });
     const { orto, dadi } = this;
     return [
@@ -64,6 +64,7 @@ export class Officina {
       uno(t('Taccuino', 'Notebook'), 'quaderno'), uno(t('Penna', 'Pen'), 'penna'), uno('Ramen', 'ciotola', 'brodo', 'uovo', 'chashu', 'naruto', 'nori', 'negi', 'hashi'), uno(t('Biglietti da visita', 'Business cards'), 'biglietti', 'biglietto'), uno(t('Mensola', 'Shelf'), 'mensola'), uno(t('Razzo', 'Rocket'), 'razzo'), uno('Torii', 'torii'), uno(t('Tazza', 'Mug'), 'tazza'), uno(t('Lampada', 'Lamp'), 'lampada', 'globo'), uno(t('Pianta', 'Plant'), 'pianta'), uno(t('Tappetino', 'Desk mat'), 'tappeto'),
       { nome: t('Il mio logo', 'My logo'), pezzi: ['dietro', 'centro', 'davanti', 'nome'].map((n) => P[`segno_${n}`]!), scatole: [], get viva() { return t('Estruso dal disegno vettoriale, ombre calcolate adesso', 'Extruded from the vector drawing, shadows computed live'); } },
       { nome: t('Dadi', 'Dice'), pezzi: dadi.dadi.map((d) => d.m), get scatole() { return dadi.dadi.map(({ c }) => [[c.p.x - 0.01, c.p.y - 0.01, c.p.z - 0.01], [c.p.x + 0.01, c.p.y + 0.01, c.p.z + 0.01]] as [Terna, Terna]); }, viva },
+      { nome: t('Papera di Ammiragli allo sbaraglio', 'Duck from Ammiragli allo sbaraglio'), pezzi: papera.sagoma, scatole: papera.scatole, viva },
       { nome: t('Pomodori', 'Tomatoes'), pezzi: orto.pezzi, get scatole() { return [[[POSTO[0] - 0.04, 0, POSTO[2] - 0.04], [POSTO[0] + 0.04, orto.cima[1], POSTO[2] + 0.04]]] as [Terna, Terna][]; }, viva },
       { nome: t('Tavolo', 'Desk'), pezzi: [P.piano!], scatole: [B.piano!] },
     ];
@@ -80,7 +81,7 @@ export class Officina {
     window.setTimeout(() => racconta(20), 2600); return true;
   }
   /** Il cielo arriva alle prime crepe: quando il vetro si rompe è già pronto. */
-  private chiama() { if (this.chiamato) return; this.chiamato = true; void import('./cielo').then(async ({ Cielo }) => { const c = new Cielo(this.palco); await c.carica(); this.cielo = c; this.sveglia(); }).catch((e) => { this.chiamato = false; console.warn(e); }); }
+  private chiama() { if (this.chiamato) return; this.chiamato = true; void import('./cielo').then(async ({ Cielo }) => { const c = new Cielo(this.palco, (testo) => dì(testo, 8)); await c.carica(); this.cielo = c; this.sveglia(); }).catch((e) => { this.chiamato = false; console.warn(e); }); }
   private aggiustata() { this.riparata(); window.setTimeout(() => trova('oro', t('In Giappone le crepe si riparano con l’oro, senza nasconderle.', 'In Japan cracks are mended with gold, not hidden.')), 900); }
   get rotta() { return this.globo.rotta; }
   /** Quanto corre il tempo: di solito 1, con troppo caffè 2. */

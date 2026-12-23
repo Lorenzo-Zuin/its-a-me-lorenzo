@@ -49,29 +49,29 @@ float veloNome(vec2 p, float h) {
   return textureLod(uSegno, vec2(q.x, q.y + 276. / 360.), fuoco(h)).g * d.x * d.y * nato;
 }
 /**
- * Fuori dalla finestra c'è una pianta: l'ombra dei suoi rami si muove sul muro dove batte il sole. Ogni ramo parte da «da» (m), va verso
- * «a» (radianti), si piega in giù e ha le foglie alterne. Più è lontano dal muro, più il suo bordo è morbido.
+ * Fuori dalla finestra, che sta a sinistra e non si vede, c'è una pianta: l'ombra dei suoi rami si muove sul muro dove batte il sole, e
+ * solo lì. Ogni ramo parte da «da» (m), va verso «a» (radianti), si piega e ha le foglie alterne. Più è lontano dal muro, più il suo bordo è morbido.
  */
 uniform float uVento;
 vec2 storta(vec2 p, float a) { return vec2(cos(a) * p.x + sin(a) * p.y, cos(a) * p.y - sin(a) * p.x); }
 float ramo(vec2 p, vec2 da, float a, float lungo, float morbida) {
   vec2 q = storta(p - da, a + sin(uVento * .62 + da.x * 9.) * .022 + sin(uVento * 1.37 + da.y * 7.) * .008); q.y -= .32 * q.x * q.x;
-  if (q.x < 0. || q.x > lungo + .13 || abs(q.y) > .15) return 0.;
-  float o = q.x < lungo ? smoothstep(morbida, -morbida, abs(q.y) - .0035) * .8 : 0., qui = floor(q.x / .046);
+  if (q.x < 0. || q.x > lungo + .09 || abs(q.y) > .12) return 0.;
+  float o = q.x < lungo ? smoothstep(morbida, -morbida, abs(q.y) - .0028 * (1. - .75 * q.x / lungo)) * .8 : 0., qui = floor(q.x / .034);
   for (float i = -2.; i < 1.5; i++) {
-    float k = qui + i, s = k * .046; if (k < 1. || s > lungo) continue;
-    float r = fract(sin(k * 12.9 + da.x * 78.2) * 437.5), lato = mod(k, 2.) < .5 ? 1. : -1., grande = .118 * (1. - .42 * s / lungo) * (.82 + .36 * r);
-    vec2 d = storta(q - vec2(s, 0.), lato * (.72 + .4 * r) + sin(uVento * (1.1 + r) + k * 1.9) * .10) / grande;
-    if (d.x > 0. && d.x < 1.) o = max(o, smoothstep(morbida, -morbida, (abs(d.y) - .86 * d.x * (1. - d.x) * (1.25 - .7 * d.x)) * grande));
+    float k = qui + i, s = k * .034; if (k < 1. || s > lungo) continue;
+    float r = fract(sin(k * 12.9 + da.x * 78.2) * 437.5), lato = mod(k, 2.) < .5 ? 1. : -1., grande = .082 * (1. - .42 * s / lungo) * (.82 + .36 * r);
+    vec2 d = storta(q - vec2(s, 0.), lato * (s + .034 > lungo ? .12 : .72 + .4 * r) + sin(uVento * (1.1 + r) + k * 1.9) * .10) / grande;
+    if (d.x > 0. && d.x < 1.) o = max(o, smoothstep(0., morbida * 5., d.x) * smoothstep(1., 1. - morbida * 7., d.x) * smoothstep(morbida, -morbida, (abs(d.y) - .86 * d.x * (1. - d.x) * (1.25 - .7 * d.x)) * grande));
   }
   return o;
 }
 float foglie(vec2 m) {
-  // Il sole arriva di sbieco: l'ombra è inclinata come la luce sul muro.
-  vec2 p = vec2(m.x + m.y * .35, m.y); float dove = smoothstep(-.45, .05, m.x) * smoothstep(.02, .22, m.y); if (dove <= 0.) return 0.;
-  float vicini = max(max(ramo(p, vec2(1.18, .74), 3.22, .86, .006), ramo(p, vec2(1.22, .50), 3.12, .72, .007)), ramo(p, vec2(.80, .92), 3.62, .62, .006));
-  float lontani = max(ramo(p, vec2(1.30, .66), 3.02, .95, .016), ramo(p, vec2(.62, .98), 3.95, .60, .015));
-  return dove * max(vicini * .56, lontani * .40);
+  if (m.x < -.75 || m.x > .85 || m.y < -.02) return 0.;
+  // I rami scendono dal bordo in alto della finestra, la diagonale fra luce e ombra: partono dove il sole è già coperto.
+  float vicini = max(max(ramo(m, vec2(.10, .78), 4.22, .46, .006), ramo(m, vec2(.47, .53), 3.86, .36, .006)), ramo(m, vec2(-.34, 1.10), 4.30, .42, .007));
+  float lontani = max(ramo(m, vec2(.30, .66), 4.02, .42, .015), ramo(m, vec2(-.10, .93), 4.45, .40, .016));
+  return max(vicini * .50, lontani * .34);
 }
 vec3 luceMuro(sampler2D t, vec3 m) { vec3 c = texture(t, vec2((m.x + 2.2) / 4.4, 1. - (m.y + .8) / 2.7)).rgb; return c * c * 5.; }
 /** Quanta luce diretta toglie il logo a un punto alto h unità dal muro, con la luce che arriva dalla direzione d. */
@@ -91,7 +91,7 @@ float angolo(vec2 p, float h) { float o = h < BASE ? max(velo(ruota(p, uGiro.x),
 vec3 luce(vec3 m, float h, vec3 n) {
   vec2 p = vec2(m.x - uPosa.x, uPosa.y - m.y) / uPosa.z;
   vec3 g = luceMuro(uGiorno, m), s = luceMuro(uSera, m) / (1. + .3 * luceMuro(uSera, m)), sole = normalize(vec3(-2.2, 2.3, 1.)), lampo = normalize(uLampada - m);
-  if (uOra.x > .01 && uBuio < .99 && g.g > .12) g *= 1. - foglie(m.xy) * smoothstep(.12, .7, g.g) * (1. - uBuio);
+  if (uOra.x > .01 && uBuio < .99 && g.g > .7) g *= 1. - foglie(m.xy) * smoothstep(.75, 1.25, g.g) * (1. - uBuio);
   float viva = smoothstep(.35, 1.3, g.g) * .86, calda = .74 * smoothstep(.02, .3, s.r), a = 0., b = 0., c = 1.;
   // Di sera la lampada è vicina al muro: la sua chiazza si comprime, altrimenti il blu diventa azzurro acceso.
   if (p.x > -230. && p.x < 700. && abs(p.y) < 260.) { if (uOra.x > .01) a = copre(p, h, sole); if (uOra.y > .01) b = .72 * copre(p, h, lampo); c = angolo(p, h); }
@@ -444,7 +444,7 @@ void main() {
 }`;
 
 /** Quanti fili tengono le bacchette. */
-export const FILI = 16;
+export const FILI = 26;
 /**
  * Gli spaghetti tenuti dalle bacchette. Ogni filo sale dal brodo, passa sopra le due bacchette e riscende: la forma si calcola qui
  * a ogni fotogramma. `position`: quanto si è avanti lungo il filo (0-1), l'angolo attorno al filo, il numero del filo.
@@ -456,19 +456,21 @@ uniform mat4 viewMatrix, projectionMatrix; uniform vec3 uPresa, uAsta, uPiede; u
 out vec3 vMondo, vNorma; out float vDentro, vSu;
 float caso(float n) { return fract(sin(n * 78.233) * 43758.5453); }
 vec3 filo(float s, float n) {
-  float k = (n + .5) / ${FILI}., strato = mod(n, 3.), o = (k - .5) * .024 + (caso(n) - .5) * .0016, r = .0062 + strato * .0019; vec3 w = normalize(cross(vec3(0., 1., 0.), uAsta));
+  float k = (n + .5) / ${FILI}., strato = mod(n, 3.), o = (k - .5) * .023 + (caso(n) - .5) * .0016, r = .0068 + strato * .0019; vec3 w = normalize(cross(vec3(0., 1., 0.), uAsta));
   vec3 cima = uPresa + uAsta * o + vec3(0., .0012, 0.);
   float lato = s < .5 ? -1. : 1., v = min(abs(s - .5) < .06 ? 1. : (.5 - abs(s - .5)) / .44, 1.);
   if (v >= 1.) { float a = (s - .5) / .06 * 1.5707963; return cima + w * sin(a) * r + vec3(0., cos(a) * r, 0.); }
   // Il lato che pende: dritto in alto, si allarga verso il brodo.
-  vec3 su = cima + w * lato * r, giu = uPiede + vec3(uAsta.x, 0., uAsta.z) * (o * 1.7 + (caso(n + 7.) - .5) * .010) + w * lato * (.0075 + .010 * caso(n + 3. + lato)) - vec3(0., .011, 0.);
+  vec3 su = cima + w * lato * r, giu = uPiede + vec3(uAsta.x, 0., uAsta.z) * (o * 1.7 + (caso(n + 7.) - .5) * .010) + w * lato * (.0065 + .010 * caso(n + 3. + lato)) - vec3(0., .011, 0.);
+  // Qualche filo finisce prima: il suo capo penzola in aria.
+  if (caso(n * 1.7 + lato * 5.) > .80) { float corto = .22 + .34 * caso(n + 11.); giu = mix(giu, su, corto * uTeso); giu += w * lato * .003 * uTeso; }
   float h = 1. - pow(1. - v, 2.4); vec3 p = mix(giu, su, h); p.y = mix(giu.y, su.y, v);
   float molle = v * (1. - v) * 4.; p += (w * sin(uTempo * 1.6 + n * .9 + v * 3.) * .0011 + uAsta * sin(uTempo * 1.1 + n * 1.7 + v * 9.) * .0010) * molle; p += uAsta * sin(v * 17. + n * 2.3) * .0011 * molle * (1. - .55 * uTeso);
   return p;
 }
 void main() {
   float s = position.x, n = position.z; vec3 p = filo(s, n), t = normalize(filo(min(s + .008, 1.), n) - filo(max(s - .008, 0.), n));
-  vec3 a = normalize(cross(t, uAsta)), b = cross(a, t); vNorma = a * cos(position.y) + b * sin(position.y); vMondo = p + vNorma * .0014;
+  vec3 a = normalize(cross(t, uAsta)), b = cross(a, t); vNorma = a * cos(position.y) + b * sin(position.y); vMondo = p + vNorma * .00118 * sqrt(max(1. - pow(abs(s - .5) * 2., 60.), 0.));
   vDentro = mod(n, 3.) / 2.; vSu = p.y - uPiede.y; gl_Position = projectionMatrix * viewMatrix * vec4(vMondo, 1.);
 }`;
 export const spaghetti = `${testa}
@@ -476,7 +478,7 @@ in vec3 vMondo, vNorma; in float vDentro, vSu; out vec4 colore;
 uniform vec3 uLampada, uOcchio;
 ${comune}
 void main() {
-  vec3 n = normalize(vNorma), o = normalize(uOcchio - vMondo), sole = normalize(vec3(-2.2, 2.3, 1.)), lampo = normalize(uLampada - vMondo), pasta = vec3(.93, .78, .52); // la stessa tinta degli spaghetti nella ciotola
+  vec3 n = normalize(vNorma), o = normalize(uOcchio - vMondo), sole = normalize(vec3(-2.2, 2.3, 1.)), lampo = normalize(uLampada - vMondo), pasta = vec3(.95, .78, .50); // la stessa tinta degli spaghetti nella ciotola
   float bordo = .62 + .38 * max(dot(n, o), 0.), chiuso = mix(.78, 1., vDentro);
   float g = .42 + .78 * max(dot(n, sole), 0.) + .10 * n.y, s = .20 + .80 * max(dot(n, lampo) * .85 + .15, 0.);
   vec3 c = pasta * bordo * chiuso * (g * uOra.x * vec3(1., .985, .95) + s * uOra.y * vec3(1.05, .80, .52));
