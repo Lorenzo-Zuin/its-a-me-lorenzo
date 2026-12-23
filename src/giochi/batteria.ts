@@ -97,6 +97,8 @@ export default function batteria(el: HTMLElement) {
     if (su && !acceso) { const c = prepara(); void c.resume().then(() => SUONI[nome]!(c.currentTime + 0.01)); }
   });
   el.querySelector('[data-vuota]')!.addEventListener('click', () => { for (const b of Object.values(voci)) for (const x of b) x.setAttribute('aria-pressed', 'false'); });
+  // Il rullante della scrivania, toccato a mano.
+  window.addEventListener('rullante', (e) => { const c = prepara(), { fra } = (e as CustomEvent<{ fra: number }>).detail; void c.resume().then(() => SUONI.rullante!(c.currentTime + 0.005 + fra)); });
   tempo.addEventListener('input', () => { battiti.textContent = tempo.value; });
   // Fuori dallo schermo o in un'altra scheda la batteria tace.
   new IntersectionObserver((v) => { if (acceso && !v[0]!.isIntersecting) ferma(); }).observe(el);

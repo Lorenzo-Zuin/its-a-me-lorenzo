@@ -104,7 +104,8 @@ export function livello(): number {
 }
 
 /** I suoni degli oggetti: registrazioni brevi in `public/suoni`, una per voce, più la lampada e il logo. */
-const SUONI = ['bucklet', 'docs', 'zenit', 'napkin', 'plugin', 'chi-sono', 'giappone', 'lego', 'batteria', 'musica', 'contatti', 'lampada', 'logo'];
+const SUONI = ['bucklet', 'docs', 'zenit', 'napkin', 'plugin', 'chi-sono', 'giappone', 'lego', 'batteria', 'musica', 'contatti', 'lampada', 'logo',
+  'click', 'dado', 'coccio', 'versa', 'sorso', 'acqua', 'stacca', 'pomodoro', 'atterra', 'oro', 'crepa', 'vetro', 'decollo', 'schianto'];
 const suoni = new Map<string, AudioBuffer>();
 const caricaSuoni = (c: AudioContext) => SUONI.forEach(async (n) => {
   try { const r = await fetch(`/suoni/${n}.mp3`); if (r.ok) suoni.set(n, await c.decodeAudioData(await r.arrayBuffer())); } catch (e) { console.warn(e); } // senza il suo suono l'oggetto è muto

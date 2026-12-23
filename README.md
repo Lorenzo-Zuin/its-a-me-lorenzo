@@ -37,10 +37,13 @@ src/
   componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano), InAscolto (il brano nella barra)
   scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
+  officina/      ciò che si muove con la fisica o nasce dal codice: razzo, lampada, cielo, orto, dadi, caffè, raggi X, epoche, segreti
   giochi/        la batteria; viene caricata quando il suo pannello è vicino
   marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
   suoni/         musica.ts (i brani di sottofondo e i suoni degli oggetti), tasto.ts (accende, spegne, sceglie), spotify.ts (chiede e mostra il brano)
   data/          progetti.ts e persona.ts: i contenuti
+scripts/cielo.mjs   prepara le stelle
+scripts/suoni/      prepara i suoni
 scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
 functions/          la funzione di Cloudflare per Spotify
 ```
@@ -59,7 +62,8 @@ browser disegna oggetti già illuminati, senza luci né ombre da calcolare. Ci s
 passa dall'una all'altra. La pagina parte con quella che corrisponde al tema del sistema.
 
 Gli oggetti da aprire sono undici: telefono, tablet, portatile, tovagliolo, mazzo, cassa, rullante, taccuino, ciotola di
-ramen, mensola con i Lego e biglietto da visita. Tazza, pianta e dadi sono di scena; la lampada cambia la luce. Ogni oggetto
+ramen, mensola con i Lego e biglietto da visita. La lampada cambia la luce, la pianta grassa è di scena; tazza, dadi e vasetto
+dei pomodori fanno qualcosa sul posto. Ogni oggetto
 è una `Voce` di `voci.ts`: la funzione `posa` riceve quanto è aperto e da quanti secondi, e calcola la posizione di tutto.
 La chiusura può quindi partire anche con l'oggetto aperto a metà.
 
@@ -97,6 +101,43 @@ Il punto toccato resta sotto il dito. Al rilascio la vista continua con la veloc
 Il razzo e il torii sono fatti di mattoni separati, in `scripts/scrivania/mensola.py`. Ogni mattone ha la sua luce anche per le
 facce che gli altri coprono, così resta corretto quando il modello è smontato. La mensola usa immagini proprie, `mensola-*.webp`:
 per cambiarla sono sufficienti `prepara_mensola.py` e le cotture `mensola`, `smontata`, `libera` e `muro`.
+
+### Il lancio del razzo
+
+Nel pannello dei Lego «Lancia il razzo» fa decollare il razzo; il booster torna sulla mensola guidato da una rete neurale. La rete
+ha sei ingressi, otto neuroni e due uscite, 74 numeri in tutto: `rete.ts`. Parte da numeri casuali e impara nel browser, per
+evoluzione: dopo ogni lancio si allena per dieci generazioni. Il pannello disegna la rete com'è in quel momento e dice quante volte su
+100 atterra in simulazione. In una prova con otto partenze diverse, dopo 30 generazioni atterrava fra 91 e 100 volte su 100
+in sette casi, 28 in uno; dopo 40 generazioni almeno 91 in tutti.
+
+Se si schianta, i mattoni cadono sulla scrivania. La fisica dei corpi rigidi è in `fisica.ts`, senza librerie: la usano anche i dadi e i cocci
+della lampada.
+
+### I raggi X
+
+La lente mostra i triangoli di cui è fatto ogni oggetto e dice quanti sono e se la luce è cotta in Blender o calcolata sul momento. I
+numeri sono contati sulla geometria caricata. Sul telefono il comando è nel riquadro dei segreti.
+
+### I segreti
+
+Sono otto. Il riquadro «Segreti» nella barra dà un indizio per ognuno; i testi sono in `src/pagine/Scrivania.astro`.
+
+| Segreto | Come |
+| --- | --- |
+| Cielo aperto | Otto clic veloci sulla lampada la rompono. Sul muro compare il cielo vero |
+| Kintsugi | La lampada rotta si ripara, un coccio alla volta o con «Ripara». Le crepe restano d'oro |
+| Raccolto | La pianta di pomodori cresce a ogni innaffiata, e di un passo al giorno fra una visita e l'altra |
+| Troppo caffè | Quattro sorsi: per nove secondi va tutto al doppio della velocità |
+| Doppio | Due dadi uguali |
+| Carta rara | Una carta olografica che ogni tanto esce dal mazzo dei plugin |
+| Toc toc | Con la batteria aperta, il ritmo di «ammazza la vecchia» battuto sul rullante |
+| Cinquant'anni di grafica | Il codice Konami, con la tastiera o con il dito sulla barra |
+
+I segreti trovati, la pianta e l'oro della lampada sono ricordati nel browser, in `localStorage`. Niente viene inviato.
+
+Il cielo usa 1860 stelle, le linee delle costellazioni, i cinque pianeti visibili a occhio nudo e la luna, alle loro posizioni sopra Venezia:
+adesso se è sera, altrimenti alle 22 dello stesso giorno. I conti sono in `astri.ts`. `scripts/cielo.mjs` rifà `stelle.json` dai dati
+di [d3-celestial](https://github.com/ofrohn/d3-celestial), con licenza BSD-3, presi dal catalogo Hipparcos.
 
 ### I siti negli schermi
 
@@ -170,6 +211,6 @@ La musica di sottofondo è di [Kevin MacLeod](https://incompetech.com), con lice
 `public/musica`. I file sono ricodificati e hanno tutti lo stesso volume, -20 LUFS. La licenza chiede il nome dell'autore: è nel
 pannello della musica. Per cambiare i brani: `src/data/brani.ts`.
 I suoni degli oggetti, in `public/suoni`, vengono da [SFX Kit di Wyzowl](https://github.com/wyzowl/sfx-kit), con licenza CC0: ogni oggetto ha il
-suono del suo materiale. `scripts/suoni/prepara.py` li rifà, con meno acuti e tutti allo stesso volume.
+suono del suo materiale; quattro, come il vetro che si rompe, sono composti da più strati. `scripts/suoni/prepara.py` li rifà, con meno acuti e tutti allo stesso volume.
 I caratteri Outfit, Archivo (solo nella scena) ed EMS Tech hanno licenza OFL: i testi sono in `public/font` e in
 `scripts/scrivania/font`.

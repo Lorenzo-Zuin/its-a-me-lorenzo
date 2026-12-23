@@ -15,6 +15,9 @@ import linkedin from '@phosphor-icons/core/assets/fill/linkedin-logo-fill.svg?ra
 import email from '@phosphor-icons/core/assets/fill/envelope-simple-fill.svg?raw';
 import luna from '@phosphor-icons/core/assets/bold/moon-bold.svg?raw';
 import sole from '@phosphor-icons/core/assets/bold/sun-bold.svg?raw';
+import chiave from '@phosphor-icons/core/assets/bold/wrench-bold.svg?raw';
+import stella from '@phosphor-icons/core/assets/bold/star-four-bold.svg?raw';
+import lente from '@phosphor-icons/core/assets/bold/cube-focus-bold.svg?raw';
 
 const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin = elencoPlugin(l);
 
@@ -34,6 +37,21 @@ const ramen = [
   { nome: 'Negi', scritto: 'ねぎ', testo: t('Cipollotto tagliato fine.', 'Finely sliced spring onion.') },
 ];
 const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
+/** I segreti, nell'ordine delle stelle del Grande Carro; l'ultimo è la Polare. Gli stessi nomi sono in officina/segreti.ts. */
+const segreti = [
+  { id: 'lampada', nome: t('Cielo aperto', 'Open sky'), dove: t('La lampada è di vetro, e il vetro ha un limite.', 'The lamp is made of glass, and glass has a limit.') },
+  { id: 'oro', nome: 'Kintsugi', dove: t('Quello che è rotto si può riparare a mano.', 'What is broken can be mended by hand.') },
+  { id: 'raccolto', nome: t('Raccolto', 'Harvest'), dove: t('Nel vaso c’è un germoglio. Gli serve acqua.', 'There is a sprout in the pot. It needs water.') },
+  { id: 'caffe', nome: t('Troppo caffè', 'Too much coffee'), dove: t('La tazza contiene quattro sorsi.', 'The mug holds four sips.') },
+  { id: 'doppio', nome: t('Doppio', 'Doubles'), dove: t('Sul tappetino ci sono due dadi.', 'There are two dice on the desk mat.') },
+  { id: 'rara', nome: t('Carta rara', 'Rare card'), dove: t('Ogni tanto, nel mazzo dei plugin, una carta è diversa.', 'Now and then one card in the plugin deck is different.') },
+  { id: 'toc', nome: t('Toc toc', 'Knock knock'), dove: t('Con la batteria aperta, il rullante si suona anche a mano. Se il ritmo è quello giusto, risponde.', 'With the drums open, the snare can be played by hand. Knock the right rhythm and it answers.') },
+  { id: 'epoche', nome: t('Cinquant’anni di grafica', 'Fifty years of graphics'), dove: t('Il codice più famoso dei videogiochi funziona anche qui. Con il dito, sulla barra in basso.', 'The most famous code in video games works here too. On a touch screen, use the bottom bar.') },
+];
+/** Le otto stelle, con ascensione retta e declinazione vere, viste dal polo: l'asse dal Carro alla Polare è verticale. */
+const cielo = [[206.9, 49.3], [201, 54.9], [193.5, 56], [183.9, 57], [178.5, 53.7], [165.5, 56.4], [165.9, 61.8], [38, 89.3]].map(([ar, dec]) => { const a = ((ar! - 186) * Math.PI) / 180, r = 90 - dec!; return [150 - Math.sin(a) * r * 5.6, 8 + Math.cos(a) * r * 2.5] as const; });
+const lati = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3], [6, 7]] as const;
+const piccole = [['dadi', t('Lancia i dadi', 'Roll the dice')], ['tazza', t('Bevi il caffè', 'Drink the coffee')], ['orto', t('Innaffia la pianta', 'Water the plant')], ['lampada', t('Tocca la lampada', 'Tap the lamp')]] as const;
 const icone: Record<string, string> = { GitHub: github, LinkedIn: linkedin, Email: email };
 const progetti = tutti(l), repository = repositoryPlugin(l);
 const siti = Object.fromEntries(Object.entries(progetti).map(([id, p]) => [id, { id, nome: p.nome, pubblico: p.link.href, ...p.sito }])) as Record<keyof typeof progetti, SitoVero & { id: string; nome: string; pubblico: string }>;
@@ -87,6 +105,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     <h1>{persona.nome}</h1>
     <p class="attesa" role="status"><span class="solo-voce">{t('Caricamento della scrivania', 'Loading the desk')}</span><Marchio class="gira" /></p>
     <p class="cartello" aria-hidden="true"></p>
+    <p class="astro" aria-hidden="true"></p>
+    <p class="radiografia" aria-hidden="true"></p>
     <p class="tappe" aria-hidden="true"><i></i><i></i><i></i></p>
   </header>
 
@@ -106,10 +126,25 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <p><b class="solo-viva">{persona.nome}</b> <span>{persona.mestiere}</span></p>
       <InAscolto /></div>
     <div class="comandi-barra">
-      <button type="button" class="luce" data-luce aria-pressed="false"><i class="luna" aria-hidden="true" set:html={luna} /><i class="sole" aria-hidden="true" set:html={sole} /><span>{t('Sera', 'Evening')}</span></button>
+      <button type="button" class="luce" data-luce aria-pressed="false"><i class="luna" aria-hidden="true" set:html={luna} /><i class="sole" aria-hidden="true" set:html={sole} /><i class="chiave" aria-hidden="true" set:html={chiave} /><span>{t('Sera', 'Evening')}</span></button>
       <Musica />
+      <button type="button" class="strumento raggi" data-raggi aria-pressed="false"><i aria-hidden="true" set:html={lente} /><span>{t('Raggi X', 'X-ray')}</span></button>
+      <button type="button" class="strumento stelle" popovertarget="segreti"><i aria-hidden="true" set:html={stella} /><span class="solo-voce">{t('Segreti', 'Secrets')}</span> <b data-conto>0/{segreti.length}</b></button>
       <Lingue />
     </div>
+  </div>
+  <p class="avviso" role="status"></p>
+
+  {/* Quanti segreti sono stati trovati: ognuno accende una stella del Grande Carro. */}
+  <div id="segreti" class="segreti" popover aria-labelledby="t-segreti">
+    <div class="testa-segreti"><h2 id="t-segreti">{t('Segreti', 'Secrets')} <span data-conto>0/{segreti.length}</span></h2><button type="button" class="via" popovertarget="segreti" popovertargetaction="hide">{chiudi}</button></div>
+    <svg viewBox="0 0 300 118" aria-hidden="true">
+      {lati.map(([i, k]) => <line x1={cielo[i]![0]} y1={cielo[i]![1]} x2={cielo[k]![0]} y2={cielo[k]![1]} data-da={i} data-a={k} />)}
+      {segreti.map((s, i) => <circle cx={cielo[i]![0]} cy={cielo[i]![1]} r="4.5" data-stella={s.id} />)}
+    </svg>
+    <p>{t('Sulla scrivania ci sono otto cose nascoste.', 'There are eight hidden things on the desk.')}</p>
+    <ul role="list">{segreti.map((s) => <li data-segreto={s.id} data-nome={s.nome}><b>{s.nome}</b><span>{s.dove}</span></li>)}</ul>
+    <button type="button" class="tasto sobrio raggi-qui" popovertarget="segreti" popovertargetaction="hide" data-raggi aria-pressed="false">{t('Raggi X: di che cosa è fatta la scrivania', 'X-ray: what the desk is made of')}</button>
   </div>
 
   {/* Senza il 3D: perché, e come provarci. */}
@@ -127,6 +162,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   <nav class="indice" aria-label={t('Oggetti della scrivania', 'Objects on the desk')}>
     <ul class="voci" role="list">
       {voci.map(([id, nome]) => <li><a href={`#${id}`}>{nome}</a></li>)}
+      {piccole.map(([id, nome]) => <li class="solo-viva"><button type="button" data-cosa={id}>{nome}</button></li>)}
     </ul>
   </nav>
 
@@ -239,6 +275,13 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <div class="azioni solo-viva-riga">
         {[[t('Smonta il razzo', 'Take the rocket apart'), t('Rimonta il razzo', 'Rebuild the rocket')], [t('Smonta il torii', 'Take the torii apart'), t('Rimonta il torii', 'Rebuild the torii')]].map(([via, su]) => <button type="button" class="tasto sobrio doppio" data-lego><span class="se-intero">{via}</span><span class="se-smontato">{su}</span></button>)}
       </div>
+      <div class="lancio solo-viva">
+        <h3>{t('Il booster torna da solo', 'The booster comes back on its own')}</h3>
+        <p>{t('Lo guida una rete neurale piccolissima, che impara in questa pagina. All’inizio lo schianta. Si allena dopo ogni lancio.', 'A tiny neural network flies it, and it learns on this page. At first it crashes. It trains after every launch.')}</p>
+        <canvas data-rete role="img" aria-label={t('La rete neurale: sei misure in ingresso, otto neuroni, due comandi in uscita.', 'The neural network: six inputs, eight neurons, two controls as output.')}></canvas>
+        <p class="pilota"><span data-pilota></span> <b data-lancio-stato role="status"></b></p>
+        <button type="button" class="tasto" data-lancia>{t('Lancia il razzo', 'Launch the rocket')}</button>
+      </div>
       <a class="chiudi" href="#">{chiudi}</a>
     </section>
 
@@ -301,7 +344,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .scena { position: relative; }
   .scena img { display: block; width: 100%; height: min(52svh, 100vw); object-fit: cover; object-position: 50% 62%; }
   .scena h1 { padding: 1.6rem var(--bordo) 0; font-size: clamp(3rem, min(8vw, 13svh), 7rem); }
-  #scena, .attesa, .cartello, .tappe, .chiudi, .solo-viva, .solo-viva-riga, .luce, .schermi, .viva .scena picture { display: none; }
+  #scena, .attesa, .cartello, .astro, .radiografia, .avviso, .strumento, .tappe, .chiudi, .solo-viva, .solo-viva-riga, .luce, .schermi, .viva .scena picture { display: none; }
   html:not(.viva) :is(.solo-viva, .solo-viva-riga) { display: none; }
   .barra { padding: 1.2rem var(--bordo) 0; }
   .chi { display: flex; align-items: center; gap: 0.9rem; }
@@ -397,6 +440,46 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .pronta .attesa .marchio :is(.centro, .dietro) { animation: none; }
   .viva .cartello { position: absolute; top: 0; left: 0; display: block; padding: 0.45rem 0.95rem; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
   .viva .cartello.su { opacity: 1; }
+  .viva .cartello.parla { opacity: 1; background: var(--accento); color: var(--notte); font-weight: 600; }
+  /* Il nome di una costellazione o di un pianeta, sul cielo. */
+  .viva .astro { position: absolute; top: 0; left: 0; display: block; color: #cfeaff; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.4s; text-shadow: 0 0 0.6em rgb(4 16 36 / 0.9); }
+  .viva .astro.su { opacity: 1; }
+  /* Che cosa c'è sotto la lente: nome, triangoli, come è fatto. */
+  .viva .radiografia { position: absolute; top: 0; left: 0; display: block; padding: 0.55rem 1rem 0.65rem; border-radius: var(--raggio); background: var(--notte); color: var(--spento); font-size: 0.9375rem; line-height: 1.35; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+  .viva .radiografia.su { opacity: 1; } .radiografia b { color: var(--comando-testo); font-weight: 600; }
+  .lente #scena { cursor: none !important; } .lente .cartello { visibility: hidden !important; }
+  .viva .avviso { position: fixed; z-index: 4; bottom: calc(72px + 1rem + env(safe-area-inset-bottom)); left: 50%; display: block; width: max-content; max-width: min(34rem, calc(100% - 2rem)); padding: 0.7rem 1.2rem; border-radius: var(--pannello); background: var(--notte); color: var(--comando-testo); line-height: 1.35; text-align: center; text-wrap: balance; pointer-events: none; visibility: hidden; opacity: 0; translate: -50% 1rem; transition: opacity 0.3s, translate 0.5s var(--esce), visibility 0s 0.4s; }
+  .viva .avviso.su { visibility: visible; opacity: 1; translate: -50% 0; transition: opacity 0.3s, translate 0.6s var(--esce), visibility 0s; }
+
+  /* I segreti: un riquadro sopra la barra. */
+  .segreti { box-sizing: border-box; inset: auto 1.25rem calc(72px + 0.75rem) auto; width: min(26rem, calc(100vw - 1.5rem)); max-height: calc(100svh - 72px - 1.5rem); margin: 0; padding: 1.4rem; border: 0; border-radius: var(--pannello); background: var(--notte); color: var(--comando-testo); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; opacity: 0; translate: 0 1rem; transition: opacity 0.25s, translate 0.45s var(--esce), display 0.3s allow-discrete, overlay 0.3s allow-discrete; }
+  .segreti:popover-open { opacity: 1; translate: 0 0; }
+  @starting-style { .segreti:popover-open { opacity: 0; translate: 0 1rem; } }
+  .segreti::backdrop { background: transparent; }
+  html:not(.viva) .segreti { display: none; }
+  .testa-segreti { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .segreti h2 { font-size: 1.75rem; line-height: 1.1; color: var(--comando-testo); } .segreti h2 span { color: var(--spento); font-weight: 500; }
+  .segreti .via { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--comando-su); color: var(--comando-testo); font-weight: 500; cursor: pointer; }
+  .segreti svg { display: block; width: 100%; margin: 0.4rem 0 0.2rem; overflow: visible; }
+  .segreti line { stroke: var(--spento); stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.45; }
+  .segreti circle { fill: var(--notte); stroke: var(--spento); stroke-width: 1.5; transition: fill 0.4s; }
+  .segreti circle[data-trovato] { fill: #ffe2a0; stroke: #ffe2a0; filter: drop-shadow(0 0 6px rgb(255 205 110 / 0.9)); }
+  .segreti > p { color: var(--spento); }
+  .segreti ul { display: grid; gap: 0.65rem; margin: 0.8rem 0 0; padding: 0; list-style: none; }
+  .segreti li { position: relative; display: grid; padding-left: 1.6rem; line-height: 1.35; }
+  .segreti li::before { content: ''; position: absolute; left: 0.1rem; top: 0.32em; width: 10px; height: 10px; border: 1.5px solid var(--spento); border-radius: 999px; box-sizing: border-box; }
+  .segreti li[data-trovato]::before { border-color: #ffe2a0; background: #ffe2a0; }
+  .segreti li b { font-weight: 600; } .segreti li:not([data-trovato]) b { display: none; } .segreti li span { color: var(--spento); } .segreti li:not([data-trovato]) span { color: var(--comando-testo); }
+  .segreti .tasto.sobrio { display: none; width: 100%; margin-top: 1.1rem; justify-content: center; color: var(--comando-testo); white-space: normal; } .segreti .tasto.sobrio:hover { background: var(--comando-su); }
+  .segreti .tasto[aria-pressed='true'] { background: var(--comando-testo); color: var(--notte); }
+
+  /* Il lancio del razzo: la rete disegnata, a che punto è e il tasto. */
+  .viva .lancio { display: grid !important; gap: 0.7rem; justify-items: start; width: 100%; padding: 1.1rem; border-radius: var(--raggio); background: var(--tenue); }
+  .lancio h3 { font-size: 1.25rem; color: var(--titolo); }
+  .lancio canvas { --piu: #1f7f94; --meno: #e0604c; display: block; width: 100%; height: 158px; color: var(--scritto); }
+  html[data-ora='sera'] .lancio canvas { --piu: #7fd3b5; --meno: #ff7a62; }
+  .lancio .pilota { min-height: 2.8em; font-variant-numeric: tabular-nums; }
+  .lancio .tasto:disabled { opacity: 0.55; cursor: default; }
   .viva .solo-viva:not([hidden]) { display: block; }
   .viva span.solo-viva:not([hidden]) { display: inline; }
   .viva .solo-viva-riga { display: flex; }
@@ -443,8 +526,13 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .viva .comandi-barra .lingue { margin: 0 0 0 0.6rem; }
   .viva .comandi-barra .musica { position: static; border-radius: 999px; font-weight: 500; }
   .luce svg { display: block; width: 20px; height: 20px; }
-  html[data-ora='sera'] .luna, html[data-ora='giorno'] .sole { display: none; }
+  html[data-ora='sera'] .luna, html[data-ora='giorno'] .sole, html[data-buio] .sole, html:not([data-buio]) .chiave { display: none; }
   .viva .luce { display: flex; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.2s; }
+  .viva .strumento { display: flex; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; cursor: pointer; white-space: nowrap; transition: scale 0.35s var(--molla), background-color 0.2s; }
+  .strumento svg { display: block; width: 20px; height: 20px; } .strumento b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .viva .strumento:hover { background: var(--comando-su); } .viva .strumento:active { scale: 0.95; }
+  .viva .strumento[aria-pressed='true'] { background: var(--comando-testo); color: var(--notte); }
+  html[data-tutti] .stelle { color: #ffe2a0; }
   .viva .luce:hover { background: var(--comando-su); }
   .viva .luce:active { scale: 0.95; }
 
@@ -460,6 +548,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .viva .voci { flex-wrap: nowrap; gap: 0.15rem; margin: 0; overflow-x: auto; scrollbar-width: none; }
   .viva .voci a { padding: 0 0.9rem; background: transparent; }
   .viva .voci a:hover { background: var(--comando-su); }
+  .viva .voci button { min-height: 44px; padding: 0 0.9rem; border: 0; border-radius: 999px; background: transparent; color: var(--comando-testo); font-weight: 500; white-space: nowrap; cursor: pointer; } .viva .voci button:focus-visible { outline-offset: -4px; }
   .viva .voci a:focus-visible { outline-offset: -4px; }
   .viva .voci a[aria-current] { background: var(--accento); color: var(--notte); font-weight: 600; }
   .viva:not(.pronta) :is(.barra, .indice) { opacity: 0; }
@@ -482,6 +571,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     /* Resta solo l'altra lingua: quella da scegliere. */
     .viva .lingue a[aria-current] { display: none; }
     .aperta .barra { opacity: 0; translate: 0 100%; pointer-events: none; }
+    /* L'avviso sta sopra le tappe; con un pannello aperto, che viene dal basso, passa in alto. */
+    .viva .avviso { bottom: calc(72px + 2.4rem + env(safe-area-inset-bottom)); } .aperta .avviso { top: max(1rem, env(safe-area-inset-top)); bottom: auto; }
     /* Le tre tappe della scrivania: il segno chiaro scorre insieme alla vista. */
     .viva .tappe { position: absolute; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom) + 0.9rem); display: flex; gap: 12px; margin: 0; translate: -50% 0; pointer-events: none; transition: opacity 0.3s; }
     .tappe i { width: 8px; height: 8px; border-radius: 999px; background: rgb(3 20 42 / 0.32); }
@@ -504,8 +595,19 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   @media (max-width: 699px) and (max-aspect-ratio: 5/4) {
     .viva .luce { padding: 0; width: 44px; min-height: 44px; justify-content: center; }
     .viva .luce span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .viva .raggi { display: none; } .segreti .tasto.raggi-qui { display: inline-flex; } .viva .stelle { gap: 0; width: 44px; min-height: 44px; padding: 0; justify-content: center; } .stelle b { display: none; }
+    .segreti li, .segreti > p { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } .segreti svg { width: 80%; margin-inline: auto; }
+    .segreti { padding: 1.1rem 1.2rem; inset: auto 0.75rem calc(72px + 0.75rem + env(safe-area-inset-bottom)); width: auto; }
     .viva .comandi-barra { gap: 0; } .viva .comandi-barra .musica { min-width: 44px; min-height: 44px; padding: 0; } .viva .comandi-barra .lingue { margin: 0; }
   }
+  @media (max-width: 22rem) { .viva .chi :is(p > span, .in-ascolto) { display: none; } }
+  /* Telefono di traverso: due comandi perdono la scritta, così c'è posto per il brano in ascolto. */
+  @media (max-width: 999px) and (min-aspect-ratio: 5/4) {
+    .viva :is(.luce, .raggi) { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+    .viva :is(.luce, .raggi) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  @media (max-height: 48rem) { .segreti svg { width: 72%; margin-inline: auto; } .segreti li { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } }
+  @media (max-height: 30rem) { .segreti svg { display: none; } }
   @media (max-width: 999px) and (min-aspect-ratio: 5/4) { .viva .barra { min-height: 56px; padding-block: 0.25rem max(0.25rem, env(safe-area-inset-bottom)); } .viva .indice { bottom: calc(56px + 0.5rem); } .viva .barra p { font-size: 1rem; } .viva main > section { max-height: calc(100% - 56px - 1.5rem); top: 0.75rem; width: min(24rem, 46vw); padding-block: 1.1rem; gap: 0.7rem; } .viva main > section p { font-size: 1rem; line-height: 1.4; } }
   @media (prefers-reduced-motion: reduce) { .marchio use { animation: none !important; } }
 </style>

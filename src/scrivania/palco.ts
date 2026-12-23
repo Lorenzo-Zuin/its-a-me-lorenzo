@@ -19,6 +19,8 @@ export class Palco {
   modello!: Modello; pezzi: Record<string, Mesh> = {};
   /** Valori comuni a più programmi: cambiarli qui li cambia ovunque. */
   ora = { value: [1, 0] }; tinta = { value: [1, 1, 1] };
+  /** Quanto è buio, con la lampada rotta (0-1); i secondi, per ciò che si muove da solo. */
+  buio = { value: 0 }; vento = { value: 0 };
   /** Dove cade l'ombra di ciò che si muove: telefono, monete, tablet, bacchette, biglietto, tovagliolo, penna, bacchette del ramen. */
   zone = { value: [[0.145, 0.075, 0.277, 0.255], [0.292, 0.21, 0.386, 0.3], [-0.425, 0.03, -0.111, 0.285], [-0.9, 0.205, -0.4305, 0.42], [0.53, 0.27, 0.68, 0.4], [0.277, -0.09, 0.4995, 0.095], [0.4995, -0.125, 0.56, 0.03], [-0.44, -0.3, -0.15, 0.028]] };
   /** Finestra stretta e alta, come un telefono in verticale: il tablet si tiene in piedi. */
@@ -50,7 +52,7 @@ export class Palco {
   }
 
   programma(fragment: string, uniforms: Record<string, unknown>, o: { trasparente?: boolean; vertex?: string; cull?: number | false; scrivi?: boolean; prova?: boolean } = {}) {
-    const p = new Program(this.gl, { vertex: o.vertex ?? glsl.vertice, fragment, uniforms: { uOra: this.ora, ...uniforms }, transparent: !!o.trasparente, cullFace: (o.cull ?? false) as never, depthWrite: o.scrivi ?? !o.trasparente, depthTest: o.prova ?? true });
+    const p = new Program(this.gl, { vertex: o.vertex ?? glsl.vertice, fragment, uniforms: { uOra: this.ora, uBuio: this.buio, ...uniforms }, transparent: !!o.trasparente, cullFace: (o.cull ?? false) as never, depthWrite: o.scrivi ?? !o.trasparente, depthTest: o.prova ?? true });
     if (o.trasparente) p.setBlendFunc(this.gl.ONE, this.gl.ONE_MINUS_SRC_ALPHA);
     return p;
   }
@@ -85,7 +87,11 @@ export class Palco {
    * sulla punta e il suo asse lungo x, come la penna.
    */
   private separa({ pezzi, scatole: B }: Modello) {
-    for (const [nome, ...altre] of [['portatile'], ['stilo'], ['mazzo'], ['stereo'], ['rullante'], ['quaderno'], ['ciotola'], ['biglietti'], ['lampada', 'globo']]) pezzi[nome!] = ritaglia(pezzi.fissi!, nome!, [nome!, ...altre].map((x) => B[x]!));
+    for (const [nome, ...altre] of [['portatile'], ['stilo'], ['mazzo'], ['stereo'], ['rullante'], ['quaderno'], ['ciotola'], ['biglietti'], ['lampada', 'globo'], ['dado_1'], ['dado_2'], ['pianta']]) pezzi[nome!] = ritaglia(pezzi.fissi!, nome!, [nome!, ...altre].map((x) => B[x]!));
+    pezzi.globo = ritaglia(pezzi.lampada!, 'globo', [B.globo!], { centro: LAMPADINA, raggio: 0.0621 });
+    delete pezzi.dado_1; delete pezzi.dado_2; // al loro posto ci sono quelli di officina/dadi.ts, che rotolano
+    // Il dorso è appoggiato sul mazzo a 0,06 mm: da lontano le due facce si confondono, quindi va mezzo millimetro più su.
+    const carte = pezzi.mazzo!.posizioni; for (let i = 1; i < carte.length; i += 3) if (carte[i]! > 0.01553) carte[i] = 0.016;
     const s = pezzi.stilo!, v = Array.from({ length: s.posizioni.length / 3 }, (_, i) => new Vec3(...s.posizioni.subarray(i * 3, i * 3 + 3))), z = v.map((x) => x.z);
     const cima = (limite: number) => { const q = v.filter((x) => Math.abs(x.z - limite) < 0.0008), m = new Vec3(); for (const x of q) m.add(x); return m.multiply(1 / q.length); };
     const punta = cima(Math.max(...z)), giro = lungoX(cima(Math.min(...z)).sub(punta)), indietro = new Quat().copy(giro).inverse();
@@ -124,7 +130,7 @@ export class Palco {
     const piano = (tappeto: number) => this.programma(glsl.banco, { uLegno: { value: legno }, uLuceGiorno: g.luce, uLuceSera: s.luce, uOmbre: { value: ombre }, uCurva: { value: curva }, uZone: this.zone, uZona: this.zona, uTappeto: { value: tappeto }, uStilo: this.stilo, uMassima: { value: 5 } });
     this.penna.value = this.tessuto(napkin());
     const insegna = (this.insegna = new Insegna(this)), logo = { uSegno: insegna.segno, uGiro: insegna.giro };
-    const parete = { ...logo, uPosa: insegna.posa, uCurva: { value: curva }, uGiorno: g.muro, uSera: s.muro, uLampada: { value: LAMPADINA } };
+    const parete = { ...logo, uPosa: insegna.posa, uCurva: { value: curva }, uGiorno: g.muro, uSera: s.muro, uLampada: { value: LAMPADINA }, uVento: this.vento };
     const muro = this.programma(glsl.muro, { ...parete, uTinta: { value: lineare(colori.muro) } });
     // Il logo stampato sugli oggetti è fermo: i tre strati della tazza, uno solo impresso sul taccuino. Sul biglietto è a colori, su fondo blu.
     const fermo = { uSegno: insegna.segno, uGiro: { value: [-0.07, 0.07] }, uTinte: { value: [colori.chiaro.dietro, colori.chiaro.centro, colori.chiaro.davanti, colori.chiaro.davanti].map(lineare) } };
@@ -132,7 +138,7 @@ export class Palco {
     const rapporto = (a: string, b: string) => { const q = lineare(b); return lineare(a).map((x, i) => x / q[i]!); };
     const speciali: Record<string, Program> = {
       muro, piano: piano(0), tappeto: piano(1), coni, portatile: this.programma(glsl.tastiera, { ...scatola, uTasti: this.tasti }, { vertex: glsl.verticeTimbro }), brodo: this.programma(glsl.brodo, { ...scatola, uMacchie: this.macchie, uAste: this.aste, uAlte: this.alte }, { vertex: glsl.verticeTimbro }),
-      tazza: this.programma(glsl.tazza, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }), quaderno_copertina: this.programma(glsl.copertina, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }),
+      tazza: this.programma(glsl.tazza, { ...scatola, ...fermo, uCaffe: this.caffe }, { vertex: glsl.verticeTimbro }), quaderno_copertina: this.programma(glsl.copertina, { ...scatola, ...fermo }, { vertex: glsl.verticeTimbro }),
       biglietto: this.programma(glsl.biglietto, { ...scatola, ...stampato }, { vertex: glsl.verticeTimbro }),
       tovagliolo: this.programma(glsl.tovagliolo, { ...scatola, ...fermo, uPenna: this.penna, uTempo: this.tempoPenna, uInchiostro: { value: rapporto(NAPKIN.penna, NAPKIN.carta) } }, { vertex: glsl.verticeTimbro }),
       ...Object.fromEntries(['dietro', 'centro', 'davanti', 'nome'].map((n, i) => [`segno_${n}`, this.programma(glsl.rilievo, { ...parete, uTinta: insegna.tinte[i], uStrato: { value: i } })])),
@@ -164,6 +170,8 @@ export class Palco {
   tasti = { value: [0, 0] };
   /** Le ombre sul brodo: x, z, raggio e forza di ogni ingrediente; poi le due bacchette, da punto a punto, con la loro forza. */
   macchie = { value: Array.from({ length: 10 }, () => [0, 0, 1, 0]) }; aste = { value: [[0, 0, 1, 0], [0, 0, 1, 0]] as number[][] }; alte = { value: [0, 0] };
+  /** L'altezza del caffè nella tazza. */
+  caffe = { value: 0.0745 };
   scatola = { da: { value: [9, 9, 9] as number[] }, a: { value: [9, 9, 9] as number[] }, forza: { value: 0 } };
   cono = { value: [[0, 0, 0, 1], [0, 0, 0, 1]] as number[][] }; spinta = { value: 0 };
 }
