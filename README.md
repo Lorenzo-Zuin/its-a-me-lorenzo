@@ -203,12 +203,16 @@ il taccuino, i biglietti da visita, il dorso delle carte e le icone. I colori de
 cambia il colore del muro o del taccuino, la scena va rifatta. La geometria dell'insegna è in `geometria.bin`: se cambiano i
 contorni va rifatta con `esporta.py`.
 
-### Senza 3D
+### Senza 3D: le carte
+
+Il tasto «Carte» nella barra porta dalla scrivania alla pagina senza 3D, il tasto «Scrivania» riporta indietro. La scelta resta nel
+browser (`vista`, in `localStorage`) e vale per le due lingue.
 
 Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, la pagina mostra una foto della scrivania e un
 riquadro per ogni oggetto, con la foto dell'oggetto aperto. Le foto sono di giorno o di sera, secondo il tema del sistema; con il 3D il
 browser non le scarica. Una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
 
+- `scelta`: chi visita ha scelto le carte. La riga non compare: per tornare c'è il tasto nella barra.
 - `scheda`: la scheda grafica non risponde, o il sistema l'ha ripresa. La pagina riparte da sola, sullo stesso oggetto.
 - `file`: un file o un programma della scena non è arrivato. La pagina riparte da sola.
 - `lenta`: dopo 20 secondi la scena non è pronta. Quando arriva, il 3D torna da solo se la pagina è ancora in cima; altrimenti il
