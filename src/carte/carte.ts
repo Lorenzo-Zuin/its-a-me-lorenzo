@@ -24,19 +24,19 @@ export const carte = (l?: string): CartaDati[] => {
   const una = (id: Id, nome: string, tipo: string, link: CartaDati['link'], dati: CartaDati['dati']): CartaDati => ({ id, nome, tipo, link, dati, lamina: lamine[id], fronte: `${c}/${id}`, retro: `${c}/${id}-retro.webp`, piccola: `${c}/${id}-piccola.webp`, figura: id === 'zenit' ? undefined : `/carte/${id}-figura` });
   return [
     una('bucklet', 'Bucklet', t('App Android', 'Android app'), p.bucklet.link, [
-      [cosa, t('App per le spese di casa, di coppia e di gruppo', 'An app for household, couple and group expenses')], [t('Fatta con', 'Built with'), 'TypeScript, Expo, Supabase'],
+      [cosa, t('App per le spese di casa, di coppia e tra amici', 'An app for what you spend at home and with friends')], [t('Fatta con', 'Built with'), 'TypeScript, Expo, Supabase'],
       [t('Iniziata', 'Started'), t('Settembre 2026', 'September 2026')], [oggi, t('In prova chiusa su Android', 'In closed testing on Android')]]),
     una('seasick', g.seasick.nome, t('Gioco online', 'Online game'), g.seasick, [
       [cosa, t('Battaglia navale in 3D', 'A naval battle in 3D')], [gioca, t('Online, in due o in tre', 'Online, by two or three')],
-      [t('Contro', 'Against'), t('Amici, chi è collegato o i bot', 'Friends, whoever is online or bots')], [oggi, t('Online, nel browser', 'Online, in the browser')]]),
+      [t('Contro', 'Against'), t('Amici, sconosciuti o bot', 'Friends, strangers or bots')], [oggi, t('Online, nel browser', 'Online, in the browser')]]),
     una('docs', 'Docs Review', t('App web', 'Web app'), p.docs.link, [
-      [cosa, t('Pagina web per annotare un documento', 'A web page for annotating a document')], [t('Fatta con', 'Built with'), 'TypeScript, React, Cloudflare'],
+      [cosa, t('App web per annotare documenti', 'A web app for marking up documents')], [t('Fatta con', 'Built with'), 'TypeScript, React, Cloudflare'],
       [t('Iniziata', 'Started'), t('Novembre 2026', 'November 2026')], [oggi, t('Online, senza account', 'Online, no account needed')]]),
     una('zenit', 'ZENIT Lab', t('Sito vetrina', 'Showcase site'), p.zenit.link, [
-      [cosa, t('Sito di uno studio di Mestre', 'The site of a studio in Mestre')], [t('Fatto con', 'Built with'), t('HTML e CSS, nessun framework', 'HTML and CSS, no framework')],
+      [cosa, t('Il sito di ZENIT Lab, a Mestre', 'The website of ZENIT Lab in Mestre')], [t('Fatto con', 'Built with'), t('HTML e CSS, nessun framework', 'HTML and CSS, no framework')],
       [t('Iniziato', 'Started'), t('Luglio 2026', 'July 2026')], [oggi, 'Online']]),
     una('napkin', 'Napkin', t('App web', 'Web app'), p.napkin.link, [
-      [cosa, t('App web per segnare i piatti su un menu', 'A web app for marking dishes on a menu')], [t('Il menu arriva da', 'The menu comes from'), t('Una foto, un PDF o un link', 'A photo, a PDF or a link')],
+      [cosa, t('App web per decidere che cosa ordinare', 'A web app for deciding what to order')], [t('Il menu arriva da', 'The menu comes from'), t('Una foto, un PDF o un link', 'A photo, a PDF or a link')],
       [t('Al tavolo', 'At the table'), t('Un elenco solo per tutti', 'One list for everyone')], [oggi, 'Online']]),
     una('laguna', g.laguna.nome, t('Gioco 3D', '3D game'), g.laguna, [
       [cosa, t('Gioco 3D nei canali veri di Venezia', 'A 3D game in the real canals of Venice')], [gioca, t('Di notte, in barchino', 'At night, in a small motorboat')],

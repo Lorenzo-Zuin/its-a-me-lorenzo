@@ -232,7 +232,8 @@ contorni va rifatta con `esporta.py`.
 ### Senza 3D
 
 Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, al posto della scrivania ci sono le carte. Per vederle da un
-browser qualsiasi: `/it/?carte`. Sotto il nome una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
+browser qualsiasi: `/it/?carte`, che è anche l'indirizzo del tasto «Carte» nella barra della scrivania. Il tasto porta alla carta
+dell'oggetto aperto. Sotto il nome una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
 
 - `scheda`: la scheda grafica non risponde, o il sistema l'ha ripresa. La pagina riparte da sola, sullo stesso oggetto.
 - `file`: un file o un programma della scena non è arrivato. La pagina riparte da sola.

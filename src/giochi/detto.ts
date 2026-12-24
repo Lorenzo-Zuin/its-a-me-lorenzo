@@ -59,7 +59,7 @@ export default function detto(el: HTMLElement) {
     if (!s) {
       const p = document.createElement('p');
       p.className = 'vuota';
-      p.textContent = t('Manca l’importo.', 'The amount is missing.');
+      p.textContent = t('Quanto hai speso?', 'How much did you spend?');
       esito.replaceChildren(p);
       return;
     }

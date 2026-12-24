@@ -12,7 +12,12 @@ export const cedi = (motivo: Motivo, riparti = false) => radice.cedi(motivo, rip
 /** La scena è arrivata: da qui in poi la linea lenta non conta. Risponde falso se intanto sono comparse le carte. */
 export function arrivata() { window.clearTimeout(radice.riserva); return !radice.dataset.ferma; }
 
+/** Gli oggetti che non hanno una carta: il tasto «Carte» porta alla parte che ne parla. */
+const altrove: Record<string, string> = { '#giappone': '#chi-sono', '#lego': '#chi-sono', '#batteria': '#chi-sono', '#musica': '#chi-sono' };
+
 document.addEventListener('click', (e) => {
+  const mazzo = (e.target as Element).closest<HTMLAnchorElement>('[data-carte]');
+  if (mazzo) { mazzo.hash = altrove[location.hash] ?? location.hash; return; } // stesso oggetto, dall'altra parte
   if (!(e.target as Element).closest('[data-torna]')) return;
   try {
     if (radice.dataset.ferma === 'movimento' || radice.dataset.ferma === 'scelta') localStorage.setItem('vista', '3d');

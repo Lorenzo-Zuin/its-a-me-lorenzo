@@ -183,6 +183,7 @@ html[data-ora='sera'] .luna, html[data-ora='giorno'] .sole, html[data-buio] .sol
 .viva .luce { display: flex; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.2s; }
 .viva .strumento { display: flex; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; cursor: pointer; white-space: nowrap; transition: scale 0.35s var(--molla), background-color 0.2s; }
 .strumento svg { display: block; width: 20px; height: 20px; } .strumento b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.viva a.strumento { text-decoration: none; }
 .viva .strumento:hover { background: var(--comando-su); } .viva .strumento:active { scale: 0.95; }
 .viva .strumento[aria-pressed='true'] { background: var(--comando-testo); color: var(--notte); }
 html[data-tutti] .stelle { color: #ffe2a0; }
@@ -250,18 +251,21 @@ html:not([data-qualcuno]) .strumento.stelle, html:not([data-tutti]) .strumento.r
 }
 /* Sotto i 700 pixel anche «Musica» perde la scritta: restano tre icone uguali. */
 @media (max-width: 699px) and (max-aspect-ratio: 5/4) {
-  .viva .luce { padding: 0; width: 44px; min-height: 44px; justify-content: center; }
-  .viva .luce span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .viva :is(.luce, .strumento.carte) { padding: 0; width: 44px; min-height: 44px; justify-content: center; }
+  .viva :is(.luce, .strumento.carte) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .viva .raggi { display: none; } .segreti .tasto.raggi-qui { display: inline-flex; } .viva .stelle { gap: 0; width: 44px; min-height: 44px; padding: 0; justify-content: center; } .stelle b { display: none; }
   .segreti li, .segreti > p { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } .segreti svg { width: 80%; margin-inline: auto; }
   .segreti { padding: 1.1rem 1.2rem; inset: auto 0.75rem calc(72px + 0.75rem + env(safe-area-inset-bottom)); width: auto; }
   .viva .comandi-barra { gap: 0; } .viva .comandi-barra .musica { min-width: 44px; min-height: 44px; padding: 0; } .viva .comandi-barra .lingue { margin: 0; }
 }
-@media (max-width: 22rem) { .viva .chi :is(p > span, .in-ascolto) { display: none; } }
+/* Sugli schermi stretti i comandi non lasciano posto al nome: resta il logo, e il nome è sul muro. */
+@media (max-width: 22rem) { .viva .chi :is(p, .in-ascolto) { display: none; } }
+@media (max-width: 24rem) { .viva .chi p > span, html[data-qualcuno] .chi p { display: none; } }
+@media (max-width: 27rem) { html[data-qualcuno] .chi p > span { display: none; } }
 /* Telefono di traverso: due comandi perdono la scritta, così c'è posto per il brano in ascolto. */
 @media (max-width: 999px) and (min-aspect-ratio: 5/4) {
-  .viva :is(.luce, .raggi) { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
-  .viva :is(.luce, .raggi) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .viva :is(.luce, .raggi, .strumento.carte) { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .viva :is(.luce, .raggi, .strumento.carte) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-height: 48rem) { .segreti svg { width: 72%; margin-inline: auto; } .segreti li { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } }
 @media (max-height: 30rem) { .segreti svg { display: none; } }

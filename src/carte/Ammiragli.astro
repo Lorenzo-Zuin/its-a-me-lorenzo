@@ -4,18 +4,18 @@ import { carta } from './carte';
 import { dice } from '@/testi/lingua';
 const l = Astro.currentLocale, t = dice(l), p = carta('seasick', l);
 const navi = [
-  { id: 'papera', lunga: 2, largo: 480, nome: t('La papera', 'The duck'), affondata: t('Affondata la papera.', 'You sank the duck.') },
-  { id: 'panino', lunga: 3, largo: 720, nome: t('Il panino', 'The sandwich'), affondata: t('Affondato il panino.', 'You sank the sandwich.') },
-  { id: 'fenicottero', lunga: 2, largo: 560, nome: t('Il fenicottero', 'The flamingo'), affondata: t('Affondato il fenicottero.', 'You sank the flamingo.') },
+  { id: 'papera', lunga: 2, largo: 480, nome: t('La papera', 'The duck'), affondata: t('Hai affondato la papera. Poverina.', 'You sank the duck. Poor thing.') },
+  { id: 'panino', lunga: 3, largo: 720, nome: t('Il panino', 'The sandwich'), affondata: t('Hai affondato il panino. Ormai è zuppo.', 'You sank the sandwich. It is soggy now.') },
+  { id: 'fenicottero', lunga: 2, largo: 560, nome: t('Il fenicottero', 'The flamingo'), affondata: t('Hai affondato il fenicottero. E il suo cocktail.', 'You sank the flamingo. And its cocktail.') },
 ];
 ---
 
 <section class="sezione ferma ammiragli" id="seasick" data-scena="seasick" data-con-mano aria-labelledby="t-seasick">
   <div class="dentro" data-flotta>
-    <h2 id="t-seasick"><span class="sale"><span>{t('Una delle navi è una papera', 'One of the ships is a duck')}</span></span></h2>
+    <h2 id="t-seasick"><span class="sale"><span>{t('Battaglia navale con papera', 'Battleships with a duck')}</span></span></h2>
     <Carta c={p} storta={-3} />
     <div class="testo">
-      <p class="corpo">{t('Ammiragli allo sbaraglio è una battaglia navale in 3D, da giocare online in due o in tre: con gli amici, con chi è collegato o contro i bot.', 'Ammiragli allo sbaraglio is a naval battle in 3D, played online by two or three: with friends, with whoever is online, or against bots.')}</p>
+      <p class="corpo">{t('Ammiragli allo sbaraglio è in 3D e si gioca online in due o in tre: con gli amici, con chi capita o contro i bot. Qui ce n’è un assaggio, con tre navi nascoste. Una è la papera.', 'Ammiragli allo sbaraglio is in 3D, and two or three people play it online: with friends, with whoever turns up, or against bots. Here is a small taste of it, with three hidden ships. One is the duck.')}</p>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>
     <div class="mare" role="group" aria-label={t('Tabella di tiro: trenta caselle, tre navi nascoste', 'Firing board: thirty squares, three hidden ships')}>

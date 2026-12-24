@@ -20,7 +20,7 @@ const l = Astro.currentLocale, t = dice(l), p = carta('plugin', l), plugin = tut
     </div>
     <Carta c={p} />
     <div class="scheda">
-      <p class="corpo">{t('Sei plugin per Claude Code, pubblici e con licenza MIT.', 'Six plugins for Claude Code, public and under the MIT licence.')}</p>
+      <p class="corpo">{t('Ho fatto sei plugin per Claude Code. Sono pubblici e gratuiti, e ognuno si installa con un comando.', 'I made six plugins for Claude Code. They are public and free, and each one installs with a single command.')}</p>
       <div role="tabpanel" id="scheda-plugin" aria-labelledby={`tab-${plugin[0]!.nome}`} class="descrizione" data-descrizione>
         <p>{plugin[0]!.fa}</p>
       </div>

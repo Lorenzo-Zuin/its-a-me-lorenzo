@@ -17,6 +17,7 @@ import luna from '@phosphor-icons/core/assets/bold/moon-bold.svg?raw';
 import sole from '@phosphor-icons/core/assets/bold/sun-bold.svg?raw';
 import chiave from '@phosphor-icons/core/assets/bold/wrench-bold.svg?raw';
 import stella from '@phosphor-icons/core/assets/bold/star-four-bold.svg?raw';
+import mazzo from '@phosphor-icons/core/assets/bold/cards-bold.svg?raw';
 import lente from '@phosphor-icons/core/assets/bold/cube-focus-bold.svg?raw';
 
 const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin = elencoPlugin(l);
@@ -88,6 +89,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   <div class="comandi-barra">
     <button type="button" class="luce" data-luce aria-pressed="false"><i class="luna" aria-hidden="true" set:html={luna} /><i class="sole" aria-hidden="true" set:html={sole} /><i class="chiave" aria-hidden="true" set:html={chiave} /><span>{t('Sera', 'Evening')}</span></button>
     <Musica />
+    <a class="strumento carte" href="?carte" data-carte><i aria-hidden="true" set:html={mazzo} /><span>{t('Carte', 'Cards')}</span></a>
     <button type="button" class="strumento raggi" data-raggi aria-pressed="false"><i aria-hidden="true" set:html={lente} /><span>{t('Raggi X', 'X-ray')}</span></button>
     <button type="button" class="strumento stelle" popovertarget="segreti"><i aria-hidden="true" set:html={stella} /><span class="solo-voce">{t('Segreti', 'Secrets')}</span> <b data-conto>0/{segreti.length}</b></button>
     <Lingue />

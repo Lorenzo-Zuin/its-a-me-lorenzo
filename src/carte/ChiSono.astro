@@ -8,7 +8,7 @@ const t = dice(Astro.currentLocale);
 <section class="sezione chi" id="chi-sono" data-scena="chi-sono" aria-labelledby="t-chi">
   <div class="dentro">
     <h2 id="t-chi"><span class="sale"><span>{t('Chi sono', 'About me')}</span></span></h2>
-    <p class="grande">{t('Mi piace costruire: app, siti, Lego. Suono la batteria da un paio d’anni e colleziono monete, carte da gioco e carte Pokémon. Mi appassionano i giochi da tavolo e per PC, l’astronomia, la fisica, la chimica e il Giappone.', 'I like building things: apps, websites, Lego. I have been playing the drums for a couple of years, and I collect coins, playing cards and Pokémon cards. I am into board games, PC games, astronomy, physics, chemistry and Japan.')}</p>
+    <p class="grande">{t('Quando non lavoro costruisco altre cose: app, giochi, Lego. Da un paio d’anni suono la batteria, e colleziono monete, carte da gioco e carte Pokémon. Forse si era capito. Mi piacciono i giochi da tavolo e quelli per PC, l’astronomia, la fisica, la chimica e il Giappone.', 'When I am not working I build other things: apps, games, Lego. I have been playing the drums for a couple of years, and I collect coins, playing cards and Pokémon cards. You may have guessed. I also like board games, PC games, astronomy, physics, chemistry and Japan.')}</p>
     <div class="suoni">
       <Batteria />
       <article class="musica-qui">
@@ -16,7 +16,7 @@ const t = dice(Astro.currentLocale);
         <div class="brani" role="group" aria-label={t('Brani', 'Tracks')}>
           {brani.map((b) => <button type="button" data-brano={b.id} aria-pressed="false"><b>{b.genere}</b><span lang="en">{b.titolo}</span></button>)}
         </div>
-        <p role="status" data-guasto hidden>{t('Il brano non è disponibile. Riprovare più tardi.', 'This track is not available. Please try again later.')}</p>
+        <p role="status" data-guasto hidden>{t('Il brano non parte. Riprova più tardi.', 'This track will not play. Try again later.')}</p>
         <p class="crediti">{t('Musica di', 'Music by')} <a href="https://incompetech.com" target="_blank" rel="noopener">Kevin MacLeod</a>, {t('licenza', 'licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. {t('Volume e formato modificati.', 'Volume and format changed.')}</p>
       </article>
     </div>

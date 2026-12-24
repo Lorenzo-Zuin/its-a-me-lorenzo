@@ -25,7 +25,7 @@ export default function note(el: HTMLElement) {
     }
     giudizi.forEach((b) => { b.disabled = !scelta; });
     const x = testo();
-    brief.textContent = x || t('Ancora nessuna nota. Il primo passo è scegliere una frase.', 'No notes yet. Start by choosing a sentence.');
+    brief.textContent = x || t('Ancora nessuna nota. Scegli una frase qui sopra.', 'No notes yet. Pick a sentence above.');
     tasto.disabled = !x;
   };
 

@@ -2,14 +2,15 @@
 import Lingue from '@/componenti/Lingue.astro';
 import Ventaglio from './Ventaglio.astro';
 import { dice } from '@/testi/lingua';
-const t = dice(Astro.currentLocale), anche = t('C’è anche la versione in 3D, con più animazioni.', 'There is also a 3D version, with more motion.');
+const t = dice(Astro.currentLocale);
 /** Perché al posto della scrivania ci sono le carte. I motivi sono in src/scrivania/ripiego.ts. */
 const perche = {
-  scelta: anche, movimento: anche,
-  assente: t('Questo browser non mostra la versione in 3D.', 'This browser cannot show the 3D version.'),
-  lenta: t('La linea è lenta e la versione in 3D non è ancora arrivata.', 'The connection is slow and the 3D version has not loaded yet.'),
-  scheda: t('La versione in 3D non è partita: la scheda grafica non risponde.', 'The 3D version did not start: the graphics card is not responding.'),
-  file: t('La versione in 3D non è partita: un file non è arrivato.', 'The 3D version did not start: a file did not load.'),
+  scelta: t('C’è anche la mia scrivania, in 3D.', 'There is also my desk, in 3D.'),
+  movimento: t('C’è anche la mia scrivania in 3D, ma si muove parecchio.', 'There is also my desk in 3D, but it moves a lot.'),
+  assente: t('Di solito qui c’è la mia scrivania in 3D, ma questo browser non riesce a mostrarla.', 'My 3D desk usually goes here, but this browser cannot show it.'),
+  lenta: t('La mia scrivania in 3D sta ancora arrivando: la linea è lenta.', 'My 3D desk is still on its way: the connection is slow.'),
+  scheda: t('La mia scrivania in 3D non è partita: la scheda grafica non risponde.', 'My 3D desk did not start: the graphics card is not responding.'),
+  file: t('La mia scrivania in 3D non è partita: manca un file.', 'My 3D desk did not start: a file is missing.'),
 };
 ---
 
@@ -24,7 +25,7 @@ const perche = {
         <Lingue />
       </nav>
       <div class="presenta">
-      <p class="corpo">{t('Software engineer a Venezia. App, siti, giochi e plugin: ogni carta è un progetto.', 'Software engineer in Venice. Apps, websites, games and plugins: every card is a project.')}</p>
+      <p class="corpo">{t('Sono software engineer a Venezia. Queste sono le cose che ho fatto. Scegli una carta.', 'I am a software engineer in Venice. These are things I have made. Pick a card.')}</p>
       <div class="tre-d">
         <div role="status">{Object.entries(perche).map(([motivo, testo]) => <p data-per={motivo}>{testo}</p>)}</div>
         <button type="button" class="tasto" data-torna>{t('Apri in 3D', 'Open in 3D')}</button>

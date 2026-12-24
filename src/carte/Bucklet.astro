@@ -10,16 +10,16 @@ const esempi = t(['Cena 40 euro a metà con Francesca', 'Caffè 3 franchi a Zuri
   <div class="dentro">
     <Carta c={p} />
     <div class="testo">
-      <h2 id="t-bucklet"><span class="sale"><span>{t('Una frase,', 'One sentence,')}</span></span><span class="sale" style="--r:1"><span>{t('e la spesa è segnata', 'and it is recorded')}</span></span></h2>
-      <p class="corpo">{t('Bucklet tiene i conti di casa, di coppia e di gruppo. Legge uno scontrino, un’email inoltrata o una frase scritta a Backy, il secchiello. Per ora è in prova chiusa.', 'Bucklet keeps household, couple and group accounts. It reads a receipt, a forwarded email or a sentence written to Backy, the little bucket. It is in closed testing for now.')}</p>
+      <h2 id="t-bucklet"><span class="sale"><span>{t('I conti li tiene', 'A bucket keeps')}</span></span><span class="sale" style="--r:1"><span>{t('un secchiello', 'the accounts')}</span></span></h2>
+      <p class="corpo">{t('Bucklet è un’app per le spese di casa, di coppia e tra amici. Fotografi lo scontrino, inoltri l’email o scrivi una frase a Backy, che è un secchiello e sa fare le divisioni. Per ora è in prova chiusa su Android.', 'Bucklet keeps track of what you spend at home, as a couple or with friends. Take a photo of the receipt, forward the email or write a sentence to Backy, who is a bucket and knows how to split a bill. For now it is in closed testing on Android.')}</p>
       <div class="prova" data-detto>
-        <label for="detto">{t('Una frase per Backy', 'A sentence for Backy')}</label>
+        <label for="detto">{t('Prova a dirlo a Backy', 'Try telling Backy')}</label>
         <input id="detto" type="text" value={esempi[0]} autocomplete="off" spellcheck="false" enterkeyhint="done" maxlength="90" />
         <div class="esempi" role="group" aria-label={t('Frasi di esempio', 'Example sentences')}>
           {esempi.map((e) => <button type="button">{e}</button>)}
         </div>
         <output for="detto" class="esito" data-esito></output>
-        <p class="nota">{t('Versione ridotta: riconosce importo, categoria e persone, e non esce dal browser.', 'Cut-down version: it recognises amount, category and people, and never leaves the browser.')}</p>
+        <p class="nota">{t('Questo è un Backy in miniatura: capisce l’importo, la categoria e le persone. Quello che scrivi resta nel browser.', 'This is a tiny Backy: it gets the amount, the category and the people. What you type stays in your browser.')}</p>
       </div>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>

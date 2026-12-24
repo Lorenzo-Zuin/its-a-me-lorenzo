@@ -9,8 +9,8 @@ const l = Astro.currentLocale, t = dice(l), p = carta('laguna', l);
   <div class="dentro">
     <div class="vista-gioco"><img src="/carte/laguna-gioco.webp" width="1920" height="1200" alt={t('Una scena del gioco: un barchino davanti a piazza San Marco, di notte.', 'A scene from the game: a small motorboat in front of St Mark’s Square, at night.')} loading="lazy" decoding="async" /></div>
     <div class="testo">
-      <h2 id="t-laguna"><span class="sale"><span>{t('I canali sono', 'The canals')}</span></span><span class="sale" style="--r:1"><span>{t('quelli veri', 'are the real ones')}</span></span></h2>
-      <p class="corpo">{t('Laguna di notte è un gioco 3D ambientato a Venezia, al buio e in barchino. Ci sono le consegne a tempo e il giro libero, con la mappa della città.', 'Laguna di notte is a 3D game set in Venice, in the dark and in a small motorboat. There are timed deliveries and free roaming, with a map of the city.')}</p>
+      <h2 id="t-laguna"><span class="sale"><span>{t('Venezia di notte', 'Venice at night')}</span></span><span class="sale" style="--r:1"><span>{t('in barchino', 'by motorboat')}</span></span></h2>
+      <p class="corpo">{t('Un gioco 3D nei canali di Venezia, quelli veri. Fai le consegne contro il tempo, corri contro gli amici o vai a zonzo con la mappa. Ci sono il turbo, la derapata e la tromba.', 'A 3D game in the real canals of Venice. Make deliveries against the clock, race your friends or wander around with the map. You can drift, use the turbo and honk.')}</p>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>
     <Carta c={p} storta={3} />

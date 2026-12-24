@@ -15,7 +15,7 @@ export default function flotta(el: HTMLElement) {
     const righe = Array.from({ length: RIGHE }, (_, i) => i).sort(() => Math.random() - 0.5);
     navi.forEach((n, i) => { n.resta = n.lunga; delete n.v.dataset.giu; const x = Math.floor(Math.random() * (COLONNE - n.lunga + 1)); for (let k = 0; k < n.lunga; k++) mare[righe[i]! * COLONNE + x + k] = { nave: n, pezzo: k }; });
     for (const c of caselle) { delete c.dataset.esito; c.removeAttribute('style'); c.removeAttribute('aria-disabled'); c.setAttribute('aria-label', c.dataset.casella!); }
-    stato.textContent = t('Un tocco su una casella spara.', 'Tap a square to fire.');
+    stato.textContent = t('Tocca una casella per sparare.', 'Tap a square to fire.');
   };
   const spara = (i: number) => {
     const c = caselle[i]!, qui = mare[i]; if (c.dataset.esito || navi.every((n) => !n.resta)) return;
@@ -26,7 +26,7 @@ export default function flotta(el: HTMLElement) {
     c.style.backgroundImage = `url(${JSON.stringify(n.v.querySelector('img')!.src)})`; c.style.backgroundSize = `${n.lunga * 100}% 100%`; c.style.backgroundPosition = `${(qui.pezzo / (n.lunga - 1)) * 100}% 0`;
     if (n.resta) return dice_(t('Colpita.', 'Hit.'));
     n.v.dataset.giu = '';
-    dice_(navi.some((x) => x.resta) ? n.affondata : t(`Flotta affondata in ${colpi} colpi.`, `Fleet sunk in ${colpi} shots.`));
+    dice_(navi.some((x) => x.resta) ? n.affondata : t(`Hai affondato tutto in ${colpi} colpi.`, `You sank the lot in ${colpi} shots.`));
   };
   caselle.forEach((c, i) => {
     c.addEventListener('click', () => spara(i));

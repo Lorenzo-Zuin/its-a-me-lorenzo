@@ -12,8 +12,8 @@ const l = Astro.currentLocale, t = dice(l), p = carta('zenit', l);
   <div class="dentro">
     <Carta c={p} />
     <div class="testo">
-      <h2 id="t-zenit"><span class="sale"><span>{t('Il sito di uno studio di Mestre', 'The site of a studio in Mestre')}</span></span></h2>
-      <p class="corpo">{t('Pole dance, exotic, cerchio aereo, pilates e yoga. Pagine in HTML e CSS, senza framework. La schermata è quella vera.', 'Pole dance, exotic, aerial hoop, pilates and yoga. Pages in HTML and CSS, no framework. The screenshot is the real one.')}</p>
+      <h2 id="t-zenit"><span class="sale"><span>{t('Pole dance a Mestre', 'Pole dance in Mestre')}</span></span></h2>
+      <p class="corpo">{t('Ho fatto il sito di ZENIT Lab, che insegna pole dance, cerchio aereo, pilates e yoga. È scritto in HTML e CSS, senza framework. Dietro la carta c’è la sua home.', 'I made the website for ZENIT Lab, which teaches pole dance, aerial hoop, pilates and yoga. It is written in HTML and CSS, with no framework. That is its home page behind the card.')}</p>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>
   </div>

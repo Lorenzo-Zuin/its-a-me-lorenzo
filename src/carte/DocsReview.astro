@@ -6,10 +6,10 @@ const l = Astro.currentLocale, t = dice(l), p = carta('docs', l);
 /** Il documento di prova: ogni riga è una frase che si può annotare. */
 const righe = [
   { t: t('Il caffè con la moka', 'Coffee with a moka pot'), titolo: true },
-  { t: t('L’acqua nella caldaia arriva alla valvola.', 'Fill the boiler up to the valve.') },
-  { t: t('Il caffè va pressato bene, con forza.', 'Press the coffee down hard.') },
-  { t: t('La fiamma è bassa e il coperchio resta aperto.', 'Keep the flame low and the lid open.') },
-  { t: t('Dopo l’uso la moka va lavata con il detersivo.', 'Always wash the pot with detergent.') },
+  { t: t('Riempi la caldaia fino alla valvola.', 'Fill the boiler up to the valve.') },
+  { t: t('Pressa bene il caffè, con forza.', 'Press the coffee down hard.') },
+  { t: t('Tieni la fiamma bassa e il coperchio aperto.', 'Keep the flame low and the lid open.') },
+  { t: t('Alla fine lava la moka con il detersivo.', 'Wash the pot with detergent afterwards.') },
 ];
 const giudizi = t(['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'], ['Good', 'Not convinced', 'Important', 'Cut it']);
 ---
@@ -17,8 +17,8 @@ const giudizi = t(['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'], [
 <section class="sezione ferma docs" id="docs" data-scena="docs" data-con-mano aria-labelledby="t-docs">
   <div class="dentro">
     <div class="testo">
-      <h2 id="t-docs"><span class="sale"><span>{t('Il documento annotato', 'Mark up a document')}</span></span><span class="sale" style="--r:1"><span>{t('diventa un brief', 'and get a brief')}</span></span></h2>
-      <p class="corpo">{t('Ogni frase scelta riceve un giudizio. Il brief, con i numeri di riga, è pronto da copiare per un’AI. Il documento resta nel browser.', 'Select some text, pick a verdict and copy the brief with line numbers, ready for an AI. The document stays in the browser.')}</p>
+      <h2 id="t-docs"><span class="sale"><span>{t('Note a margine', 'Margin notes')}</span></span><span class="sale" style="--r:1"><span>{t('per Claude', 'for Claude')}</span></span></h2>
+      <p class="corpo">{t('Apri un documento, scegli una frase e scrivi che cosa ne pensi. Docs Review raccoglie le note con i numeri di riga, pronte da incollare in Claude. Il documento non esce dal browser.', 'Open a document, pick a sentence and write what you think of it. Docs Review collects your notes with line numbers, ready to paste into Claude. The document never leaves your browser.')}</p>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>
     <Carta c={p} />
@@ -36,7 +36,7 @@ const giudizi = t(['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'], [
       </div>
       <div class="brief">
         <pre data-brief tabindex="0" aria-live="polite"></pre>
-        <button type="button" class="tasto" data-copia disabled>{t('Copia il brief', 'Copy the brief')}</button>
+        <button type="button" class="tasto" data-copia disabled>{t('Copia le note', 'Copy the notes')}</button>
       </div>
     </div>
   </div>
