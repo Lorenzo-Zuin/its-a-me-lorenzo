@@ -65,7 +65,7 @@ async function avvia() {
   // ---- Camera ------------------------------------------------------------------------------------------------------------
   let l = 1, a = 1, stretta = false, attiva: Voce | null = null, fascia = 0, pannelloL = 0, pannelloA = 0, giu = 0; // giu: di quanti pixel il dito tiene abbassato il pannello
   // Sul telefono la scrivania ha tre tappe: a riposo la vista è sempre in una delle tre, dove gli oggetti elencati stanno interi.
-  const TAPPE = [{ x: -0.565, voci: ['batteria', 'musica'] }, { x: -0.068, voci: ['giappone', 'docs', 'laguna', 'zenit', 'plugin', 'lego', 'seasick'] }, { x: 0.405, voci: ['bucklet', 'napkin', 'chi-sono', 'contatti'] }];
+  const TAPPE = [{ x: -0.565, voci: ['batteria', 'musica'] }, { x: -0.068, voci: ['giappone', 'docs', 'ocio', 'zenit', 'plugin', 'lego', 'seasick'] }, { x: 0.405, voci: ['bucklet', 'napkin', 'chi-sono', 'contatti'] }];
   /** Tutti gli oggetti, da sinistra a destra. */
   const FILA = TAPPE.flatMap((x) => x.voci);
   let tappa = 1, ritorno = 5.6, girX = 0, girY = 0;
@@ -338,7 +338,7 @@ async function avvia() {
   const visto = (x: number, y: number): [number, number] | null => { const p = new Vec3(x, y, -0.47); camera.project(p); return Math.abs(p.x) < 1 && Math.abs(p.y) < 1 ? [((p.x + 1) / 2) * l, ((1 - p.y) / 2) * a] : null; };
   // ---- Richiami: che cosa si può aprire -----------------------------------------------------------------------------------------------
   // Finché nessuno apre qualcosa, ogni tanto un oggetto fa il suo gesto e dice il suo nome: prima quelli non ancora aperti.
-  const TURNO = ['zenit', 'batteria', 'seasick', 'napkin', 'giappone', 'laguna', 'bucklet', 'musica', 'chi-sono', 'docs', 'lego', 'contatti', 'plugin'], PAUSA = 18;
+  const TURNO = ['zenit', 'batteria', 'seasick', 'napkin', 'giappone', 'ocio', 'bucklet', 'musica', 'chi-sono', 'docs', 'lego', 'contatti', 'plugin'], PAUSA = 18;
   let quiete = 0, turno = 0;
   const aperte = new Set<string>(), indicatore = $<HTMLElement>('.tappe');
   const aChiTocca = () => {

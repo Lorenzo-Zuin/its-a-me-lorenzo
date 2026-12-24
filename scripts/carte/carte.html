@@ -84,8 +84,8 @@
         <div style="left:40px;top:172px;width:124px;text-align:center;color:#fff;font-size:24px;font-weight:750;font-stretch:80%;${contorno(6, '#0a2c55', '#fff')}">${t('giocatori', 'players')}</div>
         <div class="c" style="right:46px;top:36px;font-size:122px;font-style:oblique 8deg;${contorno(14, '#0a2c55', '#fff')}">3D</div>
         <div style="left:44px;right:44px;top:748px;padding:16px 22px 18px;border-radius:14px;background:rgb(248 252 255/.93);color:#0a2442;font-size:28px;line-height:1.24;font-weight:550;font-stretch:84%;display:grid;gap:7px">${voce('Online', '#1766b8', t('Con gli amici, con chi capita o contro i bot.', 'With friends, with strangers or against bots.'))}${voce(t('Flotta', 'Fleet'), '#c8372d', t('Una delle navi è una papera.', 'One of the ships is a duck.'))}</div>
-        <div class="c" style="left:0;right:0;top:882px;text-align:center;font-size:108px;letter-spacing:.005em;${contorno(16, '#0a2c55', '#fff')}">Ammiragli</div>
-        <div style="left:0;right:0;top:1000px;text-align:center;font-size:25px;line-height:1;font-weight:750;font-stretch:96%;color:#ffe27a">${t('allo sbaraglio, gioco online', 'allo sbaraglio, online game')}</div>
+        <div class="c" style="left:0;right:0;top:876px;text-align:center;font-size:118px;letter-spacing:.005em;${contorno(16, '#0a2c55', '#fff')}">Seasick</div>
+        <div style="left:0;right:0;top:1000px;text-align:center;font-size:25px;line-height:1;font-weight:750;font-stretch:96%;color:#ffe27a">${t('battaglia navale online', 'online battleships')}</div>
         <div class="piccolo" style="right:46px;bottom:36px;color:#cfe4fb">2/7 ★</div>`,
         figura: `<img class="q" src="arte/papera.webp" style="left:338px;top:322px;width:366px;filter:drop-shadow(0 12px 14px rgb(4 20 46/.5))">` };
     },
@@ -158,7 +158,7 @@
     },
 
     /* 6. Illustrazione rara: la scena del gioco fino ai bordi, con le mosse scritte sopra l'acqua. */
-    async laguna() {
+    async ocio() {
       const L = '#dcff57', mossa = async (n, nome, cosa) => `<div style="display:grid;grid-template-columns:62px 1fr;gap:0 18px;align-items:center">${await ico(n, `width:58px;height:58px;padding:11px;background:${L};color:#071a20;grid-row:1/3`)}<b class="c" style="font-size:46px;color:${L}">${nome}</b><p style="font-size:29px;line-height:1.15;font-weight:550;font-stretch:86%;color:#f0f8f4">${cosa}</p></div>`;
       const copia = (m) => `<div class="q" style="inset:0;background:url(arte/laguna.webp) 0 0/100% auto no-repeat;mask:${m}"></div>`;
       return { lamina: 'incisa', stampa: `
@@ -167,7 +167,7 @@
         <div style="inset:0;background:linear-gradient(rgb(4 18 24/.62),transparent 22%,transparent 60%,rgb(4 18 24/.86) 76%,rgb(4 18 24) 85%)"></div>
         <div style="inset:15px;border-radius:24px;border:4px solid ${F}"></div>
         <div style="left:48px;top:42px;color:#f0f8f4;font-size:26px;font-weight:700;font-stretch:88%">${t('Gioco 3D', '3D game')}</div>
-        <div class="c" style="left:46px;top:76px;font-size:92px;line-height:.86;color:${L}">Laguna<br>${t('di notte', 'di notte')}</div>
+        <div class="c" style="left:46px;top:70px;font-size:190px;line-height:.86;color:${L}">Ocio</div>
         <div style="left:46px;right:46px;top:826px;display:grid;gap:20px">${await mossa('timer', t('Consegne', 'Deliveries'), t('Contro il tempo, nei canali veri.', 'Against the clock, in the real canals.'))}${await mossa('map-trifold', t('Giro libero', 'Free roaming'), t('Con la mappa, il turbo e la tromba.', 'With a map, a turbo and a horn.'))}</div>
         <div class="piccolo" style="right:46px;bottom:36px;color:#d5e8e2">6/7 ★</div>`,
         figura: `<img class="q" src="arte/barchino.webp" style="left:0;top:0;width:756px">` };
@@ -207,7 +207,7 @@
       [['What it is', 'The website of ZENIT Lab in Mestre'], ['Built with', 'HTML and CSS, no framework'], ['Started', 'July 2026'], ['Today', 'Online']])],
     napkin: ['#2a41d6', '#15238c', '#ffc2d2', 'fredda', t([['Che cos’è', 'App web per decidere che cosa ordinare'], ['Il menu arriva da', 'Una foto, un PDF o un link'], ['Al tavolo', 'Un elenco solo per tutti'], ['Oggi', 'Online']],
       [['What it is', 'A web app for deciding what to order'], ['The menu comes from', 'A photo, a PDF or a link'], ['At the table', 'One list for everyone'], ['Today', 'Online']])],
-    laguna: ['#0f3a42', '#061a1e', '#dcff57', 'incisa', t([['Che cos’è', 'Gioco 3D nei canali veri di Venezia'], ['Si gioca', 'Di notte, in barchino'], ['Ci sono', 'Consegne a tempo, gare online, giro libero'], ['Oggi', 'Online']],
+    ocio: ['#0f3a42', '#061a1e', '#dcff57', 'incisa', t([['Che cos’è', 'Gioco 3D nei canali veri di Venezia'], ['Si gioca', 'Di notte, in barchino'], ['Ci sono', 'Consegne a tempo, gare online, giro libero'], ['Oggi', 'Online']],
       [['What it is', 'A 3D game in the real canals of Venice'], ['Played', 'At night, in a small motorboat'], ['It has', 'Timed deliveries, online races, free roaming'], ['Today', 'Online']])],
     plugin: ['#8a4408', '#3a1a04', '#ffd98a', 'segreta', t([['Che cosa sono', 'Sei plugin per Claude Code'], ['Fatti con', 'Markdown e TypeScript'], ['Iniziati', 'Ottobre 2026'], ['Oggi', 'Pubblici, licenza MIT']],
       [['What they are', 'Six plugins for Claude Code'], ['Built with', 'Markdown and TypeScript'], ['Started', 'October 2026'], ['Today', 'Public, MIT licence']])],

@@ -18,7 +18,7 @@ const stampa = `${lingua(l) === 'en' ? '/carte/en' : '/carte'}/bustina-m.webp`;
 <ul class:list={['ventaglio', { mazzo: bustina }]} role="list" data-ventaglio>
   {tutte.map((c, i) => { const p = i - (tutte.length - 1) / 2; return (
     <li style={`--i:${p};--n:${i};--q:${p * p};--g:${p * gradi}deg`}>
-      <a href={`#${c.id}`} data-carta={c.id} data-tocca>
+      <a href={`#${c.id}`} data-carta={c.id} data-genere={c.genere} data-tocca>
         <span class="inclina"><span class="girevole">
           <Faccia c={c} subito={bustina} misura="280px" />
           {bustina && <span class="faccia retro"><img src="/carte/dorso.webp" width="756" height="1056" alt="" loading="lazy" decoding="sync" draggable="false" /></span>}

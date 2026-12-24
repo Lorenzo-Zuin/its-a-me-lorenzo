@@ -10,12 +10,12 @@ const navi = [
 ];
 ---
 
-<section class="sezione ferma ammiragli" id="seasick" data-scena="seasick" data-con-mano aria-labelledby="t-seasick">
+<section class="sezione ferma seasick" id="seasick" data-scena="seasick" data-con-mano aria-labelledby="t-seasick">
   <div class="dentro" data-flotta>
     <h2 id="t-seasick"><span class="sale"><span>{t('Battaglia navale con papera', 'Battleships with a duck')}</span></span></h2>
     <Carta c={p} storta={-3} />
     <div class="testo">
-      <p class="corpo">{t('Ammiragli allo sbaraglio è in 3D e si gioca online in due o in tre: con gli amici, con chi capita o contro i bot. Qui ce n’è un assaggio, con tre navi nascoste. Una è la papera.', 'Ammiragli allo sbaraglio is in 3D, and two or three people play it online: with friends, with whoever turns up, or against bots. Here is a small taste of it, with three hidden ships. One is the duck.')}</p>
+      <p class="corpo">{t('Seasick è in 3D e si gioca online in due o in tre: con gli amici, con chi capita o contro i bot. Qui ce n’è un assaggio, con tre navi nascoste. Una è la papera.', 'Seasick is in 3D, and two or three people play it online: with friends, with whoever turns up, or against bots. Here is a small taste of it, with three hidden ships. One is the duck.')}</p>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>
     <div class="mare" role="group" aria-label={t('Tabella di tiro: trenta caselle, tre navi nascoste', 'Firing board: thirty squares, three hidden ships')}>
@@ -30,9 +30,9 @@ const navi = [
 </section>
 
 <style>
-  .ammiragli { --fondo: #123a68; --testo: #eef7ff; }
+  .seasick { --fondo: #123a68; --testo: #eef7ff; }
   .dentro { display: grid; gap: 1.6rem; }
-  .ammiragli :global(.posto) { --l: min(68vw, 300px); order: -1; }
+  .seasick :global(.posto) { --l: min(68vw, 300px); order: -1; }
   .testo { display: grid; gap: 1.2rem; justify-items: start; }
   .mare { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 4px; border-radius: var(--raggio); background: url(/carte/mare.webp) center / cover #1f5c94; aspect-ratio: 6 / 5; width: 100%; }
   .mare button { padding: 0; border: 0; border-radius: 9px; background: rgb(168 216 255 / 0.17) no-repeat; box-shadow: inset 0 0 0 1.5px rgb(206 235 255 / 0.5); cursor: crosshair; transition: background-color 0.2s, scale 0.35s var(--molla); position: relative; }
@@ -58,7 +58,7 @@ const navi = [
   @media (min-width: 1000px) {
     .dentro { grid-template: 'titolo titolo titolo' auto 'carta mare testo' minmax(0, auto) 'carta mare flotta' auto / minmax(0, 3.3fr) auto minmax(0, 4fr); column-gap: clamp(1.5rem, 3.4vw, 4rem); row-gap: 1.4rem; align-content: center; }
     h2 { grid-area: titolo; font-size: min(8.6vw, 15svh); margin-bottom: 0.6rem; }
-    .ammiragli :global(.posto) { --l: min(22vw, 40svh); grid-area: carta; order: 0; align-self: center; }
+    .seasick :global(.posto) { --l: min(22vw, 40svh); grid-area: carta; order: 0; align-self: center; }
     .mare { grid-area: mare; width: auto; height: min(56svh, 37vw); }
     .testo { grid-area: testo; align-self: start; } .flotta { grid-area: flotta; align-self: end; }
     .flotta ul { max-width: 26rem; }

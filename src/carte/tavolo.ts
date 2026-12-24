@@ -1,5 +1,6 @@
 /** Il tavolo: dice qual è la sezione corrente, muove le carte con delle molle, le fa volare fra la mano e il loro posto, sposta la luce sulle lamine. */
 import { tocca } from '@/suoni/musica';
+import './parola';
 
 const radice = document.documentElement, sezioni = [...document.querySelectorAll<HTMLElement>('[data-scena]')], mano = document.querySelector<HTMLElement>('[data-mano]')!;
 const calmo = matchMedia('(prefers-reduced-motion: reduce)'), larga = matchMedia('(min-width: 1000px) and (min-height: 640px)');

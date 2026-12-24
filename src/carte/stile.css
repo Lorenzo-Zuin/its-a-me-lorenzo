@@ -46,6 +46,10 @@ button, input, select { font: inherit; color: inherit; }
 .tasto:active { scale: 0.96; }
 .tasto:focus-visible { outline-color: var(--testo); }
 .musica.musica { border-radius: var(--raggio); }
+/* Il logo, come in global.css che qui non c'è. */
+.marchio { display: block; overflow: visible; }
+.marchio use { transform-box: fill-box; transform-origin: 50% 50%; }
+.marchio .dietro { fill: var(--m-dietro); transform: rotate(-4deg); } .marchio .centro { fill: var(--m-centro); transform: rotate(4deg); } .marchio .davanti { fill: var(--m-davanti); }
 
 /* Le carte ------------------------------------------------------------------------------------------------------------- */
 

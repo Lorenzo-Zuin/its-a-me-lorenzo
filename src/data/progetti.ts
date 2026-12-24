@@ -47,8 +47,8 @@ export const progetti = (l?: string) => { const t = dice(l); return {
 
 /** I giochi. Non accettano di stare dentro un'altra pagina: sulla scrivania c'è un loro pezzo, non uno schermo. */
 export const giochi = (l?: string) => { const testo = dice(l)('Apri il gioco', 'Open the game'); return {
-  seasick: { nome: 'Ammiragli allo sbaraglio', testo, href: 'https://seasick.lorenzozuin.com/' },
-  laguna: { nome: 'Laguna di notte', testo, href: 'https://ocio.lorenzozuin.com/' },
+  seasick: { nome: 'Seasick', testo, href: 'https://seasick.lorenzozuin.com/' },
+  ocio: { nome: 'Ocio', testo, href: 'https://ocio.lorenzozuin.com/' },
 }; };
 
 export const repositoryPlugin = (l?: string) => ({ testo: dice(l)('Apri il repository', 'Open the repository'), href: 'https://github.com/Lorenzo-Zuin/claude-plugins' });

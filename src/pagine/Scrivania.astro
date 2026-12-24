@@ -37,7 +37,7 @@ const ramen = [
   { nome: 'Nori', scritto: '海苔', testo: t('Alga essiccata in fogli sottili.', 'Seaweed dried in thin sheets.') },
   { nome: 'Negi', scritto: 'ねぎ', testo: t('Cipollotto tagliato fine.', 'Finely sliced spring onion.') },
 ];
-const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['seasick', 'Ammiragli allo sbaraglio'], ['laguna', 'Laguna di notte'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
+const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['seasick', 'Seasick'], ['ocio', 'Ocio'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
 /** I segreti, nell'ordine delle stelle dello Scorpione, dalle chele al pungiglione. Gli stessi nomi sono in officina/segreti.ts. */
 const segreti = [
   { id: 'lampada', nome: t('Cielo aperto', 'Open sky'), dove: t('La lampada è di vetro, e il vetro ha un limite.', 'The lamp is made of glass, and glass has a limit.') },
@@ -169,7 +169,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   </section>
 
   <section id="seasick" aria-labelledby="t-seasick">
-    <h2 id="t-seasick" tabindex="-1">Ammiragli allo sbaraglio</h2>
+    <h2 id="t-seasick" tabindex="-1">Seasick</h2>
     <p>{t('Battaglia navale in 3D, da giocare online in due o in tre: con gli amici, con chi è collegato o contro i bot. La papera è una delle navi.', 'Naval battle in 3D, played online by two or three: with friends, with whoever is online, or against bots. The duck is one of the ships.')}</p>
     <p class="nota">{t('Un tocco sull’acqua spara un colpo.', 'Tap the water to fire a shot.')}</p>
     <div class="azioni">
@@ -178,12 +178,12 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     <a class="chiudi" href="#">{chiudi}</a>
   </section>
 
-  <section id="laguna" aria-labelledby="t-laguna">
-    <h2 id="t-laguna" tabindex="-1">Laguna di notte</h2>
+  <section id="ocio" aria-labelledby="t-ocio">
+    <h2 id="t-ocio" tabindex="-1">Ocio</h2>
     <p>{t('Gioco 3D nei canali veri di Venezia, di notte e in barchino. Ci sono le consegne a tempo e il giro libero, con la mappa della città.', 'A 3D game in the real canals of Venice, at night, in a small motorboat. There are timed deliveries and free roaming, with a map of the city.')}</p>
     <p class="nota">{t('La bottiglia si inclina trascinandola. Un tocco sul vetro dà gas.', 'Drag the bottle to tilt it. Tap the glass to speed up.')}</p>
     <div class="azioni">
-      <a class="tasto" href={giochi.laguna.href} {...fuori}>{giochi.laguna.testo}</a>
+      <a class="tasto" href={giochi.ocio.href} {...fuori}>{giochi.ocio.testo}</a>
     </div>
     <a class="chiudi" href="#">{chiudi}</a>
   </section>

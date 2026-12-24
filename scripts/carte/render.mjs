@@ -26,7 +26,7 @@ const server = createServer(async (req, res) => {
 await new Promise((ok) => server.once('listening', ok));
 const base = `http://127.0.0.1:${server.address().port}/scripts/carte`;
 
-const carte = ['bucklet', 'seasick', 'docs', 'zenit', 'napkin', 'laguna', 'plugin'], solo = process.argv[2];
+const carte = ['bucklet', 'seasick', 'docs', 'zenit', 'napkin', 'ocio', 'plugin'], solo = process.argv[2];
 const SCALA = 1.2, MEDIA = 600;
 await mkdir(join(uscita, 'en'), { recursive: true }); await mkdir(join(uscita, 'trame'), { recursive: true });
 const browser = await chromium.launch(), contesto = await browser.newContext({ viewport: { width: 756, height: 1056 }, deviceScaleFactor: SCALA });

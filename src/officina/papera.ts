@@ -1,5 +1,5 @@
 /**
- * La papera di Ammiragli allo sbaraglio, il gioco. A riposo sta sul tappetino; quando si apre, sotto di lei cresce un tondo di mare con la
+ * La papera di Seasick, il gioco. A riposo sta sul tappetino; quando si apre, sotto di lei cresce un tondo di mare con la
  * griglia della battaglia navale e ogni tanto cade un colpo. Un tocco sull'acqua ne spara uno lì. La papera galleggia sulle onde: altezza e
  * inclinazione sono quelle dell'acqua in quel punto.
  */

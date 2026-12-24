@@ -1,6 +1,8 @@
 ---
 import Lingue from '@/componenti/Lingue.astro';
+import Marchio from '@/marchio/Marchio.astro';
 import Ventaglio from './Ventaglio.astro';
+import type { Genere } from './carte';
 import { dice } from '@/testi/lingua';
 const t = dice(Astro.currentLocale);
 /** Perché al posto della scrivania ci sono le carte. I motivi sono in src/scrivania/ripiego.ts. */
@@ -12,24 +14,33 @@ const perche = {
   scheda: t('La mia scrivania in 3D non è partita: la scheda grafica non risponde.', 'My 3D desk did not start: the graphics card is not responding.'),
   file: t('La mia scrivania in 3D non è partita: manca un file.', 'My 3D desk did not start: a file is missing.'),
 };
+/** Le parole che si danno il cambio nella frase (parola.ts). La prima vale per tutte le carte: resta quella senza JavaScript e con meno movimento. */
+const parole: [Genere | 'tutte', string][] = [['tutte', t('un progetto', 'a project')], ['app', t('un’app', 'an app')], ['sito', t('un sito', 'a website')], ['gioco', t('un gioco', 'a game')], ['plugin', t('un plugin', 'a plugin')]];
 ---
 
 <header class="sezione apertura" data-scena="apertura" id="inizio">
   <div class="cornice">
-    <h1><span class="nome"><span>Lorenzo</span></span> <span class="nome"><span>Zuin</span></span></h1>
     <div class="sopra">
-      <nav aria-label={t('Pagina', 'Page')}>
-        <a href="#bucklet">{t('Progetti', 'Projects')}</a>
-        <a href="#chi-sono">{t('Chi sono', 'About')}</a>
-        <a href="#contatti">{t('Contatti', 'Contact')}</a>
-        <Lingue />
-      </nav>
-      <div class="presenta">
-      <p class="corpo">{t('Sono software engineer a Venezia. Queste sono le cose che ho fatto. Scegli una carta.', 'I am a software engineer in Venice. These are things I have made. Pick a card.')}</p>
-      <div class="tre-d">
-        <div role="status">{Object.entries(perche).map(([motivo, testo]) => <p data-per={motivo}>{testo}</p>)}</div>
-        <button type="button" class="tasto" data-torna>{t('Apri in 3D', 'Open in 3D')}</button>
+      <div class="barra">
+        <h1><Marchio /><span>Lorenzo Zuin</span></h1>
+        <nav aria-label={t('Pagina', 'Page')}>
+          <a href="#bucklet">{t('Progetti', 'Projects')}</a>
+          <a href="#chi-sono">{t('Chi sono', 'About')}</a>
+          <a href="#contatti">{t('Contatti', 'Contact')}</a>
+          <Lingue />
+        </nav>
       </div>
+      <p class="invito"><span>{t('Scegli una carta', 'Pick a card')}</span></p>
+      <div class="presenta">
+        <div class="corpo">
+          <p>{t('Sono Lorenzo Zuin, software engineer a Venezia.', 'I am Lorenzo Zuin, a software engineer in Venice.')}</p>
+          <p class="solo-voce">{t('Ogni carta rappresenta un’app, un sito, un gioco o un plugin che ho creato.', 'Every card is an app, a website, a game or a plugin I made.')}</p>
+          <p class="gira" aria-hidden="true">{t('Ogni carta rappresenta', 'Every card is')} <span class="cambia" data-cambia>{parole.map(([genere, parola], i) => <span data-genere={genere} data-qui={i === 0 ? '' : undefined}>{parola}</span>)}</span> {t(true, false) && <br />}{t('che ho creato.', 'I made.')}</p>
+        </div>
+        <div class="tre-d">
+          <div role="status">{Object.entries(perche).map(([motivo, testo]) => <p data-per={motivo}>{testo}</p>)}</div>
+          <button type="button" class="tasto" data-torna>{t('Apri in 3D', 'Open in 3D')}</button>
+        </div>
       </div>
       <div class="mazzo-posto"><Ventaglio gradi={5} bustina /></div>
     </div>
@@ -37,52 +48,84 @@ const perche = {
 </header>
 
 <style>
-  .apertura { --testo: var(--latte); --fondo: radial-gradient(120% 90% at 60% 30%, #11694f 0%, #0d5c46 45%, #094736 100%); }
+  .apertura { --m-davanti: #fff; --testo: var(--latte); --fondo: radial-gradient(120% 90% at 60% 30%, #11694f 0%, #0d5c46 45%, #094736 100%); }
   .cornice { position: relative; min-height: 100svh; overflow: clip; }
-  h1 {
-    position: absolute; z-index: 0; inset: clamp(3.6rem, 5.4vw, 5.5rem) 0 auto; padding-inline: calc(var(--bordo) * 0.82);
-    display: flex; flex-wrap: wrap; column-gap: 0.17em; justify-content: space-between; font-size: 21.2vw; line-height: 0.8; letter-spacing: -0.02em;
-  }
-  .nome { display: block; overflow: clip; padding-block: 0.04em 0.05em; }
-  .nome > span { display: block; animation: sale 0.9s var(--esce) both; }
-  .nome + .nome > span { animation-delay: 0.08s; }
-  @keyframes sale { from { translate: 0 135%; } }
+  .sopra { --l: min(23vw, 45svh, 460px); position: relative; z-index: 2; display: flow-root; min-height: 100svh; }
 
-  .sopra { position: relative; z-index: 2; min-height: 100svh; }
-  nav { display: flex; gap: clamp(1.1rem, 2.4vw, 2.4rem); padding: 0.6rem var(--bordo); font-weight: 600; }
+  .barra { display: flex; align-items: center; gap: clamp(1.1rem, 2.4vw, 2.4rem); padding: 0.6rem var(--bordo); font-weight: 600; }
+  h1 { display: flex; align-items: center; gap: 0.8rem; margin-right: 1rem; font-size: 1.25rem; line-height: 1.2; font-weight: 700; font-stretch: 100%; letter-spacing: 0; white-space: nowrap; }
+  h1 :global(svg) { flex: none; width: 44px; height: 44px; }
+  nav { display: flex; gap: inherit; }
   nav a, nav :global(.lingue a) { color: inherit; padding-block: 0.7rem; text-decoration: none; }
   nav :global(.lingue) { display: flex; }
   nav :global(.lingue a[aria-current]) { display: none; }
   nav a:hover, nav :global(.lingue a:hover) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
-  .presenta { position: absolute; left: var(--bordo); bottom: clamp(2rem, 6svh, 4.5rem); display: grid; gap: 1.4rem; justify-items: start; --tinta: #0d5c46; }
-  .corpo { max-width: 17ch; font-size: clamp(1.25rem, 1.65vw, 1.75rem); line-height: 1.25; font-weight: 550; }
-  .tre-d { display: none; gap: 0.8rem; justify-items: start; max-width: min(24ch, 17vw); }
-  .tre-d p { display: none; line-height: 1.35; }
-  :global(html[data-ferma]) .tre-d { display: grid; }
+
+  .invito { padding: 0.04em calc(var(--bordo) * 0.9) 0.19em; margin-top: clamp(0.4rem, 2.4svh, 2rem); overflow: clip; font-size: min(11.4vw, 25svh); font-weight: 900; font-stretch: 62%; line-height: 0.8; letter-spacing: -0.02em; text-wrap: balance; }
+  .invito span { display: block; }
+  .presenta { display: flex; align-items: center; gap: clamp(1.5rem, 4vw, 4rem); margin: clamp(0.3rem, 1.2svh, 0.9rem) var(--bordo) 0; --tinta: #0d5c46; }
+  .corpo { flex: none; max-width: none; --riga: 1.3; font-size: clamp(1.25rem, 1.65vw, 1.75rem); line-height: var(--riga); font-weight: 550; }
+
+  /* La parola che cambia: tutte nello stesso posto, se ne vede una. La larghezza la scrive parola.ts, e il resto della riga la segue. Il blocco è largo quanto la frase sopra:
+     così il tasto accanto non si sposta. */
+  .gira { width: 0; min-width: 100%; white-space: nowrap; } .gira br { display: none; }
+  .cambia { position: relative; display: inline-block; vertical-align: bottom; height: calc(var(--riga) * 1em); overflow: clip; overflow-clip-margin: 0.1em; color: var(--oro); transition: width 0.45s var(--esce); }
+  .cambia > span { position: absolute; left: 0; top: 0; width: max-content; translate: 0 105%; visibility: hidden; }
+  .cambia > [data-qui] { translate: 0 0; visibility: visible; }
+  .cambia:not([style]) > [data-qui] { position: static; display: block; }
+  .cambia > [data-via] { translate: 0 -105%; visibility: visible; }
+
+  .tre-d { display: none; align-items: center; gap: 1.2rem; }
+  .tre-d button { order: -1; }
+  .tre-d p { display: none; max-width: 30ch; line-height: 1.35; }
+  :global(html[data-ferma]) .tre-d { display: flex; }
   :global(html[data-ferma='assente']) .tre-d button { display: none; }
   :global(html[data-ferma='scelta']) [data-per='scelta'], :global(html[data-ferma='movimento']) [data-per='movimento'], :global(html[data-ferma='assente']) [data-per='assente'],
   :global(html[data-ferma='lenta']) [data-per='lenta'], :global(html[data-ferma='scheda']) [data-per='scheda'], :global(html[data-ferma='file']) [data-per='file'] { display: block; }
-  .sopra { --l: min(19.4vw, 41svh, 400px); }
-  .mazzo-posto { --passo: 0.44; --giu: 0.028; position: absolute; right: 3vw; left: 21vw; bottom: calc(var(--l) * -0.3); }
+  .mazzo-posto { --passo: 0.45; --giu: 0.028; position: absolute; left: 0; right: 0; bottom: calc(var(--l) * -0.42); }
 
-  @media (max-width: 999px) {
-    h1 { display: block; font-size: min(33.8vw, 27svh); inset-block-start: 3.9rem; }
-    .nome { width: fit-content; margin-top: -0.02em; }
-    .sopra { --l: min(40vw, 25svh); display: flow-root; }
-    /* Il testo spinge in basso il ventaglio: con uno schermo corto l'apertura si allunga, e le carte non coprono il tasto. */
-    .presenta { position: relative; left: 0; bottom: auto; margin: calc(min(33.8vw, 27svh) * 1.72 + 1.6rem) var(--bordo) calc(var(--l) * 1.52 + 0.8rem); gap: 1.1rem; }
-    .tre-d { max-width: 26ch; }
-    .corpo { max-width: 26ch; font-size: 1.1875rem; line-height: 1.35; }
-    .mazzo-posto { --passo: 0.225; --giu: 0.024; left: 0; right: 0; bottom: calc(var(--l) * -0.1); }
+  @media (prefers-reduced-motion: no-preference) {
+    .invito span { animation: sale 0.9s var(--esce) both; }
+    .cambia > :is([data-qui], [data-via]) { transition: translate 0.45s var(--esce); }
+    /* I tre strati del logo partono uno sull'altro e si aprono, come le carte sotto. */
+    h1 :global(.dietro) { animation: apri-dietro 0.9s var(--molla) 0.25s backwards; }
+    h1 :global(.centro) { animation: apri-centro 0.9s var(--molla) 0.25s backwards; }
   }
-  @media (max-width: 24rem) { nav { gap: 0.65rem; } }
-  @media (min-width: 1000px) and (max-height: 700px) { .presenta { gap: 0.9rem; bottom: 1.5rem; } .tre-d p { font-size: 1rem; } }
+  @keyframes sale { from { translate: 0 135%; } }
+  @keyframes apri-dietro { from { transform: rotate(14deg) scale(0.94); } }
+  @keyframes apri-centro { from { transform: rotate(-14deg) scale(0.94); } }
+
+  @media (min-width: 1000px) and (max-height: 700px) {
+    .sopra { --l: min(23vw, 37svh); }
+    .invito { margin-top: 0; font-size: min(11.4vw, 21svh); }
+    .tre-d p { font-size: 1rem; }
+    .mazzo-posto { bottom: calc(var(--l) * -0.5); }
+  }
+  @media (max-width: 999px) {
+    .sopra { --l: min(49vw, 31svh); }
+    .barra { gap: clamp(0.65rem, 3.2vw, 1.4rem); }
+    h1 { margin-right: 0; } h1 span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } h1 :global(svg) { width: 38px; height: 38px; }
+    .invito { margin-top: 1rem; font-size: min(23.5vw, 17svh); line-height: 0.86; } .invito span { max-width: 5.2em; }
+    /* Il testo spinge in basso il ventaglio: con uno schermo corto l'apertura si allunga, e le carte non coprono il tasto. */
+    .presenta { display: grid; justify-items: start; gap: 1.1rem; margin: 0.4rem var(--bordo) calc(var(--l) * 1.5 + 0.8rem); }
+    .corpo { --riga: 1.35; font-size: 1.1875rem; }
+    .tre-d { flex-wrap: wrap; gap: 0.8rem 1.2rem; }
+    .mazzo-posto { --passo: 0.17; --giu: 0.024; bottom: calc(var(--l) * -0.16); }
+  }
+  @media (max-width: 599px) {
+    /* La barra divide la riga con il tasto della musica: ai progetti portano le carte, che sono qui sotto. */
+    nav a[href='#bucklet'] { display: none; }
+    /* La parola chiude la riga: cambiando non sposta ciò che la segue. */
+    .gira br { display: inline; } .corpo p:first-child { max-width: 26ch; }
+    .tre-d { display: none; } :global(html[data-ferma]) .tre-d { display: grid; justify-items: start; } .tre-d button { order: 0; }
+  }
+  @media (max-width: 22rem) { .corpo { font-size: 1.0625rem; } }
   @media (max-width: 999px) and (orientation: landscape) {
-    h1 { display: flex; flex-wrap: nowrap; font-size: 16.6vw; justify-content: start; inset-block-start: 3rem; }
-    .sopra { --l: 40svh; }
-    .presenta { margin-block: calc(16.6vw * 0.8 + 0.4rem) 1rem; gap: 0.6rem; }
-    .corpo { font-size: 1.0625rem; max-width: 31ch; }
-    .tre-d { max-width: 30vw; gap: 0.5rem; } .tre-d p { font-size: 1rem; }
-    .mazzo-posto { --passo: 0.44; left: 42vw; bottom: calc(var(--l) * -0.25); }
+    .sopra { --l: 42svh; }
+    .invito { margin-top: 0; font-size: 8.8vw; } .invito span { max-width: none; }
+    .presenta { gap: 0.7rem; width: 48vw; margin: 0 var(--bordo) 1rem; }
+    .corpo { font-size: 1.0625rem; }
+    .tre-d { flex-wrap: nowrap; } .tre-d p { max-width: 24ch; font-size: 1rem; }
+    .mazzo-posto { --passo: 0.26; left: 52vw; bottom: calc(var(--l) * -0.3); }
   }
 </style>

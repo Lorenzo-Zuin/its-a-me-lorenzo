@@ -1,14 +1,18 @@
 import { giochi, progetti, repositoryPlugin } from '@/data/progetti';
 import { dice, lingua } from '@/testi/lingua';
 
-export type Id = 'bucklet' | 'seasick' | 'docs' | 'zenit' | 'napkin' | 'laguna' | 'plugin';
+export type Id = 'bucklet' | 'seasick' | 'docs' | 'zenit' | 'napkin' | 'ocio' | 'plugin';
 
 /** Quale lamina ha ogni carta (lamine.css): ognuna riprende quella di un gioco vero. */
-const lamine: Record<Id, string> = { bucklet: 'cosmo', seasick: 'onde', docs: 'piena', zenit: 'oro', napkin: 'fredda', laguna: 'incisa', plugin: 'segreta' };
+const lamine: Record<Id, string> = { bucklet: 'cosmo', seasick: 'onde', docs: 'piena', zenit: 'oro', napkin: 'fredda', ocio: 'incisa', plugin: 'segreta' };
+
+/** Che cos'è ogni progetto: lo dice la parola che cambia nell'apertura. */
+export type Genere = 'app' | 'sito' | 'gioco' | 'plugin';
+const generi: Record<Id, Genere> = { bucklet: 'app', seasick: 'gioco', docs: 'app', zenit: 'sito', napkin: 'app', ocio: 'gioco', plugin: 'plugin' };
 
 /** Le sette carte, nell'ordine del ventaglio. Gli id corrispondono ai file in public/carte e alle sezioni della pagina. */
 export interface CartaDati {
-  id: Id; nome: string; tipo: string; lamina: string;
+  id: Id; nome: string; tipo: string; genere: Genere; lamina: string;
   /** la stampa del davanti e quella del dietro: trasparenti dove si vede la lamina; `piccola` è la carta finita, per la mano */
   fronte: string; retro: string; piccola: string;
   /** il soggetto, staccato dal fondo: è uguale nelle due lingue, e ZENIT Lab non ce l'ha */
@@ -21,7 +25,7 @@ export interface CartaDati {
 export const carte = (l?: string): CartaDati[] => {
   const t = dice(l), p = progetti(l), g = giochi(l), c = lingua(l) === 'en' ? '/carte/en' : '/carte';
   const cosa = t('Che cos’è', 'What it is'), oggi = t('Oggi', 'Today'), gioca = t('Si gioca', 'Played');
-  const una = (id: Id, nome: string, tipo: string, link: CartaDati['link'], dati: CartaDati['dati']): CartaDati => ({ id, nome, tipo, link, dati, lamina: lamine[id], fronte: `${c}/${id}`, retro: `${c}/${id}-retro.webp`, piccola: `${c}/${id}-piccola.webp`, figura: id === 'zenit' ? undefined : `/carte/${id}-figura` });
+  const una = (id: Id, nome: string, tipo: string, link: CartaDati['link'], dati: CartaDati['dati']): CartaDati => ({ id, nome, tipo, link, dati, genere: generi[id], lamina: lamine[id], fronte: `${c}/${id}`, retro: `${c}/${id}-retro.webp`, piccola: `${c}/${id}-piccola.webp`, figura: id === 'zenit' ? undefined : `/carte/${id}-figura` });
   return [
     una('bucklet', 'Bucklet', t('App Android', 'Android app'), p.bucklet.link, [
       [cosa, t('App per le spese di casa, di coppia e tra amici', 'An app for what you spend at home and with friends')], [t('Fatta con', 'Built with'), 'TypeScript, Expo, Supabase'],
@@ -38,7 +42,7 @@ export const carte = (l?: string): CartaDati[] => {
     una('napkin', 'Napkin', t('App web', 'Web app'), p.napkin.link, [
       [cosa, t('App web per decidere che cosa ordinare', 'A web app for deciding what to order')], [t('Il menu arriva da', 'The menu comes from'), t('Una foto, un PDF o un link', 'A photo, a PDF or a link')],
       [t('Al tavolo', 'At the table'), t('Un elenco solo per tutti', 'One list for everyone')], [oggi, 'Online']]),
-    una('laguna', g.laguna.nome, t('Gioco 3D', '3D game'), g.laguna, [
+    una('ocio', g.ocio.nome, t('Gioco 3D', '3D game'), g.ocio, [
       [cosa, t('Gioco 3D nei canali veri di Venezia', 'A 3D game in the real canals of Venice')], [gioca, t('Di notte, in barchino', 'At night, in a small motorboat')],
       [t('Ci sono', 'It has'), t('Consegne a tempo, gare online, giro libero', 'Timed deliveries, online races, free roaming')], [oggi, 'Online']]),
     una('plugin', t('Plugin', 'Plugins'), t('Per Claude Code', 'For Claude Code'), repositoryPlugin(l), [

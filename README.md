@@ -67,17 +67,20 @@ Sono sette, una per progetto. Ognuna riprende un tipo di carta conosciuto, con l
 | Carta | Tipo | Lamina |
 | --- | --- | --- |
 | Bucklet | mostri da allenare | bolle e stelle sul bordo |
-| Ammiragli allo sbaraglio | pirati | onde incise e granelli |
+| Seasick | pirati | onde incise e granelli |
 | Docs Review | magie | tutta la carta è uno specchio colorato |
 | ZENIT Lab | tarocchi | oro a caldo |
 | Napkin | carte francesi | argento a freddo |
-| Laguna di notte | illustrazione intera | cerchi incisi attorno alla luna |
+| Ocio | illustrazione intera | cerchi incisi attorno alla luna |
 | Plugin | duelli | righe incrociate |
 
 Una carta è fatta a strati, come quelle di cartone. Sotto c'è la lamina, un elemento con più sfondi fusi fra loro; sopra la stampa, un'immagine
 trasparente dove la lamina si deve vedere; davanti la figura, staccata di qualche millimetro, e il lucido. `render.mjs` ricava le parti
 trasparenti disegnando ogni carta due volte, con la lamina nera e con la lamina bianca. La luce è un punto, `--x` e `--y`: la muovono il
 puntatore, lo scorrimento o, sul telefono, l'inclinazione. Su iPhone il sensore richiede un permesso che la pagina non chiede: lì vale lo scorrimento.
+
+Nella frase dell'apertura cambia una parola, «un'app», «un sito», «un gioco», «un plugin»: è `parola.ts`. Quando si indica una carta del ventaglio
+la parola dice che cos'è quella. Con meno movimento resta «un progetto».
 
 Le carte si girano con un clic, dalla tastiera o trascinandole. Si muovono con delle molle, in `tavolo.ts`, con un solo ciclo di fotogrammi acceso
 finché qualcosa si muove. Con la preferenza di sistema per meno animazioni girano all'istante e niente si muove da solo.
@@ -131,7 +134,7 @@ per cambiarla sono sufficienti `prepara_mensola.py` e le cotture `mensola`, `smo
 
 ### La papera
 
-Rimanda ad «Ammiragli allo sbaraglio», `seasick.lorenzozuin.com`. Il gioco non accetta di stare dentro un'altra pagina
+Rimanda a «Seasick», `seasick.lorenzozuin.com`. Il gioco non accetta di stare dentro un'altra pagina
 (`frame-ancestors 'none'`): sulla scrivania non c'è uno schermo ma una sua nave. È in `papera.ts` e non passa da Blender. La forma è scritta
 come distanza da una superficie, ellissoidi fusi fra loro, e `scultura.ts` la trasforma in triangoli al caricamento. Aperta, sotto di
 lei cresce un tondo di mare: le onde sono calcolate con la stessa formula nell'ombreggiatore e nel codice, che ne ricava altezza e inclinazione
@@ -139,7 +142,7 @@ della papera. Un tocco sull'acqua spara un colpo; senza tocchi ne cade uno ogni 
 
 ### La bottiglia
 
-Rimanda a «Laguna di notte», `ocio.lorenzozuin.com`, che come l'altro gioco non accetta di stare dentro una pagina. È in
+Rimanda a «Ocio», `ocio.lorenzozuin.com`, che come l'altro gioco non accetta di stare dentro una pagina. È in
 `bottiglia.ts`. Trascinandola si inclina e l'acqua resta in piano: per ogni sezione del vetro l'ombreggiatore calcola dove passa il pelo
 dell'acqua e disegna la superficie e la parete bagnata. Un tocco sul vetro dà gas al barchino.
 
@@ -233,7 +236,7 @@ contorni va rifatta con `esporta.py`.
 
 Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, al posto della scrivania ci sono le carte. Per vederle da un
 browser qualsiasi: `/it/?carte`, che è anche l'indirizzo del tasto «Carte» nella barra della scrivania. Il tasto porta alla carta
-dell'oggetto aperto. Sotto il nome una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
+dell'oggetto aperto. Nell'apertura una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
 
 - `scheda`: la scheda grafica non risponde, o il sistema l'ha ripresa. La pagina riparte da sola, sullo stesso oggetto.
 - `file`: un file o un programma della scena non è arrivato. La pagina riparte da sola.

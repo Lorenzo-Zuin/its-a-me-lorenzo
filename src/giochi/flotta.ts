@@ -3,7 +3,7 @@ import { dice } from '@/testi/lingua';
 
 const t = dice(document.documentElement.lang), COLONNE = 6, RIGHE = 5;
 
-/** La prova di Ammiragli: tre navi in orizzontale nascoste in trenta caselle. Una casella colpita mostra il suo pezzo di nave. */
+/** La prova di Seasick: tre navi in orizzontale nascoste in trenta caselle. Una casella colpita mostra il suo pezzo di nave. */
 export default function flotta(el: HTMLElement) {
   const caselle = [...el.querySelectorAll<HTMLButtonElement>('[data-casella]')], stato = el.querySelector<HTMLElement>('[data-stato]')!, elenco = [...el.querySelectorAll<HTMLElement>('[data-nave]')];
   const navi = elenco.map((v) => ({ v, nome: v.dataset.nave!, lunga: Number(v.dataset.lunga), affondata: v.dataset.affondata!, resta: 0 }));

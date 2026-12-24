@@ -20,6 +20,7 @@ const siti = Object.values(progetti(Astro.currentLocale)).filter((p) => p.sito.d
   <script is:inline slot="testa" define:vars={{ versione: __VERSIONE__, siti }}>
     // Prima del primo disegno: decide se mostrare la scrivania o le carte, e se è giorno o sera.
     (function () {
+      if (location.hash === '#laguna') history.replaceState(null, '', '#ocio'); // l'indirizzo di prima
       var r = document.documentElement, stile = document.getElementById('stile-carte'), tinta = document.querySelector('meta[name=theme-color]');
       var ricorda = function (dove, nome) { try { return window[dove].getItem(nome); } catch (e) { return null; } }; // memoria bloccata: come se fosse vuota
       var prima = function (rel, href, as) { var l = document.createElement('link'); l.rel = rel; if (as) { l.as = as; l.crossOrigin = 'anonymous'; } l.href = href; document.head.append(l); };
