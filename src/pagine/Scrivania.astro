@@ -24,9 +24,9 @@ const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin
 
 /** Le tre aperture del taccuino. La nota parla di ciò che c'è disegnato. */
 const chi = [
-  { nome: t('Lavoro', 'Work'), testo: t('Sono software engineer a Venezia. Faccio app e siti. Scrivo anche plugin per Claude Code.', 'I am a software engineer in Venice. I build apps and websites. I also write plugins for Claude Code.'), nota: t('Per cambiare pagina, trascinare il foglio.', 'Drag a page to turn it.') },
-  { nome: t('Scienza', 'Science'), testo: t('Le mie materie preferite sono astronomia, fisica e chimica.', 'My favourite subjects are astronomy, physics and chemistry.'), nota: t('Nel disegno la posizione dei pianeti e la fase della luna sono quelle di oggi.', 'The drawing shows today’s planet positions and moon phase.') },
-  { nome: t('Hobby', 'Hobbies'), testo: t('Suono la batteria da un paio d’anni. Mi piacciono i giochi da tavolo e quelli su PC, costruisco con i Lego e colleziono monete, carte da gioco e carte Pokémon.', 'I have been playing the drums for a couple of years. I play board games and PC games, build with Lego, and collect coins, playing cards and Pokémon cards.'), nota: t('Il rullante sulla scrivania suona la battuta scritta nel taccuino.', 'The snare drum on the desk plays the bar written in the notebook.') },
+  { nome: t('Lavoro', 'Work'), testo: t('Sono software engineer a Venezia. Mi piace costruire: app, siti, giochi, plugin per Claude Code.', 'I am a software engineer in Venice. I like building things: apps, websites, games, plugins for Claude Code.'), nota: t('Per cambiare pagina, trascinare il foglio.', 'Drag a page to turn it.') },
+  { nome: t('Scienza', 'Science'), testo: t('Mi appassionano l’astronomia, la fisica e la chimica.', 'I am into astronomy, physics and chemistry.'), nota: t('Nel disegno la posizione dei pianeti e la fase della luna sono quelle di oggi.', 'The drawing shows today’s planet positions and moon phase.') },
+  { nome: t('Hobby', 'Hobbies'), testo: t('Suono la batteria da un paio d’anni. Quando non suono, costruisco con i Lego o gioco, da tavolo e al PC. Colleziono monete, carte da gioco e carte Pokémon.', 'I have been playing the drums for a couple of years. The rest of the time I build with Lego, or play board and PC games. I collect coins, playing cards and Pokémon cards.'), nota: t('Il rullante sulla scrivania suona la battuta scritta nel taccuino.', 'The snare drum on the desk plays the bar written in the notebook.') },
 ];
 /** Gli ingredienti della ciotola, nell'ordine di `voci.ts`. */
 const ramen = [
@@ -300,7 +300,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     <section id="lego" aria-labelledby="t-lego">
       <Foto id="lego" alta={1300} />
       <h2 id="t-lego" tabindex="-1">Lego</h2>
-      <p>{t('Un altro dei miei hobby. Sulla mensola ci sono un razzo e un torii, il portale dei santuari shintoisti.', 'Another of my hobbies. On the shelf there are a rocket and a torii, the gate of a Shinto shrine.')}</p>
+      <p>{t('Costruisco con i Lego. Sulla mensola ci sono un razzo e un torii, il portale dei santuari shintoisti.', 'I build with Lego. On the shelf there are a rocket and a torii, the gate of a Shinto shrine.')}</p>
       <p class="solo-viva">{t('Un tocco li smonta, un altro li rimonta.', 'Tap one to take it apart, tap it again to rebuild it.')}</p>
       <div class="azioni solo-viva-riga">
         {[[t('Smonta il razzo', 'Take the rocket apart'), t('Rimonta il razzo', 'Rebuild the rocket')], [t('Smonta il torii', 'Take the torii apart'), t('Rimonta il torii', 'Rebuild the torii')]].map(([via, su]) => <button type="button" class="tasto sobrio doppio" data-lego><span class="se-intero">{via}</span><span class="se-smontato">{su}</span></button>)}
