@@ -18,6 +18,8 @@ import luna from '@phosphor-icons/core/assets/bold/moon-bold.svg?raw';
 import sole from '@phosphor-icons/core/assets/bold/sun-bold.svg?raw';
 import chiave from '@phosphor-icons/core/assets/bold/wrench-bold.svg?raw';
 import stella from '@phosphor-icons/core/assets/bold/star-four-bold.svg?raw';
+import carte from '@phosphor-icons/core/assets/bold/squares-four-bold.svg?raw';
+import tavolo from '@phosphor-icons/core/assets/bold/desk-bold.svg?raw';
 import lente from '@phosphor-icons/core/assets/bold/cube-focus-bold.svg?raw';
 
 const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin = elencoPlugin(l);
@@ -83,6 +85,7 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       var vista = null;
       try { vista = localStorage.getItem('vista'); } catch (e) { /* memoria bloccata: vale la preferenza del sistema */ }
       if (!window.WebGL2RenderingContext || !window.DecompressionStream || !window.createImageBitmap) r.dataset.ferma = 'assente';
+      else if (vista === 'carte') r.dataset.ferma = 'scelta';
       else if (vista !== '3d' && matchMedia('(prefers-reduced-motion: reduce)').matches) r.dataset.ferma = 'movimento';
       else {
         r.classList.add('viva');
@@ -133,6 +136,8 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
       <Musica />
       <button type="button" class="strumento raggi" data-raggi aria-pressed="false"><i aria-hidden="true" set:html={lente} /><span>{t('Raggi X', 'X-ray')}</span></button>
       <button type="button" class="strumento stelle" popovertarget="segreti"><i aria-hidden="true" set:html={stella} /><span class="solo-voce">{t('Segreti', 'Secrets')}</span> <b data-conto>0/{segreti.length}</b></button>
+      <button type="button" class="vista verso-carte" data-carte><i aria-hidden="true" set:html={carte} /><span>{t('Carte', 'Cards')}</span></button>
+      <button type="button" class="vista verso-scrivania" data-torna><i aria-hidden="true" set:html={tavolo} /><span>{t('Scrivania', 'Desk')}</span></button>
       <Lingue />
     </div>
   </div>
@@ -382,12 +387,19 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .chi { display: flex; align-items: center; gap: 0.9rem; }
   .casa { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--raggio); }
   .casa .marchio { width: 40px; height: 40px; }
+  .comandi-barra { flex: none; display: flex; align-items: center; gap: 0.15rem; }
+  /* Il passaggio fra la scrivania e le carte. Quando le carte non sono una scelta, il tasto per il 3D è nell'avviso. */
+  .vista { display: none; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; white-space: nowrap; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.2s; }
+  .viva .verso-carte, html[data-ferma='scelta']:not(.viva) .verso-scrivania { display: flex; }
+  .vista:hover { background: var(--comando-su); }
+  .vista:active { scale: 0.95; }
+  .vista svg { display: block; width: 20px; height: 20px; }
   .lingue { display: flex; gap: 0.15rem; }
   .lingue a { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 999px; color: var(--comando-testo); font-weight: 500; text-decoration: none; transition: background-color 0.2s, scale 0.35s var(--molla); }
   .lingue a:hover, .lingue a[aria-current] { background: var(--comando-su); }
   .lingue a:active { scale: 0.95; }
   .avviso { display: none; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.2rem; padding: 1.2rem var(--bordo) 0.4rem; }
-  html[data-ferma]:not(.viva) .avviso { display: flex; }
+  html[data-ferma]:not(.viva, [data-ferma='scelta']) .avviso { display: flex; }
   .avviso p, html[data-ferma='assente'] .avviso button { display: none; }
   html[data-ferma='movimento'] .avviso [data-per='movimento'],
   html[data-ferma='lenta'] .avviso [data-per='lenta'],
@@ -571,7 +583,6 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
   .cornice :focus-visible { outline-offset: -5px; }
   .cornice button:focus-visible { outline-color: var(--notte); }
 
-  .viva .comandi-barra { flex: none; display: flex; align-items: center; gap: 0.15rem; }
   .viva .comandi-barra .lingue { margin: 0 0 0 0.6rem; }
   .viva .comandi-barra .musica { position: static; border-radius: 999px; font-weight: 500; }
   .luce svg { display: block; width: 20px; height: 20px; }
@@ -644,20 +655,26 @@ const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica
     .cornice a span { display: none; }
     .cornice i { display: inline; }
   }
-  /* Sotto i 700 pixel anche «Musica» perde la scritta: restano tre icone uguali. */
+  /* Sotto i 700 pixel anche «Musica» perde la scritta: restano icone uguali. */
   @media (max-width: 699px) and (max-aspect-ratio: 5/4) {
-    .viva .luce { padding: 0; width: 44px; min-height: 44px; justify-content: center; }
-    .viva .luce span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .viva :is(.luce, .vista) { padding: 0; width: 44px; min-height: 44px; justify-content: center; }
+    .viva :is(.luce, .vista) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .viva .raggi { display: none; } .segreti .tasto.raggi-qui { display: inline-flex; } .viva .stelle { gap: 0; width: 44px; min-height: 44px; padding: 0; justify-content: center; } .stelle b { display: none; }
     .segreti li, .segreti > p { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } .segreti svg { width: 80%; margin-inline: auto; }
     .segreti { padding: 1.1rem 1.2rem; inset: auto 0.75rem calc(72px + 0.75rem + env(safe-area-inset-bottom)); width: auto; }
     .viva .comandi-barra { gap: 0; } .viva .comandi-barra .musica { min-width: 44px; min-height: 44px; padding: 0; } .viva .comandi-barra .lingue { margin: 0; }
   }
-  @media (max-width: 22rem) { .viva .chi :is(p > span, .in-ascolto) { display: none; } }
+  /* Sui telefoni stretti il nome lascia il posto ai comandi, che sono uno in più quando c'è il contatore dei segreti. */
+  @media (max-width: 24rem) { .viva .chi p > span { display: none; } .viva .chi p { flex: 0 1 auto; min-width: 0; } }
+  @media (max-width: 27rem) { .viva[data-qualcuno] .chi p > span { display: none; } }
+  @media (max-width: 22rem) { .viva .in-ascolto, .viva[data-qualcuno] .chi p { display: none; } }
+  @media (max-width: 30rem) { html:not(.viva) .barra { gap: 0.5rem; } html:not(.viva) .vista { padding: 0 0.7rem; } html[data-ferma='scelta']:not(.viva) :is(.vista i, .barra .dove) { display: none; } }
+  @media (max-width: 30rem) { html[data-ferma='scelta']:not(.viva) .lingue a[aria-current] { display: none; } }
+  @media (max-width: 24rem) { html[data-ferma='scelta']:not(.viva) .barra p > span { display: none; } }
   /* Telefono di traverso: due comandi perdono la scritta, così c'è posto per il brano in ascolto. */
   @media (max-width: 999px) and (min-aspect-ratio: 5/4) {
-    .viva :is(.luce, .raggi) { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
-    .viva :is(.luce, .raggi) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .viva :is(.luce, .raggi, .vista) { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+    .viva :is(.luce, .raggi, .vista) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
   @media (max-height: 48rem) { .segreti svg { width: 72%; margin-inline: auto; } .segreti li { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } }
   @media (max-height: 30rem) { .segreti svg { display: none; } }

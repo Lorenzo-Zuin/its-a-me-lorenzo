@@ -1,8 +1,10 @@
 /**
- * Quando il 3D non può partire, o si interrompe, la pagina resta leggibile: la foto e i testi. Qui ci sono le strade per tornare
- * al 3D. `cedi` è scritta nella testa della pagina (Scrivania.astro), perché deve esistere prima di ogni programma.
+ * Quando il 3D non può partire, o si interrompe, la pagina resta leggibile: la foto e i testi. Alle
+ * carte si arriva anche per scelta, dal tasto nella barra. Qui ci sono le strade per andare e tornare. `cedi` è scritta nella testa della pagina (Scrivania.astro), perché deve esistere prima di ogni programma.
  */
-export type Motivo = 'movimento' | 'assente' | 'lenta' | 'arrivata' | 'scheda' | 'file';
+export type Motivo = 'scelta' | 'movimento' | 'assente' | 'lenta' | 'arrivata' | 'scheda' | 'file';
+/** La scelta di chi visita, in `localStorage.vista`. La legge la testa della pagina. */
+type Vista = '3d' | 'carte';
 type Radice = HTMLElement & { cedi(motivo: Motivo, riparti?: boolean): void; riserva?: number };
 const radice = document.documentElement as Radice;
 
@@ -24,12 +26,20 @@ export async function torna() {
   scrollTo(0, 0);
 }
 
-document.querySelector('[data-torna]')?.addEventListener('click', () => {
+/** Cambia vista ricaricando, così la scheda grafica si libera. Si arriva dall'inizio, senza oggetti aperti. */
+const daCapo = () => { history.replaceState(null, '', location.pathname + location.search); scrollTo(0, 0); location.reload(); };
+
+document.querySelector('[data-carte]')?.addEventListener('click', () => {
+  try { localStorage.setItem('vista', 'carte' satisfies Vista); } catch { return; /* memoria bloccata: ricaricando tornerebbe il 3D */ }
+  daCapo();
+});
+
+for (const tasto of document.querySelectorAll('[data-torna]')) tasto.addEventListener('click', () => {
   if (radice.dataset.ferma === 'lenta' || radice.dataset.ferma === 'arrivata') {
     radice.classList.add('viva'); // se manca ancora qualche file si vede il caricamento
     dispatchEvent(new Event('torna'));
     return;
   }
-  try { if (radice.dataset.ferma === 'movimento') localStorage.setItem('vista', '3d'); sessionStorage.removeItem('riprove'); } catch { /* memoria bloccata: vale solo il tentativo */ }
-  location.reload();
+  try { localStorage.setItem('vista', '3d' satisfies Vista); sessionStorage.removeItem('riprove'); } catch { /* memoria bloccata: vale solo il tentativo */ }
+  if (radice.dataset.ferma === 'scelta') daCapo(); else location.reload();
 });
