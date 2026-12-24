@@ -17,7 +17,7 @@ const giudizi = t(['Va bene', 'Non mi convince', 'Importante', 'Da tagliare'], [
 <section class="sezione ferma docs" id="docs" data-scena="docs" data-con-mano aria-labelledby="t-docs">
   <div class="dentro">
     <div class="testo">
-      <h2 id="t-docs"><span class="sale"><span>{t('Note a margine', 'Margin notes')}</span></span><span class="sale" style="--r:1"><span>{t('per Claude', 'for Claude')}</span></span></h2>
+      <h2 id="t-docs"><span class="sale"><span>{t('Tu annoti,', 'You mark it up,')}</span></span><span class="sale" style="--r:1"><span>{t('Claude corregge', 'Claude fixes it')}</span></span></h2>
       <p class="corpo">{t('Apri un documento, scegli una frase e scrivi che cosa ne pensi. Docs Review raccoglie le note con i numeri di riga, pronte da incollare in Claude. Il documento non esce dal browser.', 'Open a document, pick a sentence and write what you think of it. Docs Review collects your notes with line numbers, ready to paste into Claude. The document never leaves your browser.')}</p>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>

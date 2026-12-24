@@ -54,16 +54,18 @@
         <div style="left:46px;top:42px;right:46px;height:78px;color:#fff4e6;display:flex;align-items:center;gap:16px"><span style="padding:7px 13px 8px;border-radius:9px;background:#fff4e6;color:#a92408;font-weight:800;font-stretch:80%;font-size:23px;line-height:1;text-align:center">${t('App', 'App')}<br>Android</span><b class="c" style="font-size:86px;flex:1">Bucklet</b>${await tipo('house', '#e0912b')}${await tipo('heart', '#d6456f')}${await tipo('users-three', '#2f8fb0')}</div>
         <div style="left:44px;top:130px;width:668px;height:424px;border-radius:14px;background:linear-gradient(135deg,#ffe9b0,#e8a93c 30%,#fff2c6 50%,#d58c22 72%,#ffe3a0)"></div>
         <div style="left:55px;top:141px;width:646px;height:402px;border-radius:7px;background:${F}"></div>
-        <div style="left:55px;top:141px;width:646px;height:402px;border-radius:7px;overflow:hidden"><svg width="646" height="402">${raggi(22, 700, 323, 250, 'rgb(255 238 214 / .62)')}<radialGradient id="a" cx=".5" cy=".62" r=".7"><stop offset="0" stop-color="#ff9a5e" stop-opacity=".04"/><stop offset="1" stop-color="#b82a0a" stop-opacity=".5"/></radialGradient><path d="M0 0h646v402H0z" fill="url(#a)"/><ellipse cx="323" cy="376" rx="210" ry="24" fill="#7a1a05" fill-opacity=".55"/></svg></div>
+        <div style="left:55px;top:141px;width:646px;height:402px;border-radius:7px;overflow:hidden"><svg width="646" height="402">
+          <path d="M0 0h646v402H0z" fill="#ffe7c2" fill-opacity=".5"/>${raggi(22, 700, 323, 210, 'rgb(255 247 232 / .5)')}<circle cx="323" cy="196" r="156" fill="#ffc45e" fill-opacity=".84"/>
+          <path d="M0 330Q190 296 360 316T646 300V402H0z" fill="#f2bf9f"/><ellipse cx="323" cy="372" rx="138" ry="15" fill="#7a1a05" fill-opacity=".2"/></svg></div>
         <div style="left:86px;top:540px;width:584px;height:42px;background:linear-gradient(90deg,#d58c22,#fff0bd 50%,#d58c22);clip-path:polygon(0 0,100% 0,97.500% 100%,2.500% 100%);display:grid;place-items:center;color:#5d1504;font-size:25px;font-weight:650;font-stretch:88%">${t('Backy, il secchiello ragioniere', 'Backy, the accountant bucket')}</div>
         <div style="left:46px;right:50px;top:606px;height:272px;color:#fff4e6;display:grid;align-content:space-evenly">
           ${await mossa([tipo('camera', '#e0912b'), tipo('receipt', '#e0912b')], t('Scatto', 'Snap'), '', t('Fotografi lo scontrino, al resto pensa lui.', 'You take a photo, Backy reads it.'))}
           <i style="display:block;height:2px;background:rgb(255 244 230/.3)"></i>
-          ${await mossa([tipo('chat-circle-text', '#d6456f')], t('Frase', 'Sentence'), '20×2', t('«Cena 40 euro a metà», e lui fa la divisione.', '“Dinner 40 euros split”: Backy divides.'))}
+          ${await mossa([tipo('chat-circle-text', '#d6456f')], t('Frase', 'Sentence'), '20×2', t('«Cena 40 euro a metà»: lui fa la divisione.', '“Dinner 40 euros split”: Backy divides.'))}
         </div>
         <div style="left:46px;right:46px;top:900px;height:82px;border-radius:12px;background:#fff4e6;color:#5d1504;display:grid;place-items:center;font-size:28px;font-weight:600;font-stretch:86%;font-style:italic;text-align:center">${t('Se ha un dubbio, fa una domanda sola.', 'When in doubt, it asks just one question.')}</div>
         <div class="piccolo" style="left:48px;bottom:40px;color:#ffd9c2">Lorenzo Zuin</div><div class="piccolo" style="right:48px;bottom:40px;color:#ffd9c2">1/7 ★</div>`,
-        figura: `<div class="q" style="left:156px;top:50px;width:444px;filter:drop-shadow(0 10px 12px rgb(80 10 0/.4))">${await arte('backy-fotocamera')}</div>` };
+        figura: `<div class="q" style="left:133px;top:103px;width:525px;filter:drop-shadow(0 8px 9px rgb(80 10 0/.26))">${await arte('backy')}</div>` };
     },
 
     /* 2. Carta da equipaggio: illustrazione intera, costo e forza negli angoli, effetti nel riquadro, nome in basso. */

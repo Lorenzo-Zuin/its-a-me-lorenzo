@@ -9,8 +9,8 @@ const l = Astro.currentLocale, t = dice(l), p = carta('ocio', l);
   <div class="dentro">
     <div class="vista-gioco"><img src="/carte/ocio-gioco.webp" width="1920" height="1200" alt={t('Una scena del gioco: un barchino davanti a piazza San Marco, di notte.', 'A scene from the game: a small motorboat in front of St Mark’s Square, at night.')} loading="lazy" decoding="async" /></div>
     <div class="testo">
-      <h2 id="t-ocio"><span class="sale"><span>{t('Venezia di notte', 'Venice at night')}</span></span><span class="sale" style="--r:1"><span>{t('in barchino', 'by motorboat')}</span></span></h2>
-      <p class="corpo">{t('In veneto «ocio» vuol dire «attento». È un gioco 3D nei canali di Venezia, quelli veri: fai le consegne contro il tempo, corri contro gli amici o vai a zonzo. Ci sono il turbo, la derapata e la tromba.', '“Ocio” is Venetian for “watch out”. It is a 3D game in the real canals of Venice: make deliveries against the clock, race your friends or just wander. You can drift, use the turbo and honk.')}</p>
+      <h2 id="t-ocio"><span class="sale"><span>{t('A tutta velocità', 'Full speed through')}</span></span><span class="sale" style="--r:1"><span>{t('nei canali di Venezia', 'Venice’s canals')}</span></span></h2>
+      <p class="corpo">{t('In veneto «ocio» vuol dire «attento». È un gioco 3D di notte, in barchino, nei canali veri. Fai le consegne contro il tempo, corri contro gli amici o vai a zonzo. Ci sono il turbo, la derapata e la tromba.', '“Ocio” is Venetian for “watch out”. It is a 3D game set at night, in a small motorboat, in the city’s real canals. Make deliveries against the clock, race your friends or just wander. You can drift, use the turbo and honk.')}</p>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>
     <Carta c={p} storta={3} />

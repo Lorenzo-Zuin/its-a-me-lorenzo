@@ -29,8 +29,8 @@ const segni = ['M9.4 7.2C8.7 15 9 24.5 8.1 34.2', 'M17.3 5.8c-.1 9.4-.9 18.2-.7 
       <div class="fine"><p data-conto role="status"></p><button type="button" data-cancella>{t('Cancella i segni', 'Clear the marks')}</button></div>
     </div>
     <div class="testo">
-      <h2 id="t-napkin"><span class="sale"><span>{t('Chi prende cosa', 'Who wants what')}</span></span><span class="sale" style="--r:1"><span>{t('al ristorante', 'at the restaurant')}</span></span></h2>
-      <p class="corpo">{t('Fotografi il menu e Napkin lo trasforma in un elenco da toccare. Vanno bene anche un PDF o il sito del ristorante. Ognuno segna i suoi piatti, e quando arriva il cameriere si sa già che cosa ordinare.', 'Take a photo of the menu and Napkin turns it into a list you can tap. A PDF or the restaurant’s website works too. Everyone marks their own dishes, so when the waiter arrives you know what to order.')}</p>
+      <h2 id="t-napkin"><span class="sale"><span>{t('Fotografi il menu', 'Snap the menu,')}</span></span><span class="sale" style="--r:1"><span>{t('e scegli i piatti', 'pick your dishes')}</span></span></h2>
+      <p class="corpo">{t('Napkin trasforma la foto in un elenco da toccare. Vanno bene anche un PDF o il sito del ristorante. Ognuno segna i suoi piatti: quando arriva il cameriere si sa già che cosa ordinare.', 'Napkin turns the photo into a list you can tap. A PDF or the restaurant’s website works too. Everyone marks their own dishes, so when the waiter arrives you know what to order.')}</p>
       <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
     </div>
     <Carta c={p} storta={4} />
