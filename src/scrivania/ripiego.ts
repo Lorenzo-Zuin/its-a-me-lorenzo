@@ -1,45 +1,28 @@
 /**
- * Quando il 3D non può partire, o si interrompe, la pagina resta leggibile: la foto e i testi. Alle
- * carte si arriva anche per scelta, dal tasto nella barra. Qui ci sono le strade per andare e tornare. `cedi` è scritta nella testa della pagina (Scrivania.astro), perché deve esistere prima di ogni programma.
+ * Quando la scrivania non può partire, o si interrompe, al suo posto ci sono le carte. Qui c'è anche la strada per tornare al 3D.
+ * `cedi` è scritta nella testa della pagina (src/pagine/Sito.astro), perché deve esistere prima di ogni programma.
  */
-export type Motivo = 'scelta' | 'movimento' | 'assente' | 'lenta' | 'arrivata' | 'scheda' | 'file';
-/** La scelta di chi visita, in `localStorage.vista`. La legge la testa della pagina. */
-type Vista = '3d' | 'carte';
+export type Motivo = 'scelta' | 'movimento' | 'assente' | 'lenta' | 'scheda' | 'file';
 type Radice = HTMLElement & { cedi(motivo: Motivo, riparti?: boolean): void; riserva?: number };
 const radice = document.documentElement as Radice;
 
-/** Passa alla pagina ferma. Con `riparti` prima ricarica la pagina, che riapre lo stesso oggetto: al massimo tre volte, mai due in un minuto. */
+/** Passa alle carte. Con `riparti` prima ricarica la pagina, che riapre lo stesso oggetto: al massimo tre volte, mai due in un minuto. */
 export const cedi = (motivo: Motivo, riparti = false) => radice.cedi(motivo, riparti);
 
-/**
- * La scena è pronta. Se nel frattempo la linea lenta aveva fatto comparire la pagina ferma, il 3D torna da solo solo se nessuno la
- * sta leggendo; altrimenti aspetta il tasto.
- */
-export async function torna() {
-  if (!radice.classList.contains('viva') && scrollY > 8) {
-    radice.dataset.ferma = 'arrivata' satisfies Motivo;
-    await new Promise((ok) => addEventListener('torna', ok, { once: true }));
-  }
-  window.clearTimeout(radice.riserva);
-  delete radice.dataset.ferma;
-  radice.classList.add('viva');
-  scrollTo(0, 0);
-}
+/** La scena è arrivata: da qui in poi la linea lenta non conta. Risponde falso se intanto sono comparse le carte. */
+export function arrivata() { window.clearTimeout(radice.riserva); return !radice.dataset.ferma; }
 
-/** Cambia vista ricaricando, così la scheda grafica si libera. Si arriva dall'inizio, senza oggetti aperti. */
-const daCapo = () => { history.replaceState(null, '', location.pathname + location.search); scrollTo(0, 0); location.reload(); };
+/** Gli oggetti che non hanno una carta: il tasto «Carte» porta alla parte che ne parla. */
+const altrove: Record<string, string> = { '#giappone': '#chi-sono', '#lego': '#chi-sono', '#batteria': '#chi-sono', '#musica': '#chi-sono' };
 
-document.querySelector('[data-carte]')?.addEventListener('click', () => {
-  try { localStorage.setItem('vista', 'carte' satisfies Vista); } catch { return; /* memoria bloccata: ricaricando tornerebbe il 3D */ }
-  daCapo();
-});
-
-for (const tasto of document.querySelectorAll('[data-torna]')) tasto.addEventListener('click', () => {
-  if (radice.dataset.ferma === 'lenta' || radice.dataset.ferma === 'arrivata') {
-    radice.classList.add('viva'); // se manca ancora qualche file si vede il caricamento
-    dispatchEvent(new Event('torna'));
-    return;
-  }
-  try { localStorage.setItem('vista', '3d' satisfies Vista); sessionStorage.removeItem('riprove'); } catch { /* memoria bloccata: vale solo il tentativo */ }
-  if (radice.dataset.ferma === 'scelta') daCapo(); else location.reload();
+document.addEventListener('click', (e) => {
+  const mazzo = (e.target as Element).closest<HTMLAnchorElement>('[data-carte]');
+  if (mazzo) { mazzo.hash = altrove[location.hash] ?? location.hash; return; } // stesso oggetto, dall'altra parte
+  if (!(e.target as Element).closest('[data-torna]')) return;
+  try {
+    if (radice.dataset.ferma === 'movimento' || radice.dataset.ferma === 'scelta') localStorage.setItem('vista', '3d');
+    if (radice.dataset.ferma === 'lenta') sessionStorage.setItem('aspetta', '1');
+    sessionStorage.removeItem('riprove');
+  } catch { /* memoria bloccata: vale solo il tentativo */ }
+  if (location.search) location.href = location.pathname + location.hash; else location.reload();
 });

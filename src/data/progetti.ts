@@ -47,18 +47,18 @@ export const progetti = (l?: string) => { const t = dice(l); return {
 
 /** I giochi. Non accettano di stare dentro un'altra pagina: sulla scrivania c'è un loro pezzo, non uno schermo. */
 export const giochi = (l?: string) => { const testo = dice(l)('Apri il gioco', 'Open the game'); return {
-  seasick: { nome: 'Ammiragli allo sbaraglio', testo, href: 'https://seasick.lorenzozuin.com/' },
-  laguna: { nome: 'Laguna di notte', testo, href: 'https://ocio.lorenzozuin.com/' },
+  seasick: { nome: 'Seasick', testo, href: 'https://seasick.lorenzozuin.com/' },
+  ocio: { nome: 'Ocio', testo, href: 'https://ocio.lorenzozuin.com/' },
 }; };
 
 export const repositoryPlugin = (l?: string) => ({ testo: dice(l)('Apri il repository', 'Open the repository'), href: 'https://github.com/Lorenzo-Zuin/claude-plugins' });
 
 export interface Plugin { nome: string; fa: string }
 export const plugin = (l?: string): Plugin[] => { const t = dice(l); return [
-  { nome: 'recap', fa: t('Mette in ordine il messaggio finale di Claude: prima ciò che manca, poi i passi da fare, in fondo ciò che è fatto.', 'Puts Claude’s closing message in order: first what is missing, then the steps to take, last what is done.') },
-  { nome: 'flow', fa: t('Divide lo sviluppo in fasi, dalla specifica alla pull request.', 'Splits development into phases, from the spec to the pull request.') },
-  { nome: 'orchestra', fa: t('La sessione principale pianifica, affida il lavoro ai subagent e lo rilegge.', 'The main session plans, hands the work to subagents and reviews it.') },
-  { nome: 'plancia', fa: t('Un pannello accanto alla chat con consumo, limiti, sessioni attive, diario e cose da fare.', 'A panel beside the chat with usage, limits, active sessions, a log and a to-do list.') },
-  { nome: 'audit-fix', fa: t('Legge un rapporto di audit, verifica ogni voce alla fonte e corregge i problemi confermati.', 'Reads an audit report, checks every item at the source and fixes the confirmed problems.') },
-  { nome: 'scrittura-testi', fa: t('Regole per scrivere in italiano testi corti e chiari.', 'Rules for writing short, clear texts in Italian.') },
+  { nome: 'recap', fa: t('Claude chiude il lavoro dicendo prima che cosa manca, poi che cosa devi fare tu e solo alla fine che cosa ha fatto.', 'Claude wraps up by saying what is missing first, then what you need to do, and only then what it did.') },
+  { nome: 'flow', fa: t('Porta una modifica dall’idea alla pull request, una fase alla volta.', 'Takes a change from idea to pull request, one phase at a time.') },
+  { nome: 'orchestra', fa: t('Una sessione fa il piano, affida il lavoro ad altri agenti e poi lo rilegge.', 'One session makes the plan, hands the work to other agents and then reviews it.') },
+  { nome: 'plancia', fa: t('Un pannello accanto alla chat con i consumi, i limiti, le sessioni aperte, il diario e le cose da fare.', 'A panel beside the chat with usage, limits, open sessions, a log and a to-do list.') },
+  { nome: 'audit-fix', fa: t('Prende un rapporto di audit, controlla se ogni problema esiste davvero e corregge quelli confermati.', 'Takes an audit report, checks whether each problem is real and fixes the confirmed ones.') },
+  { nome: 'scrittura-testi', fa: t('Regole per scrivere in italiano testi corti che si capiscono subito.', 'Rules for writing short Italian texts that make sense on the first read.') },
 ]; };

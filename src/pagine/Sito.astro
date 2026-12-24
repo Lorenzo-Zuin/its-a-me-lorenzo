@@ -1,0 +1,81 @@
+---
+/**
+ * Il sito ha due forme: la scrivania in 3D e, per chi non la vede, le carte. Ognuna ha il suo stile, e nella pagina ce n'è una sola.
+ * Le carte sono l'HTML di partenza: si leggono anche senza JavaScript. La scrivania sta in un <template>, dove non carica niente, e ne esce
+ * quando il browser la può mostrare; da quel momento le carte restano da parte, in caso di guasto.
+ */
+import Base from '@/layouts/Base.astro';
+import Carte from '@/carte/Carte.astro';
+import Scrivania from '@/pagine/Scrivania.astro';
+import { progetti } from '@/data/progetti';
+import stileBase from '@/styles/global.css?inline';
+import stileScrivania from '@/scrivania/stile.css?inline';
+import stileCarte from '@/carte/stile.css?inline';
+/** I siti degli schermi: la scrivania apre subito la connessione. */
+const siti = Object.values(progetti(Astro.currentLocale)).filter((p) => p.sito.dentro).map((p) => new URL(p.sito.href).origin);
+---
+
+<Base>
+  <style is:inline slot="testa" id="stile-carte" set:html={stileCarte}></style>
+  <script is:inline slot="testa" define:vars={{ versione: __VERSIONE__, siti }}>
+    // Prima del primo disegno: decide se mostrare la scrivania o le carte, e se è giorno o sera.
+    (function () {
+      if (location.hash === '#laguna') history.replaceState(null, '', '#ocio'); // l'indirizzo di prima
+      var r = document.documentElement, stile = document.getElementById('stile-carte'), tinta = document.querySelector('meta[name=theme-color]');
+      var ricorda = function (dove, nome) { try { return window[dove].getItem(nome); } catch (e) { return null; } }; // memoria bloccata: come se fosse vuota
+      var prima = function (rel, href, as) { var l = document.createElement('link'); l.rel = rel; if (as) { l.as = as; l.crossOrigin = 'anonymous'; } l.href = href; document.head.append(l); };
+      r.dataset.ora = ricorda('sessionStorage', 'ora') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'sera' : 'giorno');
+      var carte = function (motivo) { r.dataset.ferma = motivo; stile.media = 'all'; tinta.content = '#0d5c46'; prima('preload', '/font/archivo.woff2', 'font'); };
+
+      // Passa dalla scrivania alle carte e dice perché. Con `riparti` prima ricarica: al massimo tre volte, mai due in un minuto.
+      r.cedi = function (motivo, riparti) {
+        if (r.dataset.ferma) return;
+        if (riparti) {
+          try {
+            var fatte = JSON.parse(sessionStorage.getItem('riprove') || '[]'), adesso = Date.now();
+            if (fatte.length < 3 && !(adesso - fatte[fatte.length - 1] < 60000)) { sessionStorage.setItem('riprove', JSON.stringify(fatte.concat(adesso))); location.reload(); return; }
+          } catch (e) { /* memoria bloccata: niente tentativi */ }
+        }
+        clearTimeout(r.riserva); r.className = ''; carte(motivo);
+        var s = document.getElementById('scrivania'); if (s) s.remove();
+        if (r.carte) document.body.append(r.carte);
+        dispatchEvent(new Event('carte'));
+      };
+
+      var ferma = /[?&]carte\b/.test(location.search) ? 'scelta'
+        : !window.WebGL2RenderingContext || !window.DecompressionStream || !window.createImageBitmap ? 'assente'
+        : ricorda('localStorage', 'vista') !== '3d' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'movimento' : '';
+      if (ferma) { carte(ferma); return; }
+
+      r.classList.add('viva'); stile.media = 'not all';
+      prima('preload', '/font/outfit.woff2', 'font'); siti.forEach(function (x) { prima('preconnect', x); });
+      // I file della scena partono subito, senza aspettare il programma che li usa.
+      var o = r.dataset.ora, larga = matchMedia('(min-width: 1000px)').matches;
+      ['geometria.bin', r.lang === 'en' ? 'docs-en.webp' : 'docs.webp', 'legno.webp', 'ombre.webp', 'curva.png', 'luce-' + o + '.webp', 'muro-' + o + '.webp', 'oggetti-' + o + (larga ? '-4' : '-2') + '.webp', 'mensola-' + o + (larga ? '-2' : '-1') + '.webp', 'ramen-' + o + (larga ? '-2' : '-1') + '.webp'].forEach(function (f) { prima('preload', '/scrivania/' + f + '?v=' + versione, 'fetch'); });
+      // Chi ha chiesto il 3D con una linea lenta lo aspetta quanto serve.
+      if (!ricorda('sessionStorage', 'aspetta')) r.riserva = setTimeout(function () { r.cedi('lenta'); }, 20000);
+    })();
+  </script>
+
+  <template id="modello"><div id="scrivania"><style is:inline set:html={stileBase + stileScrivania}></style><Scrivania /></div></template>
+  <script is:inline>if (document.documentElement.classList.contains('viva')) document.currentScript.after(document.getElementById('modello').content);</script>
+
+  <div id="carte"><Carte /></div>
+  <script is:inline>(function () { var r = document.documentElement; if (r.classList.contains('viva')) { r.carte = document.getElementById('carte'); r.carte.remove(); } })();</script>
+
+  <script>
+    import { prepara } from '@/giochi/giochi';
+    import { cedi } from '@/scrivania/ripiego';
+    prepara();
+    const carte = () => import('@/carte/tavolo');
+    if (document.documentElement.classList.contains('viva')) {
+      import('@/scrivania/scrivania').catch((e) => { console.warn(e); cedi('file', true); });
+      addEventListener('carte', () => { prepara(); void carte(); document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }); }, { once: true });
+    } else void carte();
+  </script>
+</Base>
+
+<style is:global>
+  /* Finché la pagina arriva: poi le carte escono dal documento. */
+  .viva #carte { display: none; }
+</style>

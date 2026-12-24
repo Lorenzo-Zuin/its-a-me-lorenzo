@@ -9,5 +9,8 @@ const l = lingua(Astro.currentLocale), t = dice(l);
 </div>
 
 <script>
-  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-lingua]')) a.addEventListener('click', () => { a.hash = location.hash; });
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('[data-lingua]'); if (!a) return;
+    a.search = location.search; a.hash = location.hash;
+  });
 </script>

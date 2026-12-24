@@ -1,5 +1,5 @@
 /**
- * La nave in bottiglia di Laguna di notte, il gioco: un barchino, un pezzo di riva e la luna dentro un vetro. Aperta, si inclina
+ * La nave in bottiglia di Ocio, il gioco: un barchino, un pezzo di riva e la luna dentro un vetro. Aperta, si inclina
  * trascinandola: l'acqua resta in piano rispetto al mondo e arriva un po' in ritardo, come nel vetro vero. Un tocco dà gas.
  *
  * Il volume d'acqua non è un oggetto fermo: per ogni sezione della bottiglia l'ombreggiatore calcola dove il pelo dell'acqua taglia il vetro,
@@ -128,7 +128,7 @@ export function bottiglia(palco: Palco, ombre: Ombre, base: Pick<Voce, 'q' | 't'
   /** Il punto del piano della bottiglia sotto il raggio, se cade sul vetro. */
   const punto = (g: Raggio, dentro = true): Vec3 | null => { const t = (tutta.position.z - g.o.z) / g.d.z, p = new Vec3().copy(g.d).multiply(t).add(g.o); if (!dentro) return p; const q = new Vec3().copy(p).applyMatrix4(new Mat4().inverse(tutta.worldMatrix)); return t > 0 && q.x > -0.054 && q.x < 0.081 && Math.abs(q.y) < (q.x > 0.045 ? 0.013 : R + 0.002) ? p : null; };
   const voce: Voce = {
-    ...base, id: 'laguna', vista: { mira: [APERTA[0] + 0.012, APERTA[1] + 0.001, APERTA[2]], angolo: 0, alto: 13 * G, largo: 0.158, alta: 0.088 }, scatole, corpi: [{ m: tutta, da: lungo[0], a: lungo[1] }], sagoma: pezzi, gesto: 2.4, spazio: 0.012,
+    ...base, id: 'ocio', vista: { mira: [APERTA[0] + 0.012, APERTA[1] + 0.001, APERTA[2]], angolo: 0, alto: 13 * G, largo: 0.158, alta: 0.088 }, scatole, corpi: [{ m: tutta, da: lungo[0], a: lungo[1] }], sagoma: pezzi, gesto: 2.4, spazio: 0.012,
     punta(g) { return !!g && this.q > 0.8 && !!punto(g); },
     tocca(g) { if (this.q < 0.6 || !punto(g)) return false; gas = 1; suona('acqua', 0.75, 0.7); return true; },
     prende(g) { if (this.q < 0.9) return false; const p = punto(g); if (!p) return false; const x = p.x - tutta.position.x; presa = { y: p.y, braccio: Math.sign(x || 1) * Math.max(0.028, Math.abs(x)), da: inclina }; return true; },

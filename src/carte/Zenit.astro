@@ -1,0 +1,54 @@
+---
+import Carta from './Carta.astro';
+import { carta } from './carte';
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l), p = carta('zenit', l);
+---
+
+<section class="sezione ferma zenit" id="zenit" data-scena="zenit" data-con-mano aria-labelledby="t-zenit">
+  <div class="vetrina" aria-hidden="true">
+    <div class="finestra"><img src="/carte/zenit-sito.webp" width="1378" height="3478" alt="" loading="lazy" decoding="async" /></div>
+  </div>
+  <div class="dentro">
+    <Carta c={p} />
+    <div class="testo">
+      <h2 id="t-zenit"><span class="sale"><span>{t('Pole dance a Mestre', 'Pole dance in Mestre')}</span></span></h2>
+      <p class="corpo">{t('Ho fatto il sito di ZENIT Lab, che insegna pole dance, cerchio aereo, pilates e yoga. È scritto in HTML e CSS, senza framework. Dietro la carta c’è la sua home.', 'I made the website for ZENIT Lab, which teaches pole dance, aerial hoop, pilates and yoga. It is written in HTML and CSS, with no framework. That is its home page behind the card.')}</p>
+      <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .zenit { --fondo: #0a0a0b; --testo: #ffe0b0; }
+  .zenit :global(.posto) { --l: min(60vw, 270px); }
+  .dentro { display: grid; gap: 2rem; }
+  .testo { display: grid; gap: 1.4rem; justify-items: start; }
+  .finestra { overflow: hidden; border-radius: var(--raggio); background: #17130d; }
+  .finestra img { display: block; width: 100%; height: auto; }
+  .vetrina { position: relative; padding: 5rem var(--bordo) 0; }
+  .finestra { height: 62svh; max-height: 520px; }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .zenit { view-timeline: --zenit block; }
+      .finestra img { animation: scorri linear both; animation-timeline: --zenit; animation-range: contain 0% contain 100%; }
+      @media (max-width: 999px) { .finestra img { animation-range: cover 5% cover 75%; } }
+    }
+  }
+  @keyframes scorri { to { transform: translateY(calc(-100% + var(--alta, 62svh))); } }
+  @media (max-width: 999px) {
+    .finestra { --alta: min(62svh, 520px); }
+    .finestra img { width: 170%; margin-left: -35%; }
+    .dentro { padding-top: 0 !important; margin-top: -7rem; }
+  }
+  @media (min-width: 1000px) and (min-height: 640px) {
+    .zenit { height: 210svh !important; display: grid; grid-template: 100% / 100%; }
+    .vetrina, .dentro { grid-area: 1 / 1; position: sticky !important; top: 0; height: 100svh; }
+    .vetrina { padding: 0 0 0 40vw; }
+    .finestra { --alta: 100svh; height: 100svh; max-height: none; border-radius: 0; }
+    .dentro { grid-template-columns: 40vw 1fr; align-items: center; }
+    .dentro :global(.posto) { --l: min(22.5vw, 42svh); grid-row: 1; grid-column: 2; justify-self: start; margin: 0 0 0 -11vw; align-self: end; }
+    .testo { grid-row: 1; grid-column: 1; align-self: center; max-width: 26vw; }
+    h2 { font-size: clamp(3rem, min(6vw, 11svh), 6.6rem); }
+  }
+</style>
