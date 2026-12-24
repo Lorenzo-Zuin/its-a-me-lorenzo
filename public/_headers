@@ -2,8 +2,9 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' __IMPRONTE_DEGLI_SCRIPT__; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.scdn.co https://*.spotifycdn.com; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://bucklet.app https://docs-review.lorenzozuin.com https://www.zenit-lab.it https://napkin.lorenzozuin.com; frame-src https://bucklet.app https://docs-review.lorenzozuin.com https://www.zenit-lab.it https://napkin.lorenzozuin.com; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' __IMPRONTE_DEGLI_SCRIPT__ https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.scdn.co https://*.spotifycdn.com; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://bucklet.app https://docs-review.lorenzozuin.com https://www.zenit-lab.it https://napkin.lorenzozuin.com; frame-src https://bucklet.app https://docs-review.lorenzozuin.com https://www.zenit-lab.it https://napkin.lorenzozuin.com; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'
 # La regola qui sopra elenca i siti mostrati negli schermi (src/data/progetti.ts) e le copertine di Spotify: un sito nuovo va aggiunto a connect-src e frame-src.
+# static.cloudflareinsights.com è lo script delle statistiche, che Cloudflare aggiunge da sé alle pagine: i dati vanno a /cdn-cgi/rum, sullo stesso dominio.
 # In script-src la build scrive le impronte degli script in linea al posto del segnaposto (astro.config.mjs).
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
