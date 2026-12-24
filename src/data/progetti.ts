@@ -4,6 +4,8 @@ export interface SitoVero {
   href: string;
   /** vero se il sito accetta di stare dentro un'altra pagina: lo decide lui, con `frame-ancestors` o `X-Frame-Options` */
   dentro: boolean;
+  /** vero per i siti miei: nello schermo possono anche scaricare file. Quelli di terzi no */
+  mio?: boolean;
   /** i soli domini da cui lo accetta, quando non sono tutti: altrove si vede la fotografia */
   accetta?: string[];
   /** la fotografia del sito: si vede finché quello vero non è pronto, o al suo posto se non risponde */
@@ -24,12 +26,12 @@ export const progetti = (l?: string) => { const t = dice(l); return {
   bucklet: {
     nome: 'Bucklet',
     link: { testo: t('Apri bucklet.app', 'Open bucklet.app'), href: t('https://bucklet.app', 'https://bucklet.app/en/') },
-    sito: { href: t('https://bucklet.app/', 'https://bucklet.app/en/'), dentro: true, accetta: ['lorenzozuin.com', 'www.lorenzozuin.com'], immagine: t('/scrivania/bucklet.webp', '/scrivania/bucklet-en.webp') },
+    sito: { href: t('https://bucklet.app/', 'https://bucklet.app/en/'), dentro: true, mio: true, accetta: ['lorenzozuin.com', 'www.lorenzozuin.com'], immagine: t('/scrivania/bucklet.webp', '/scrivania/bucklet-en.webp') },
   },
   docs: {
     nome: 'Docs Review',
     link: { testo: t('Apri Docs Review', 'Open Docs Review'), href: 'https://docs-review.lorenzozuin.com' },
-    sito: { href: 'https://docs-review.lorenzozuin.com/', dentro: true, immagine: t('/scrivania/docs.webp', '/scrivania/docs-en.webp'), alta: t('/scrivania/docs-alta.webp', '/scrivania/docs-alta-en.webp') },
+    sito: { href: 'https://docs-review.lorenzozuin.com/', dentro: true, mio: true, immagine: t('/scrivania/docs.webp', '/scrivania/docs-en.webp'), alta: t('/scrivania/docs-alta.webp', '/scrivania/docs-alta-en.webp') },
   },
   zenit: {
     nome: 'ZENIT Lab',
@@ -39,7 +41,7 @@ export const progetti = (l?: string) => { const t = dice(l); return {
   napkin: {
     nome: 'Napkin',
     link: { testo: t('Apri Napkin', 'Open Napkin'), href: 'https://napkin.lorenzozuin.com/' },
-    sito: { href: 'https://napkin.lorenzozuin.com/', dentro: true },
+    sito: { href: 'https://napkin.lorenzozuin.com/', dentro: true, mio: true },
   },
 } satisfies Record<string, Progetto>; };
 

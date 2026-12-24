@@ -182,6 +182,9 @@ Un sito può stare in uno schermo solo se lo permette con le sue intestazioni. L
 contiene i domini permessi, quando non sono tutti. bucklet.app accetta solo `lorenzozuin.com` e `www.lorenzozuin.com`: da altri
 indirizzi, comprese le anteprime di Cloudflare Pages e il proprio computer, sul telefono c'è la fotografia.
 
+Dallo schermo solo i siti con `mio: true` possono scaricare file. Quello di ZENIT Lab è di terzi e non può. Un sito nuovo parte senza
+questo permesso.
+
 ### Il taccuino
 
 Il taccuino ha tre aperture: lavoro, scienza e hobby. I testi del pannello stanno in `src/pagine/Scrivania.astro`, i disegni in
