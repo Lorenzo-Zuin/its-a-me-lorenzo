@@ -1,7 +1,8 @@
 # its-a-me-lorenzo
 
 Il sito personale di Lorenzo Zuin, per lorenzozuin.com: una scrivania in 3D con il logo sul muro. Ogni progetto e ogni hobby è un
-oggetto con la sua animazione. Gli schermi mostrano i siti veri. L'inglese, la lingua predefinita, è in `/`; l'italiano in `/it/`.
+oggetto con la sua animazione. Gli schermi mostrano i siti veri. Chi non vede il 3D trova le stesse cose su sette carte da collezione.
+L'inglese, la lingua predefinita, è in `/`; l'italiano in `/it/`.
 
 Con che cosa è fatto:
 
@@ -21,7 +22,8 @@ npm run dev        # http://localhost:4321
 npm run build      # produce dist/
 npm run preview    # serve dist/
 npm run check      # controllo dei tipi
-npm run ferma      # rifà le foto della scena: pagina senza 3D, anteprima dei collegamenti, 404 (richiede Playwright con Chromium)
+npm run ferma      # rifà le foto della scena: anteprima dei collegamenti, 404 (richiede Playwright con Chromium)
+npm run carte      # ridisegna le carte della pagina senza 3D (richiede Playwright con Chromium)
 npm run marchio    # rifà icone e dorso delle carte dal logo (richiede Playwright con Chromium)
 npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi cloudflare/README.md)
 ```
@@ -31,21 +33,22 @@ npm run spotify    # ottiene il token di Spotify da salvare su Cloudflare (vedi 
 ```
 src/
   pages/         gli indirizzi: index, it/index, 404, it/404, sitemap.xml
-  pagine/        Scrivania e NonTrovata (la 404): uguali per le due lingue
+  pagine/        Sito (sceglie fra scrivania e carte), Scrivania (i testi e i pannelli) e NonTrovata (la 404): uguali per le due lingue
   testi/         lingua.ts: le lingue, i loro indirizzi e la funzione che sceglie il testo
   layouts/       Base.astro: head, colori del logo, dati per i motori di ricerca
-  componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano), InAscolto (il brano nella barra),
-                 Foto (l'oggetto fotografato, per la pagina senza 3D)
+  componenti/    Batteria, Musica (il tasto), Lingue (il selettore), Spotify (il riquadro del brano), InAscolto (il brano nella barra)
   scrivania/     scrivania (camera, tocchi, pannelli), voci (gli oggetti e le loro animazioni), palco (scheda grafica),
                  ombreggiatori, fogli (i disegni a penna), schermi (i siti veri), insegna (il logo sul muro), geometria, moto
+  carte/         la pagina senza 3D: una sezione per carta, carte.ts (i dati), lamine.css (le olografie), tavolo.ts (il movimento)
   officina/      ciò che si muove con la fisica o nasce dal codice: razzo, lampada, cielo, orto, dadi, papera, bottiglia, caffè, raggi X, epoche, segreti
-  giochi/        la batteria; viene caricata quando il suo pannello è vicino
+  giochi/        la batteria e le prove accanto alle carte; ognuno viene caricato quando la sua sezione è vicina
   marchio/       il logo: segno.json (i contorni), colori.json, Marchio (il segno in pagina), Strati (i contorni, una volta sola)
   suoni/         musica.ts (i brani di sottofondo e i suoni degli oggetti), tasto.ts (accende, spegne, sceglie), spotify.ts (chiede e mostra il brano)
   data/          progetti.ts e persona.ts: i contenuti
 scripts/cielo.mjs   prepara le stelle
 scripts/suoni/      prepara i suoni
 scripts/scrivania/  la scena di Blender e gli script che la trasformano nei file di public/scrivania
+scripts/carte/      il disegno delle carte, da cui vengono i file di public/carte
 functions/          la funzione di Cloudflare per Spotify
 ```
 
@@ -54,7 +57,30 @@ functions/          la funzione di Cloudflare per Spotify
 - **Lingue**: ogni testo è scritto nelle due lingue nello stesso punto, `t('italiano', 'inglese')`. I dati sono funzioni della lingua:
   `persona(l)`, `progetti(l)`.
 - **Contatti**: `src/data/persona.ts`. Un canale compare in pagina solo se ha un indirizzo.
-- **Progetti**: nomi, indirizzi e siti in `src/data/progetti.ts`; i testi dei pannelli in `src/pagine/Scrivania.astro`.
+- **Progetti**: nomi, indirizzi e siti in `src/data/progetti.ts`; i testi dei pannelli in `src/pagine/Scrivania.astro`,
+  quelli delle carte in `src/carte`. Ciò che è scritto sulle carte è disegnato: sta in `scripts/carte/carte.html` e va rifatto con `npm run carte`.
+
+## Le carte
+
+Sono sette, una per progetto. Ognuna riprende un tipo di carta conosciuto, con la sua lamina olografica, senza marchi né cornici copiate:
+
+| Carta | Tipo | Lamina |
+| --- | --- | --- |
+| Bucklet | mostri da allenare | bolle e stelle sul bordo |
+| Ammiragli allo sbaraglio | pirati | onde incise e granelli |
+| Docs Review | magie | tutta la carta è uno specchio colorato |
+| ZENIT Lab | tarocchi | oro a caldo |
+| Napkin | carte francesi | argento a freddo |
+| Laguna di notte | illustrazione intera | cerchi incisi attorno alla luna |
+| Plugin | duelli | righe incrociate |
+
+Una carta è fatta a strati, come quelle di cartone. Sotto c'è la lamina, un elemento con più sfondi fusi fra loro; sopra la stampa, un'immagine
+trasparente dove la lamina si deve vedere; davanti la figura, staccata di qualche millimetro, e il lucido. `render.mjs` ricava le parti
+trasparenti disegnando ogni carta due volte, con la lamina nera e con la lamina bianca. La luce è un punto, `--x` e `--y`: la muovono il
+puntatore, lo scorrimento o, sul telefono, l'inclinazione. Su iPhone il sensore richiede un permesso che la pagina non chiede: lì vale lo scorrimento.
+
+Le carte si girano con un clic, dalla tastiera o trascinandole. Si muovono con delle molle, in `tavolo.ts`, con un solo ciclo di fotogrammi acceso
+finché qualcosa si muove. Con la preferenza di sistema per meno animazioni girano all'istante e niente si muove da solo.
 
 ## La scrivania
 
@@ -86,7 +112,7 @@ preferenza di sistema per meno animazioni il 3D non viene caricato, se non su ri
 
 Un clic o un tocco apre un oggetto. La rotella in avanti entra nell'oggetto sotto il puntatore, e ancora in avanti nel suo
 sito a tutto schermo; all'indietro esce. Quando il puntatore è sopra un sito, dopo il primo movimento la rotella lo scorre.
-Con la tastiera, Tab mostra l'elenco delle voci sopra la barra: è lo stesso elenco della pagina senza 3D.
+Con la tastiera, Tab mostra l'elenco delle voci sopra la barra.
 
 Sul telefono la scrivania ha tre tappe, elencate in `TAPPE` di `scrivania.ts`: a riposo la vista è sempre in una delle tre, dove
 gli oggetti stanno interi. Il segno sopra la barra indica quale. I gesti sono gli stessi sulla scena e sul pannello:
@@ -205,19 +231,22 @@ contorni va rifatta con `esporta.py`.
 
 ### Senza 3D
 
-Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, la pagina mostra una foto della scrivania e un
-riquadro per ogni oggetto, con la foto dell'oggetto aperto. Le foto sono di giorno o di sera, secondo il tema del sistema; con il 3D il
-browser non le scarica. Una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
+Quando manca WebGL2, manca JavaScript o il sistema chiede meno movimento, al posto della scrivania ci sono le carte. Per vederle da un
+browser qualsiasi: `/it/?carte`. Sotto il nome una riga dice perché, e il tasto «Apri in 3D» riprova. Il motivo è in `data-ferma`, su `<html>`:
 
 - `scheda`: la scheda grafica non risponde, o il sistema l'ha ripresa. La pagina riparte da sola, sullo stesso oggetto.
 - `file`: un file o un programma della scena non è arrivato. La pagina riparte da sola.
-- `lenta`: dopo 20 secondi la scena non è pronta. Quando arriva, il 3D torna da solo se la pagina è ancora in cima; altrimenti il
-  motivo diventa `arrivata` e il 3D aspetta il tasto.
+- `lenta`: dopo 20 secondi la scena non è pronta. Il tasto la riapre, e da lì in poi aspetta quanto serve.
 - `movimento`: il sistema chiede meno animazioni. Il tasto apre il 3D e la scelta resta nel browser.
+- `scelta`: l'indirizzo contiene `?carte`.
 - `assente`: il browser non ha quello che è necessario. Non c'è il tasto.
 
 La pagina riparte da sola al massimo tre volte per scheda del browser, mai due in un minuto. Il codice è in testa a
-`Scrivania.astro` e in `scrivania/ripiego.ts`.
+`pagine/Sito.astro` e in `scrivania/ripiego.ts`.
+
+Scrivania e carte sono nello stesso HTML ma non si toccano. Ognuna ha il suo foglio di stile e in pagina ce n'è una sola: la scrivania
+sta in un `<template>` finché non serve, e le carte escono dal documento quando la scrivania prende il loro posto. Con il 3D il browser
+non scarica nessuna immagine delle carte, e viceversa.
 
 ### La pagina 404
 
@@ -234,9 +263,8 @@ python3 scarica.py     # la pianta e i legni da Poly Haven
 ./tutto.sh             # scrive public/scrivania
 ```
 
-Per rifare le foto: `npm run build` e poi `npm run ferma`. Con `npm run ferma -- anteprima` si rifà solo un gruppo: `intera`, `oggetti`,
-`anteprima` o `naufragio`; con `npm run ferma -- oggetti lego` un solo oggetto. Le foto contengono testi: vanno rifatte quando cambiano il
-mestiere, il luogo, i contatti, i plugin o le fotografie dei siti.
+Per rifare le foto: `npm run build` e poi `npm run ferma`. Con `npm run ferma -- anteprima` o `npm run ferma -- naufragio` si rifà solo un
+gruppo. L'anteprima contiene testi: va rifatta quando cambiano il mestiere, il luogo, i contatti, i plugin o le fotografie dei siti.
 
 La pianta e i legni sono di [Poly Haven](https://polyhaven.com), con licenza CC0. Gli altri oggetti sono modellati in
 `scripts/scrivania/mod.py` e `mensola.py`. Le icone, e la corona sulla sterlina, sono di [Phosphor](https://phosphoricons.com), con licenza MIT.
@@ -246,5 +274,5 @@ La musica di sottofondo è di [Kevin MacLeod](https://incompetech.com), con lice
 pannello della musica. Per cambiare i brani: `src/data/brani.ts`.
 I suoni degli oggetti, in `public/suoni`, vengono da [SFX Kit di Wyzowl](https://github.com/wyzowl/sfx-kit), con licenza CC0: ogni oggetto ha il
 suono del suo materiale; quattro, come il vetro che si rompe, sono composti da più strati. `scripts/suoni/prepara.py` li rifà, con meno acuti e tutti allo stesso volume.
-I caratteri Outfit, Archivo (solo nella scena) ed EMS Tech hanno licenza OFL: i testi sono in `public/font` e in
-`scripts/scrivania/font`.
+I caratteri Outfit, Archivo ed EMS Tech hanno licenza OFL: i testi sono in `public/font` e in `scripts/scrivania/font`. Anche quelli usati
+solo per disegnare le carte, Vollkorn, Alegreya, Alegreya SC, Abril Fatface e Forum, hanno licenza OFL: `scripts/carte/caratteri/OFL.txt`.

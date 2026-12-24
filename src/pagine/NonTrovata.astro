@@ -3,6 +3,7 @@
  * La 404, una per lingua. Come nella battaglia navale: un colpo a vuoto è «acqua». La papera è quella della scrivania, fotografata da
  * scripts/scrivania/ferma.mjs insieme al suo tondo di mare; sono due immagini, così galleggia.
  */
+import '@/styles/global.css';
 import Base from '@/layouts/Base.astro';
 import { giochi } from '@/data/progetti';
 import { INDIRIZZI, dice, lingua } from '@/testi/lingua';
@@ -10,6 +11,7 @@ const l = lingua(Astro.currentLocale), t = dice(l), altra = l === 'it' ? 'en' : 
 ---
 
 <Base titolo={t('Pagina non trovata', 'Page not found')} descrizione={t('Questa pagina non esiste.', 'This page does not exist.')} indicizza={false}>
+  <link slot="testa" rel="preload" href="/font/outfit.woff2" as="font" type="font/woff2" crossorigin />
   <main>
     <div class="mare" aria-hidden="true">
       <img src={foto('mare')} width="1200" height="750" alt="" />

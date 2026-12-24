@@ -1,0 +1,239 @@
+<!doctype html>
+<!--
+  Le facce delle carte. render.mjs apre questa pagina con ?carta=…&lato=…&lingua=…&foro=… e la fotografa.
+  Una carta è stampata su lamina: tutto ciò che qui ha il colore `F` è un foro nell'inchiostro. Fotografata due volte, con i fori neri e poi
+  bianchi, si ricava quanto ogni punto è coperto.
+-->
+<meta charset="utf-8">
+<link rel="stylesheet" href="/src/carte/lamine.css">
+<style>
+  @font-face { font-family: Archivo; src: url(/public/font/archivo.woff2); font-weight: 100 900; font-stretch: 62% 125%; }
+  @font-face { font-family: Vollkorn; src: url(caratteri/vollkorn.woff2); font-weight: 400 900; }
+  @font-face { font-family: Vollkorn; src: url(caratteri/vollkorn-corsivo.woff2); font-weight: 400 900; font-style: italic; }
+  @font-face { font-family: Alegreya; src: url(caratteri/alegreya.woff2); font-weight: 400 900; }
+  @font-face { font-family: 'Alegreya SC'; src: url(caratteri/alegreya-sc.woff2); font-weight: 900; }
+  @font-face { font-family: Abril; src: url(caratteri/abril.woff2); }
+  @font-face { font-family: Forum; src: url(caratteri/forum.woff2); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 756px; height: 1056px; overflow: hidden; font-family: Archivo; }
+  .carta { position: absolute; inset: 0; overflow: hidden; border-radius: 36px; background: var(--f); }
+  .carta > *, .q { position: absolute; }
+  .piena .carta { background: none; }
+  svg { display: block; overflow: visible; }
+  .ico svg { width: 100%; height: 100%; fill: currentColor; }
+  .ico { display: grid; place-items: center; border-radius: 50%; flex: none; }
+  .c { font-weight: 900; font-stretch: 62%; letter-spacing: -0.012em; line-height: 0.95; }
+  .piccolo { font-size: 21px; font-weight: 650; font-stretch: 88%; line-height: 1; white-space: nowrap; }
+
+  .retro { color: #f2f7f1; }
+  .retro dl { inset: 74px 70px 78px; display: flex; flex-direction: column; justify-content: space-between; }
+  .retro dt { font-weight: 650; font-size: 28px; color: var(--accento); }
+  .retro dd { margin-top: 6px; font-weight: 900; font-stretch: 64%; font-size: 70px; line-height: 0.96; letter-spacing: -0.01em; text-wrap: balance; }
+</style>
+<body></body>
+<script type="module">
+  const q = new URLSearchParams(location.search), carta = q.get('carta'), lato = q.get('lato'), F = `#${q.get('foro') ?? '000000'}`, t = (it, en) => (q.get('lingua') === 'en' ? en : it);
+  document.body.style.setProperty('--f', F);
+  const testo = async (u) => (await (await fetch(u)).text()).replace(/<\?xml[^>]*>|<!--[\s\S]*?-->/g, '');
+  const arte = (n) => testo(`arte/${n}.svg`), ico = async (n, stile = '') => `<span class="ico" style="${stile}">${await testo(`/node_modules/@phosphor-icons/core/assets/fill/${n}-fill.svg`)}</span>`;
+  const segno = await (await fetch('/src/marchio/segno.json')).json();
+  const logo = (a, b, c) => `<g><path d="${segno.dietro.d}" fill="${a}" transform="rotate(-4 120 130)"/><path d="${segno.centro.d}" fill="${b}" transform="rotate(4 120 130)"/><path d="${segno.davanti.d}" fill="${c}"/></g>`;
+  const giro = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i)).join('');
+  const raggi = (n, r, cx, cy, colore, pieno = 0.5) => `<path fill="${colore}" d="${giro(n, (a) => { const b = a + (pieno * Math.PI * 2) / n; return `M${cx} ${cy}L${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}L${cx + r * Math.cos(b)} ${cy + r * Math.sin(b)}Z`; })}"/>`;
+  const stella = (x, y, r, m = 0.16, punte = 4) => `M${Array.from({ length: punte * 2 }, (_, i) => { const a = (i * Math.PI) / punte - Math.PI / 2, k = i % 2 ? r * m : r; return `${(x + Math.cos(a) * k).toFixed(1)} ${(y + Math.sin(a) * k).toFixed(1)}`; }).join('L')}Z`;
+  const tela = (dentro, stile = '') => `<svg viewBox="0 0 756 1056" width="756" height="1056" style="left:0;top:0;${stile}">${dentro}</svg>`;
+
+  const fronti = {
+    /* 1. Carta da combattimento: nome e tipo in alto, finestra olografica, due mosse. */
+    async bucklet() {
+      const tipo = (n, c) => ico(n, `width:50px;height:50px;padding:10px;background:${c};color:#fff;box-shadow:inset 0 0 0 3px rgb(255 255 255/.55)`);
+      const mossa = async (simboli, nome, danno, cosa) => `<div style="display:grid;grid-template-columns:112px 1fr auto;gap:0 18px;align-items:center"><span style="display:flex;gap:6px;justify-content:center">${(await Promise.all(simboli)).join('')}</span><b class="c" style="font-size:50px">${nome}</b><b class="c" style="font-size:56px">${danno}</b><p style="grid-column:2/4;font-size:29px;line-height:1.16;font-weight:500;font-stretch:86%;margin-top:4px">${cosa}</p></div>`;
+      return { lamina: 'cosmo', stampa: `
+        <div style="inset:24px;border-radius:20px;background:radial-gradient(120% 70% at 50% 0,#e65a33,#c53012 45%,#8f1f07)"></div>
+        ${tela(`<g fill="#fff" fill-opacity=".06">${Array.from({ length: 26 }, (_, i) => `<path d="M${-300 + i * 44} 1032L${i * 44 + 60} 24h16L${-284 + i * 44} 1032z"/>`).join('')}</g>`, 'clip-path:inset(24px round 20px)')}
+        <div style="left:46px;top:42px;right:46px;height:78px;color:#fff4e6;display:flex;align-items:center;gap:16px"><span style="padding:7px 13px 8px;border-radius:9px;background:#fff4e6;color:#a92408;font-weight:800;font-stretch:80%;font-size:23px;line-height:1;text-align:center">${t('App', 'App')}<br>Android</span><b class="c" style="font-size:86px;flex:1">Bucklet</b>${await tipo('house', '#e0912b')}${await tipo('heart', '#d6456f')}${await tipo('users-three', '#2f8fb0')}</div>
+        <div style="left:44px;top:130px;width:668px;height:424px;border-radius:14px;background:linear-gradient(135deg,#ffe9b0,#e8a93c 30%,#fff2c6 50%,#d58c22 72%,#ffe3a0)"></div>
+        <div style="left:55px;top:141px;width:646px;height:402px;border-radius:7px;background:${F}"></div>
+        <div style="left:55px;top:141px;width:646px;height:402px;border-radius:7px;overflow:hidden"><svg width="646" height="402">${raggi(22, 700, 323, 250, 'rgb(255 238 214 / .62)')}<radialGradient id="a" cx=".5" cy=".62" r=".7"><stop offset="0" stop-color="#ff9a5e" stop-opacity=".04"/><stop offset="1" stop-color="#b82a0a" stop-opacity=".5"/></radialGradient><path d="M0 0h646v402H0z" fill="url(#a)"/><ellipse cx="323" cy="376" rx="210" ry="24" fill="#7a1a05" fill-opacity=".55"/></svg></div>
+        <div style="left:86px;top:540px;width:584px;height:42px;background:linear-gradient(90deg,#d58c22,#fff0bd 50%,#d58c22);clip-path:polygon(0 0,100% 0,97.500% 100%,2.500% 100%);display:grid;place-items:center;color:#5d1504;font-size:25px;font-weight:650;font-stretch:88%">${t('Backy, il secchiello che tiene i conti', 'Backy, the little bucket that keeps count')}</div>
+        <div style="left:46px;right:50px;top:606px;height:272px;color:#fff4e6;display:grid;align-content:space-evenly">
+          ${await mossa([tipo('camera', '#e0912b'), tipo('receipt', '#e0912b')], t('Scatto', 'Snap'), '', t('Legge lo scontrino da una foto.', 'Reads the receipt from a photo.'))}
+          <i style="display:block;height:2px;background:rgb(255 244 230/.3)"></i>
+          ${await mossa([tipo('chat-circle-text', '#d6456f')], t('Frase', 'Sentence'), '20×2', t('«Cena 40 euro a metà» diventa una spesa divisa.', '“Dinner 40 euros split” becomes a shared expense.'))}
+        </div>
+        <div style="left:46px;right:46px;top:900px;height:82px;border-radius:12px;background:#fff4e6;color:#5d1504;display:grid;place-items:center;font-size:28px;font-weight:600;font-stretch:86%;font-style:italic;text-align:center">${t('Per le spese di casa, di coppia e di gruppo.', 'For household, couple and group expenses.')}</div>
+        <div class="piccolo" style="left:48px;bottom:40px;color:#ffd9c2">Lorenzo Zuin</div><div class="piccolo" style="right:48px;bottom:40px;color:#ffd9c2">1/7 ★</div>`,
+        figura: `<div class="q" style="left:156px;top:50px;width:444px;filter:drop-shadow(0 10px 12px rgb(80 10 0/.4))">${await arte('backy-fotocamera')}</div>` };
+    },
+
+    /* 2. Carta da equipaggio: illustrazione intera, costo e forza negli angoli, effetti nel riquadro, nome in basso. */
+    async seasick() {
+      const voce = (n, c, x) => `<p><b style="display:inline-block;padding:1px 12px 4px;margin-right:8px;border-radius:7px;background:${c};color:#fff;font-weight:750;font-stretch:80%">${n}</b>${x}</p>`;
+      const contorno = (n, s, c) => `-webkit-text-stroke:${n}px ${s};paint-order:stroke fill;color:${c}`;
+      return { lamina: 'onde', stampa: `
+        <div style="inset:0;background:#0a2c55"></div><div style="inset:20px;border-radius:20px;background:${F}"></div>
+        <div style="inset:20px;border-radius:20px;overflow:hidden">
+          <div class="q" style="inset:-20px;background:url(arte/mare.webp) 0 0/100% 100%;mask:linear-gradient(rgb(0 0 0/.66),rgb(0 0 0/.6) 22%,rgb(0 0 0/.72) 40%,rgb(0 0 0/.93) 58%)"></div>
+          <div class="q" style="inset:-20px;background:url(arte/mare.webp) 0 0/100% 100%;mask:radial-gradient(38% 17% at 34% 62%,#000 78%,transparent),radial-gradient(32% 26% at 103% 18%,#000 70%,transparent),radial-gradient(16% 9% at 50% 0,#000 60%,transparent),radial-gradient(18% 9% at 12% 1%,#000 60%,transparent);mask-composite:add"></div>
+          <svg class="q" style="left:-20px;top:-20px" width="756" height="1056"><circle cx="381" cy="91" r="72" fill="${F}"/><circle cx="381" cy="91" r="72" fill="#fff3c4" fill-opacity=".55"/></svg>
+          <div class="q" style="inset:0;background:linear-gradient(transparent 66%,rgb(7 34 70/.86) 88%)"></div>
+          <svg class="q" style="left:-20px;top:-20px" width="756" height="1056"></svg>
+        </div>
+        <div style="left:40px;top:40px;width:124px;height:124px;border-radius:50%;background:${F}"></div>
+        <div style="left:47px;top:47px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#2f6fb5,#0a2c55 72%);display:grid;place-items:center;color:#fff"><b class="c" style="font-size:66px">2-3</b></div>
+        <div style="left:40px;top:172px;width:124px;text-align:center;color:#fff;font-size:24px;font-weight:750;font-stretch:80%;${contorno(6, '#0a2c55', '#fff')}">${t('giocatori', 'players')}</div>
+        <div class="c" style="right:46px;top:36px;font-size:122px;font-style:oblique 8deg;${contorno(14, '#0a2c55', '#fff')}">3D</div>
+        <div style="left:44px;right:44px;top:748px;padding:16px 22px 18px;border-radius:14px;background:rgb(248 252 255/.93);color:#0a2442;font-size:28px;line-height:1.24;font-weight:550;font-stretch:84%;display:grid;gap:7px">${voce('Online', '#1766b8', t('Contro gli amici, chi è collegato o i bot.', 'Against friends, whoever is online or bots.'))}${voce(t('Flotta', 'Fleet'), '#c8372d', t('Una delle navi è una papera.', 'One of the ships is a duck.'))}</div>
+        <div class="c" style="left:0;right:0;top:882px;text-align:center;font-size:108px;letter-spacing:.005em;${contorno(16, '#0a2c55', '#fff')}">Ammiragli</div>
+        <div style="left:0;right:0;top:1000px;text-align:center;font-size:25px;line-height:1;font-weight:750;font-stretch:96%;color:#ffe27a">${t('allo sbaraglio, gioco online', 'allo sbaraglio, online game')}</div>
+        <div class="piccolo" style="right:46px;bottom:36px;color:#cfe4fb">2/7 ★</div>`,
+        figura: `<img class="q" src="arte/papera.webp" style="left:338px;top:322px;width:366px;filter:drop-shadow(0 12px 14px rgb(4 20 46/.5))">` };
+    },
+
+    /* 3. Carta magica: barra del titolo con i costi, finestra larga, riga del tipo, riquadro delle regole, targhetta in basso a destra. */
+    async docs() {
+      const costo = (n, c) => ico(n, `width:44px;height:44px;padding:8px;background:${c};color:#1f1440;box-shadow:-2px 3px 0 rgb(20 10 50/.55)`);
+      const barra = 'border-radius:16px/50%;background:linear-gradient(#f4eeff,#cbb9f6 60%,#b39dec);box-shadow:0 0 0 4px #2a1a5c,0 0 0 6px rgb(255 255 255/.35),0 5px 0 5px rgb(18 8 44/.55);color:#1a1038;font-family:Vollkorn;display:flex;align-items:center;padding:0 14px 0 22px;gap:7px';
+      const pagina = (x, y, g, s, o) => `<g transform="translate(${x} ${y}) rotate(${g}) scale(${s})" opacity="${o}"><rect x="-60" y="-80" width="120" height="160" rx="10" fill="#efe6ff"/><g stroke="#8b74cf" stroke-width="7" stroke-linecap="round"><path d="M-38-50h52M-38-28h74M-38 16h70M-38 38h44"/></g><rect x="-42" y="-16" width="82" height="20" rx="4" fill="${F}"/><rect x="-42" y="-16" width="82" height="20" rx="4" fill="#ffd84d" fill-opacity=".5"/></g>`;
+      return { lamina: 'piena', stampa: `
+        <div style="inset:0;background:#120c22"></div>
+        <div style="inset:32px;border-radius:14px;background:${F}"></div>
+        <div style="inset:32px;border-radius:14px;background:radial-gradient(80% 40% at 20% 10%,rgb(170 140 255/.72),transparent),radial-gradient(70% 40% at 90% 70%,rgb(64 32 160/.8),transparent),linear-gradient(160deg,rgb(124 88 226/.6),rgb(70 42 160/.74))"></div>
+        <svg style="left:32px;top:32px;opacity:.5;mix-blend-mode:soft-light" width="692" height="992"><filter id="m"><feTurbulence type="fractalNoise" baseFrequency=".006 .016" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.900 0 0 0 -.62"/></filter><rect width="692" height="992" filter="url(#m)"/></svg>
+        <div style="left:54px;top:52px;width:648px;height:66px;${barra}"><b style="flex:1;font-size:44px;font-weight:750;line-height:1;padding-top:4px">Docs Review</b>${await costo('cursor-text', '#d8cbff')}${await costo('highlighter', '#ffe27a')}${await costo('copy', '#bfeccb')}</div>
+        <div style="left:62px;top:134px;width:632px;height:412px;background:#2a1a5c;box-shadow:0 0 0 3px rgb(255 255 255/.28)"></div>
+        <div style="left:70px;top:142px;width:616px;height:396px;overflow:hidden;background:${F}"><svg width="616" height="396"><radialGradient id="b" cx=".5" cy=".56" r=".72"><stop offset="0" stop-color="#ffe9a3" stop-opacity=".5"/><stop offset=".34" stop-color="#a985ff" stop-opacity=".72"/><stop offset="1" stop-color="#1d1049" stop-opacity=".97"/></radialGradient><path d="M0 0h616v396H0z" fill="url(#b)"/>${raggi(28, 520, 308, 222, 'rgb(255 240 190 / .13)')}
+          <g fill="none" stroke="${F}" stroke-width="3"><circle cx="308" cy="222" r="178"/><circle cx="308" cy="222" r="196" stroke-width="1.600"/><circle cx="308" cy="222" r="187" stroke-width="9" stroke-dasharray="3 22"/></g>
+          ${pagina(74, 96, -16, 0.62, 0.95)}${pagina(548, 90, 14, 0.66, 0.95)}${pagina(64, 296, 9, 0.8, 1)}${pagina(560, 300, -11, 0.78, 1)}${pagina(196, 44, 6, 0.36, 0.8)}${pagina(436, 40, -8, 0.34, 0.8)}</svg></div>
+        <div style="left:54px;top:562px;width:648px;height:58px;${barra}"><b style="flex:1;font-size:33px;font-weight:700;line-height:1;padding-top:3px">${t('App web', 'Web app')}</b><svg width="42" height="42" viewBox="0 0 240 256">${logo(F, '#1a1038', F)}</svg></div>
+        <div style="left:62px;top:636px;width:632px;height:328px;background:#2a1a5c;box-shadow:0 0 0 3px rgb(255 255 255/.28)"></div>
+        <div style="left:69px;top:643px;width:618px;height:314px;background:linear-gradient(150deg,#fbf7ff,#eadffc 70%,#dccdf8);color:#1a1038;font:500 31px/1.2 Vollkorn;padding:22px 26px;display:grid;align-content:center;gap:15px"><p><b>${t('Annota', 'Mark up')}</b>: ${t('scegli una frase e dalle un giudizio.', 'pick a sentence and give it a verdict.')}</p><p><b>${t('Esporta', 'Export')}</b>: ${t('copia il brief, con i numeri di riga, per un’AI.', 'copy the brief, with line numbers, for an AI.')}</p><i style="display:block;height:2px;margin:2px 40px;background:linear-gradient(90deg,transparent,#8b74cf,transparent)"></i><p style="font-style:italic;font-size:29px;padding-right:96px">${t('Il documento resta nel browser.', 'The document stays in the browser.')}</p></div>
+        <div style="left:566px;top:930px;width:140px;height:62px;${barra};justify-content:center;padding:4px 0 0;font-size:42px;font-weight:800">3/7</div>
+        <svg style="left:52px;top:966px" width="150" height="50"><path d="M4 40C40 40 78 32 112 14l-3-13 12 9 13-6-5 13 9 11-14-1-8 12-4-13C76 40 40 46 4 40Z" fill="${F}"/></svg>
+        <div class="piccolo" style="left:212px;bottom:44px;color:#e4d9ff">Lorenzo Zuin</div>`,
+        figura: `<div class="q" style="left:178px;top:106px;width:416px;filter:drop-shadow(0 14px 14px rgb(20 6 60/.55))">${await arte('foglio')}</div>` };
+    },
+
+    /* 4. Tarocco: nero opaco e oro a caldo, simmetrico, numero romano in alto e nome nel cartiglio. */
+    async zenit() {
+      const cx = 378, cy = 452, simbolo = (await arte('zenit')).replace(/fill="url\(#[^"]*\)"/g, `fill="${F}"`).replace('<svg ', '<svg width="338" height="505" ');
+      const fase = (i) => { const a = Math.PI * (1.06 + (i / 8) * 0.88), x = cx + Math.cos(a) * 266, y = cy + 6 + Math.sin(a) * 266, p = (i - 4) / 4, r = 17; return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="none" stroke="${F}" stroke-width="2.500"/><path fill="${F}" d="M0 ${-r}A${r} ${r} 0 0 ${p < 0 ? 1 : 0} 0 ${r}A${Math.abs((1 - 2 * Math.abs(p)) * r)} ${r} 0 0 ${(p < 0) === (Math.abs(p) < 0.5) ? 1 : 0} 0 ${-r}Z"/></g>`; };
+      const angolo = (x, y, g) => `<g transform="translate(${x} ${y}) rotate(${g})" fill="none" stroke="${F}" stroke-width="3"><path d="M0 84A84 84 0 0 0 84 0M0 66A66 66 0 0 0 66 0M0 26A26 26 0 0 0 26 0"/>${Array.from({ length: 6 }, (_, i) => { const a = ((i + 0.5) / 6) * (Math.PI / 2); return `<path d="M${Math.cos(a) * 31} ${Math.sin(a) * 31}L${Math.cos(a) * 61} ${Math.sin(a) * 61}"/>`; }).join('')}</g>`;
+      const cielo = [[128, 236, 13], [628, 236, 13], [186, 176, 8], [570, 176, 8], [118, 470, 9], [638, 470, 9], [150, 372, 6], [606, 372, 6], [104, 322, 5], [652, 322, 5], [150, 620, 7], [606, 620, 7]];
+      return { lamina: 'oro', stampa: `
+        <div style="inset:0;background:#0b0a0e"></div>
+        ${tela(`<clipPath id="arco"><path d="M84 900V430A294 294 0 0 1 672 430V900Z"/></clipPath><radialGradient id="n" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#28345f"/><stop offset=".55" stop-color="#141a36"/><stop offset="1" stop-color="#0b0a0e"/></radialGradient>
+          <g clip-path="url(#arco)"><path d="M84 130h588v770H84z" fill="url(#n)"/><g opacity=".5">${raggi(72, 640, cx, cy, F, 0.09)}</g><circle cx="${cx}" cy="${cy}" r="238" fill="#10152c"/></g>
+          <g fill="none" stroke="${F}"><path d="M84 900V430A294 294 0 0 1 672 430V900Z" stroke-width="5"/><path d="M98 886V430A280 280 0 0 1 658 430V886" stroke-width="1.800"/><circle cx="${cx}" cy="${cy}" r="238" stroke-width="2.500"/><circle cx="${cx}" cy="${cy}" r="229" stroke-width="7" stroke-dasharray="1.800 10.190"/></g>
+          ${Array.from({ length: 9 }, (_, i) => fase(i)).join('')}
+          <path fill="${F}" d="${cielo.map(([x, y, r]) => stella(x, y, r, 0.2)).join('')}"/>
+          <g clip-path="url(#arco)"><path d="M84 748h588v152H84z" fill="#0b0a0e"/><g fill="none" stroke="${F}">${Array.from({ length: 8 }, (_, i) => `<ellipse cx="${cx}" cy="748" rx="${54 + i * 46}" ry="${10 + i * 17}" stroke-width="${2.6 - i * 0.12}"/>`).join('')}<path d="M84 748h588" stroke-width="3"/></g><path d="M84 700h588v47H84z" fill="#0b0a0e" fill-opacity="0"/></g>
+          <g fill="none" stroke="${F}"><rect x="22" y="22" width="712" height="1012" rx="20" stroke-width="5"/><rect x="34" y="34" width="688" height="988" rx="12" stroke-width="1.800"/></g>${angolo(34, 34, 0)}${angolo(722, 34, 90)}${angolo(722, 1022, 180)}${angolo(34, 1022, 270)}`)}
+        <div style="left:209px;top:${cy - 262}px">${simbolo}</div>
+        <div style="left:303px;top:22px;width:150px;height:84px;background:${F};clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)"></div><div style="left:308px;top:24px;width:140px;height:77px;background:#0b0a0e;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)"></div>
+        <div style="left:0;right:0;top:28px;text-align:center;font:64px/1 Forum;color:${F}">IV</div>
+        <div style="left:128px;top:884px;width:500px;height:104px;background:${F};clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%)"></div><div style="left:132px;top:888px;width:492px;height:96px;background:#0b0a0e;clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%)"></div>
+        <div style="left:0;right:0;top:899px;text-align:center;font:62px/1 Forum;letter-spacing:.09em;color:${F}">ZENIT Lab</div>
+        <div style="left:0;right:0;top:958px;text-align:center;font:23px/1 Forum;letter-spacing:.05em;color:#ffe8bd">${t('sito vetrina', 'showcase site')}</div>
+        <div style="left:0;right:0;top:838px;text-align:center"><span style="padding:3px 16px 6px;background:#0b0a0e;font:30px/1 Forum;color:#ffe8bd">${t('Pole dance e discipline aeree, a Mestre', 'Pole dance and aerial arts, in Mestre')}</span></div>` };
+    },
+
+    /* 5. Carta francese: indici agli angoli, figura a due teste, tela di lino. */
+    async napkin() {
+      const B = '#1f35c7', tocchi = 'M9.400 7.200C8.700 15 9 24.500 8.100 34.200M17.300 5.800c-.1 9.400-.9 18.200-.7 27.600M25.200 7.400c-.7 8.800-.4 17.600-1.300 26.400M33 6.200c-.3 9-1 18-1.100 27.800M2.800 29.400C14.500 23.800 27 16.800 39.600 11';
+      const tovagliolo = (l, n, r) => { let d = ''; const p = l / n; for (let i = 0; i <= n; i++) for (const [x, y] of [[i * p, 0], [i * p, l], [0, i * p], [l, i * p]]) d += `<circle cx="${x - l / 2}" cy="${y - l / 2}" r="${r}"/>`; return `${d}<rect x="${-l / 2}" y="${-l / 2}" width="${l}" height="${l}"/>`; };
+      const indice = `<g><text x="70" y="136" text-anchor="middle" font-family="Abril" font-size="138" fill="${B}">5</text><g transform="translate(70 196)"><g fill="${B}">${tovagliolo(48, 4, 7.4)}</g><path transform="translate(-21 -20)" d="${tocchi}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></g>`;
+      const quadri = `<g fill="#ff9fb8" fill-opacity=".72">${Array.from({ length: 9 }, (_, i) => `<path d="M${128 + i * 62} 84h31v444h-31z"/>`).join('')}${Array.from({ length: 8 }, (_, i) => `<path d="M128 ${95 + i * 62}h500v31H128z"/>`).join('')}</g>`;
+      const posate = `<g stroke="${B}" stroke-width="5" stroke-linejoin="round"><path fill="#eef2ff" d="M206 236v96q0 24 17 30v176h22V362q17-6 17-30v-96h-10v84h-9v-84h-13v84h-9v-84z"/><path fill="#eef2ff" d="M516 538V396h-20q-6-116 42-160v302z"/></g>`;
+      const mezza = `<g clip-path="url(#sopra)"><path d="M128 84h500v444H128z" fill="${F}"/><path d="M128 84h500v444H128z" fill="#fff" fill-opacity=".3"/>${quadri}
+        <circle cx="378" cy="414" r="158" fill="#fffdfa" stroke="${B}" stroke-width="5"/><circle cx="378" cy="414" r="128" fill="none" stroke="${F}" stroke-width="12"/><circle cx="378" cy="414" r="128" fill="none" stroke="${B}" stroke-width="1.500"/>${posate}
+        <path d="M150 118h456l-26 48 26 48H150l26-48z" fill="${B}"/><path d="M166 127h424l-21 39 21 39H166l21-39z" fill="none" stroke="${F}" stroke-width="3"/><text x="378" y="190" text-anchor="middle" font-family="Abril" font-size="72" fill="#fffdfa" letter-spacing="1">Napkin</text></g>`;
+      return { lamina: 'fredda', trama: 'lino', stampa: `
+        <div style="inset:0;background:#fffdfa"></div>
+        ${tela(`<clipPath id="sopra"><path d="M128 84h500v444H128z"/></clipPath>${mezza}<g transform="rotate(180 378 528)">${mezza}</g>
+          <rect x="128" y="84" width="500" height="888" fill="none" stroke="${B}" stroke-width="5"/><rect x="118" y="74" width="520" height="908" fill="none" stroke="${B}" stroke-width="1.800"/>${indice}<g transform="rotate(180 378 528)">${indice}</g>`)}
+        <div style="left:138px;top:990px;width:470px;font:27px/1 Vollkorn;font-weight:600;font-style:italic;color:${B};text-align:center">${t('Ognuno segna i suoi piatti', 'Everyone marks their own dishes')}</div>
+        <div style="left:148px;top:39px;width:470px;font:27px/1 Vollkorn;font-weight:600;font-style:italic;color:${B};text-align:center">${t('App web', 'Web app')}</div>`,
+        figura: `<svg class="q" style="left:178px;top:328px;filter:drop-shadow(0 10px 14px rgb(120 20 60/.35))" width="400" height="400" viewBox="-200 -200 400 400"><g transform="rotate(-7)"><g fill="#fffdfa">${tovagliolo(286, 8, 19)}</g><rect x="-126" y="-126" width="252" height="252" rx="6" fill="none" stroke="#ff9fb8" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/><path transform="translate(-113 -108) scale(5.400)" d="${tocchi}" fill="none" stroke="${B}" stroke-width="3.800" stroke-linecap="round"/></g></svg>` };
+    },
+
+    /* 6. Illustrazione rara: la scena del gioco fino ai bordi, con le mosse scritte sopra l'acqua. */
+    async laguna() {
+      const L = '#dcff57', mossa = async (n, nome, cosa) => `<div style="display:grid;grid-template-columns:62px 1fr;gap:0 18px;align-items:center">${await ico(n, `width:58px;height:58px;padding:11px;background:${L};color:#071a20;grid-row:1/3`)}<b class="c" style="font-size:46px;color:${L}">${nome}</b><p style="font-size:29px;line-height:1.15;font-weight:550;font-stretch:86%;color:#f0f8f4">${cosa}</p></div>`;
+      const copia = (m) => `<div class="q" style="inset:0;background:url(arte/laguna.webp) 0 0/100% auto no-repeat;mask:${m}"></div>`;
+      return { lamina: 'incisa', stampa: `
+        ${copia('linear-gradient(rgb(0 0 0/.56),rgb(0 0 0/.68) 36%,rgb(0 0 0/.72) 52%,rgb(0 0 0/.74) 64%,rgb(0 0 0/.95) 80%)')}${copia('url(arte/palazzi.webp) 0 0/100% auto no-repeat')}
+        ${tela(`<radialGradient id="l"><stop offset=".5" stop-color="#fdf6d8" stop-opacity=".5"/><stop offset=".72" stop-color="#cfe9e2" stop-opacity=".16"/><stop offset="1" stop-color="#cfe9e2" stop-opacity="0"/></radialGradient><circle cx="604" cy="142" r="66" fill="${F}"/><circle cx="604" cy="142" r="66" fill="#fff8dc" fill-opacity=".38"/><circle cx="604" cy="142" r="122" fill="url(#l)"/>`)}
+        <div style="inset:0;background:linear-gradient(rgb(4 18 24/.62),transparent 22%,transparent 60%,rgb(4 18 24/.86) 76%,rgb(4 18 24) 85%)"></div>
+        <div style="inset:15px;border-radius:24px;border:4px solid ${F}"></div>
+        <div style="left:48px;top:42px;color:#f0f8f4;font-size:26px;font-weight:700;font-stretch:88%">${t('Gioco 3D', '3D game')}</div>
+        <div class="c" style="left:46px;top:76px;font-size:92px;line-height:.86;color:${L}">Laguna<br>${t('di notte', 'di notte')}</div>
+        <div style="left:46px;right:46px;top:826px;display:grid;gap:20px">${await mossa('timer', t('Consegne', 'Deliveries'), t('A tempo, nei canali veri di Venezia.', 'Against the clock, in Venice’s real canals.'))}${await mossa('map-trifold', t('Giro libero', 'Free roaming'), t('Di notte, con la mappa della città.', 'At night, with a map of the city.'))}</div>
+        <div class="piccolo" style="right:46px;bottom:36px;color:#d5e8e2">6/7 ★</div>`,
+        figura: `<img class="q" src="arte/barchino.webp" style="left:0;top:0;width:756px">` };
+    },
+
+    /* 7. Carta da duello: cornice ocra, nome in lamina, stelle del livello (sei, come i plugin), quadro e descrizione. */
+    async plugin() {
+      const voci = [['/recap', '#0f3d31', '#ffd23f'], ['/orchestra', '#6a45d8', '#fff'], ['/audit-fix', '#123b63', '#9fe0ff'], ['/scrittura-testi', '#c2356f', '#fff'], ['/plancia', '#f4ecd8', '#23160a'], ['/flow', '#c53012', '#fff4e6']];
+      const tasti = voci.map(([n, s, c], i) => { const a = (i / 6) * Math.PI * 2 - Math.PI / 2, x = 294 + Math.cos(a) * 196, y = 294 + Math.sin(a) * 212, w = n.length > 12 ? 208 : 176; return `<div class="q c" style="left:${x - w / 2}px;top:${y - 37}px;width:${w}px;height:74px;border-radius:16px;background:${s};color:${c};display:grid;place-items:center;font-size:${n.length > 12 ? 35 : 41}px;box-shadow:0 0 0 3px ${F},0 8px 14px rgb(0 0 0/.45)">${n}</div>`; }).join('');
+      const rilievo = 'box-shadow:inset 3px 3px 0 rgb(255 226 160/.75),inset -3px -3px 0 rgb(90 40 4/.6)';
+      return { lamina: 'segreta', stampa: `
+        <div style="inset:0;background:#4a2206"></div><div style="inset:14px;border-radius:24px;background:linear-gradient(155deg,#eda43f,#cf7a22 45%,#a9560f)"></div>
+        <svg style="left:14px;top:14px;mix-blend-mode:overlay;opacity:.55;border-radius:24px" width="728" height="1028"><filter id="r"><feTurbulence type="fractalNoise" baseFrequency=".035 .05" numOctaves="4" seed="9"/><feColorMatrix type="saturate" values="0"/></filter><rect width="728" height="1028" filter="url(#r)"/></svg>
+        <div style="left:44px;top:42px;width:668px;height:84px;border-radius:6px;background:linear-gradient(#f6c06a,#dd9034);${rilievo}"></div>
+        <div style="left:64px;top:40px;font:900 80px/84px 'Alegreya SC';color:${F};-webkit-text-stroke:7px #3a1a04;paint-order:stroke fill">${t('Plugin', 'Plugins')}</div>
+        ${await ico('terminal-window', `left:636px;top:51px;width:66px;height:66px;padding:14px;color:#fff;background:radial-gradient(circle at 34% 28%,#4fc78f,#0c5c40 70%);box-shadow:0 0 0 4px #3a1a04`)}
+        <div style="right:46px;top:136px;display:flex;gap:9px">${Array.from({ length: 6 }, () => `<svg width="46" height="46" viewBox="-23 -23 46 46"><circle r="22" fill="#b3230f"/><circle r="22" fill="none" stroke="#3a1a04" stroke-width="2"/><path d="${stella(0, 1, 17, 0.42, 5)}" fill="${F}"/></svg>`).join('')}</div>
+        <div style="left:72px;top:192px;width:612px;height:612px;background:linear-gradient(135deg,#ffdf9c,#8a4408 50%,#f2b45a)"></div>
+        <div style="left:84px;top:204px;width:588px;height:588px;overflow:hidden;background:${F}"><div class="q" style="inset:0;background:radial-gradient(circle at 50% 50%,rgb(120 255 210/.18),rgb(9 58 52/.72) 42%,rgb(4 20 26/.95) 80%)"></div>
+          <svg class="q" style="left:0;top:0" width="588" height="588"><g fill="none" stroke="${F}"><circle cx="294" cy="294" r="262" stroke-width="5"/><circle cx="294" cy="294" r="244" stroke-width="2"/><circle cx="294" cy="294" r="253" stroke-width="9" stroke-dasharray="2.500 17.400"/><circle cx="294" cy="294" r="132" stroke-width="4"/><circle cx="294" cy="294" r="121" stroke-width="1.800"/><path stroke-width="3.500" d="${[0, 1].map((k) => `M${[0, 1, 2].map((i) => { const a = ((i * 2 + k) / 6) * Math.PI * 2 - Math.PI / 2; return `${294 + Math.cos(a) * 244} ${294 + Math.sin(a) * 244}`; }).join('L')}Z`).join('')}"/></g></svg>${tasti}</div>
+        <div style="right:86px;top:806px;font:700 22px/1 Alegreya;color:#2b1303">7/7 ★</div>
+        <div style="left:52px;top:834px;width:652px;height:178px;background:linear-gradient(135deg,#8a4408,#ffdf9c 50%,#8a4408)"></div>
+        <div style="left:60px;top:842px;width:636px;height:162px;background:#fbeed2;color:#23160a;padding:12px 18px;font:500 28px/1.08 Alegreya"><b style="font-weight:850">[${t('Strumenti', 'Tools')} / Claude Code]</b><p style="margin-top:5px">${t('Sei plugin pubblici per lavorare con Claude Code. A ogni stella un comando.', 'Six public plugins for working with Claude Code. One command per star.')}</p></div>
+        <div style="left:78px;top:958px;width:600px;border-top:2px solid #23160a;padding-top:7px;font:800 29px/1 Alegreya;color:#23160a;text-align:right;word-spacing:.1em">${t('LIC/MIT&nbsp;&nbsp; ANNO/2026', 'LIC/MIT&nbsp;&nbsp; YEAR/2026')}</div>`,
+        figura: `<svg class="q" style="left:288px;top:408px;filter:drop-shadow(0 12px 14px rgb(0 0 0/.55))" width="180" height="180"><linearGradient id="k" x2="0" y2="1"><stop stop-color="#fff6dc"/><stop offset="1" stop-color="#e3b765"/></linearGradient><rect x="6" y="10" width="168" height="166" rx="30" fill="#7a3a08"/><rect x="6" y="2" width="168" height="160" rx="30" fill="url(#k)"/><rect x="24" y="14" width="132" height="126" rx="20" fill="#fffaf0"/><path d="M52 50l36 28-36 28M98 110h36" fill="none" stroke="#1f1206" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></svg>` };
+    },
+  };
+
+  const retri = {
+    bucklet: ['#a92408', '#5d1504', '#ffb79f', 'cosmo', t([['Che cos’è', 'App per le spese di casa, di coppia e di gruppo'], ['Fatta con', 'TypeScript, Expo, Supabase'], ['Iniziata', 'Settembre 2026'], ['Oggi', 'In prova chiusa su Android']],
+      [['What it is', 'An app for household, couple and group expenses'], ['Built with', 'TypeScript, Expo, Supabase'], ['Started', 'September 2026'], ['Today', 'In closed testing on Android']])],
+    seasick: ['#0d4a86', '#0a2c55', '#8fd3ff', 'onde', t([['Che cos’è', 'Battaglia navale in 3D'], ['Si gioca', 'Online, in due o in tre'], ['Contro', 'Amici, chi è collegato o i bot'], ['Oggi', 'Online, nel browser']],
+      [['What it is', 'A naval battle in 3D'], ['Played', 'Online, by two or three'], ['Against', 'Friends, whoever is online or bots'], ['Today', 'Online, in the browser']])],
+    docs: ['#4a2ea8', '#241650', '#cbb9ff', 'piena', t([['Che cos’è', 'Pagina web per annotare un documento'], ['Fatta con', 'TypeScript, React, Cloudflare'], ['Iniziata', 'Novembre 2026'], ['Oggi', 'Online, senza account']],
+      [['What it is', 'A web page for annotating a document'], ['Built with', 'TypeScript, React, Cloudflare'], ['Started', 'November 2026'], ['Today', 'Online, no account needed']])],
+    zenit: ['#1a1a26', '#0b0a0e', '#ffd48e', 'oro', t([['Che cos’è', 'Sito di uno studio di Mestre'], ['Fatto con', 'HTML e CSS, nessun framework'], ['Iniziato', 'Luglio 2026'], ['Oggi', 'Online']],
+      [['What it is', 'The site of a studio in Mestre'], ['Built with', 'HTML and CSS, no framework'], ['Started', 'July 2026'], ['Today', 'Online']])],
+    napkin: ['#2a41d6', '#15238c', '#ffc2d2', 'fredda', t([['Che cos’è', 'App web per segnare i piatti su un menu'], ['Il menu arriva da', 'Una foto, un PDF o un link'], ['Al tavolo', 'Un elenco solo per tutti'], ['Oggi', 'Online']],
+      [['What it is', 'A web app for marking dishes on a menu'], ['The menu comes from', 'A photo, a PDF or a link'], ['At the table', 'One list for everyone'], ['Today', 'Online']])],
+    laguna: ['#0f3a42', '#061a1e', '#dcff57', 'incisa', t([['Che cos’è', 'Gioco 3D nei canali veri di Venezia'], ['Si gioca', 'Di notte, in barchino'], ['Ci sono', 'Consegne a tempo, gare online, giro libero'], ['Oggi', 'Online']],
+      [['What it is', 'A 3D game in the real canals of Venice'], ['Played', 'At night, in a small motorboat'], ['It has', 'Timed deliveries, online races, free roaming'], ['Today', 'Online']])],
+    plugin: ['#8a4408', '#3a1a04', '#ffd98a', 'segreta', t([['Che cosa sono', 'Sei plugin per Claude Code'], ['Fatti con', 'Markdown e TypeScript'], ['Iniziati', 'Ottobre 2026'], ['Oggi', 'Pubblici, licenza MIT']],
+      [['What they are', 'Six plugins for Claude Code'], ['Built with', 'Markdown and TypeScript'], ['Started', 'October 2026'], ['Today', 'Public, MIT licence']])],
+  };
+  const retro = () => { const [chiaro, scuro, accento, lamina, righe] = retri[carta]; return { lamina, stampa: `
+    <div style="inset:22px;border-radius:20px;background:radial-gradient(100% 70% at 50% 40%,${chiaro},${scuro})"></div>
+    <svg style="left:138px;top:270px" width="480" height="512" viewBox="0 0 240 256"><g fill="none" stroke="${F}" stroke-width="2.500" stroke-linejoin="round" opacity=".3"><path d="${segno.dietro.d}" transform="rotate(-4 120 130)"/><path d="${segno.centro.d}" transform="rotate(4 120 130)"/><path d="${segno.davanti.d}"/></g></svg>
+    <div style="inset:36px;border-radius:12px;border:3px solid ${F}"></div>
+    <div class="retro" style="inset:0;--accento:${accento}"><dl class="q">${righe.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div>` }; };
+
+  /* La bustina: 7 carte chiuse. I bordi zigrinati li taglia il CSS, uguali per la lamina e per la stampa. */
+  const bustina = () => ({ lamina: 'piena', stampa: `
+    <div style="inset:0;background:linear-gradient(165deg,rgb(18 116 90/.86),rgb(9 60 74/.9) 45%,rgb(15 61 110/.94))"></div>
+    ${tela(`${raggi(26, 900, 378, 470, 'rgb(255 255 255 / .08)')}<g stroke="rgb(255 255 255 / .28)" stroke-width="3">${Array.from({ length: 63 }, (_, i) => `<path d="M${6 + i * 12} 0V74M${6 + i * 12} 982V1056"/>`).join('')}</g><path d="M0 76h756M0 980h756" stroke="rgb(0 0 0 / .35)" stroke-width="4"/><g transform="translate(168 232) scale(1.750)">${logo('#7fd3b5', '#1f9bb5', F)}</g><circle cx="378" cy="456" r="272" fill="none" stroke="${F}" stroke-width="4"/>`)}
+    <div class="c" style="left:0;right:0;top:760px;text-align:center;font-size:132px;color:#fff">Lorenzo Zuin</div><div style="left:0;right:0;top:894px;text-align:center;font-size:42px;font-weight:700;font-stretch:90%;color:#ffd23f">${t('7 carte', '7 cards')}</div>` });
+
+  /* Il dorso del mazzo: si vede solo mentre le carte escono dalla bustina. */
+  const dorso = () => ({ lamina: 'piena', stampa: `
+    <div style="inset:0;background:#f3f7f0"></div><div style="inset:30px;border-radius:18px;background:radial-gradient(90% 70% at 50% 50%,#12785a,#0a4a45 60%,#0f3d6e)"></div>
+    ${tela(`<clipPath id="d"><rect x="30" y="30" width="696" height="996" rx="18"/></clipPath><g clip-path="url(#d)">${raggi(40, 900, 378, 528, 'rgb(255 255 255 / .07)')}</g><rect x="50" y="50" width="656" height="956" rx="10" fill="none" stroke="#7fd3b5" stroke-width="4"/><circle cx="378" cy="528" r="246" fill="#0f3d6e" stroke="#7fd3b5" stroke-width="4"/><g transform="translate(204 336) scale(1.500)">${logo('#7fd3b5', '#1f9bb5', '#f3f7f0')}</g>`)}` });
+
+  const c = carta === 'dorso' ? dorso() : carta === 'bustina' ? bustina() : lato === 'retro' || lato === 'retro-piena' ? retro() : await fronti[carta]();
+  document.body.innerHTML = lato === 'figura' ? `<div class="carta" style="background:none;overflow:visible">${c.figura ?? ''}</div>`
+    : lato.endsWith('piena') ? `<div class="carta piena" data-lamina="${c.lamina}" style="background:none"><span class="lamina"></span><img src="/public/carte/${q.get('lingua') === 'en' ? 'en/' : ''}${carta}${lato === 'retro-piena' ? '-retro' : ''}.webp" width="756" height="1056" style="left:0;top:0">${c.figura && lato === 'piena' ? c.figura.replace('class="q"', '') : ''}<span class="lucido"></span></div>`
+    : `<div class="carta"${carta === 'bustina' ? ' style="border-radius:0"' : ''}>${c.stampa}</div>`;
+  document.body.dataset.figura = c.figura ? '1' : '';
+  await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+  document.body.dataset.pronta = '1';
+</script>

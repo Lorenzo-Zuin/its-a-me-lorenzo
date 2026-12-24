@@ -1,0 +1,45 @@
+---
+import Batteria from '@/componenti/Batteria.astro';
+import { brani } from '@/data/brani';
+import { dice } from '@/testi/lingua';
+const t = dice(Astro.currentLocale);
+---
+
+<section class="sezione chi" id="chi-sono" data-scena="chi-sono" aria-labelledby="t-chi">
+  <div class="dentro">
+    <h2 id="t-chi"><span class="sale"><span>{t('Chi sono', 'About me')}</span></span></h2>
+    <p class="grande">{t('Mi piace costruire: app, siti, Lego. Suono la batteria da un paio d’anni e colleziono monete, carte da gioco e carte Pokémon. Mi appassionano i giochi da tavolo e per PC, l’astronomia, la fisica, la chimica e il Giappone.', 'I like building things: apps, websites, Lego. I have been playing the drums for a couple of years, and I collect coins, playing cards and Pokémon cards. I am into board games, PC games, astronomy, physics, chemistry and Japan.')}</p>
+    <div class="suoni">
+      <Batteria />
+      <article class="musica-qui">
+        <h3>{t('Quattro brani tranquilli', 'Four quiet tracks')}</h3>
+        <div class="brani" role="group" aria-label={t('Brani', 'Tracks')}>
+          {brani.map((b) => <button type="button" data-brano={b.id} aria-pressed="false"><b>{b.genere}</b><span lang="en">{b.titolo}</span></button>)}
+        </div>
+        <p role="status" data-guasto hidden>{t('Il brano non è disponibile. Riprovare più tardi.', 'This track is not available. Please try again later.')}</p>
+        <p class="crediti">{t('Musica di', 'Music by')} <a href="https://incompetech.com" target="_blank" rel="noopener">Kevin MacLeod</a>, {t('licenza', 'licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. {t('Volume e formato modificati.', 'Volume and format changed.')}</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+  .chi { --fondo: #0d5c46; --testo: var(--latte); --b-fondo: #ffd23f; --b-testo: #0b231c; --b-colpo: #eabc2b; --b-riga: #8a6700; --b-quarto: #d9a816; --b-sopra: #b98c08; --b-pieno: #0b231c; --b-ora: #c53012; }
+  .dentro { padding-block: clamp(5rem, 10vw, 9rem) !important; }
+  .grande { margin-top: 1.6rem; max-width: 26em; font-size: clamp(1.5rem, 3.3vw, 3.6rem); line-height: 1.16; font-weight: 600; font-stretch: 88%; letter-spacing: -0.012em; }
+  .suoni { display: grid; gap: 1rem; margin-top: clamp(3rem, 6vw, 5.5rem); }
+  .suoni :global(.batteria .tasto) { --testo: #0b231c; --fondo: #ffd23f; }
+  .suoni :global(.batteria .piano) { color: #0b231c; }
+  .musica-qui { border-radius: var(--raggio); padding: clamp(1.2rem, 2vw, 2rem); background: var(--inchiostro); display: grid; gap: 1.2rem; align-content: space-between; }
+  h3 { font-size: clamp(2rem, 3vw, 3rem); line-height: 0.94; }
+  .brani { display: grid; gap: 0.5rem; }
+  .brani button { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; min-height: 56px; padding: 0.7rem 1rem; border: 0; border-radius: 10px; background: #173a30; color: var(--latte); text-align: left; cursor: pointer; transition: background-color 0.2s, scale 0.35s var(--molla); }
+  .brani button:hover { background: #205044; } .brani button:active { scale: 0.98; }
+  .brani b { font-weight: 800; font-size: 1.1875rem; }
+  .brani button[aria-pressed='true'] { background: var(--oro); color: var(--inchiostro); }
+  .brani [data-attesa] span { animation: attende 0.7s ease-in-out infinite alternate; }
+  @keyframes attende { to { opacity: 0.4; } }
+  .crediti { font-size: 0.9375rem; line-height: 1.45; }
+  .crediti a { text-underline-offset: 0.2em; }
+  @media (min-width: 1000px) { .suoni { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+</style>

@@ -14,6 +14,8 @@
 # o il browser tengono una copia più a lungo di quanto scritto qui, resta valida solo per la versione vecchia.
 /scrivania/*
   Cache-Control: public, max-age=0, must-revalidate
+/carte/*
+  Cache-Control: public, max-age=86400
 /musica/*
   Cache-Control: public, max-age=604800
 /suoni/*

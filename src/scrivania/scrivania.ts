@@ -7,7 +7,7 @@ import colori from '@/marchio/colori.json';
 import { Inseguitore, limita, liscia, misto, tratto } from './moto';
 import * as fogli from './fogli';
 import * as suono from '@/suoni/musica';
-import { cedi, torna } from './ripiego';
+import { arrivata, cedi } from './ripiego';
 import type { Terna } from './geometria';
 import { dice } from '@/testi/lingua';
 import { Officina, type Cosa } from '@/officina/officina';
@@ -37,6 +37,7 @@ async function avvia() {
   });
   const palco = new Palco(tela, matchMedia('(min-width: 1000px)').matches), ombre = new Ombre(palco), { camera } = palco;
   await Promise.all([palco.monta(ora), fogli.caratteri()]);
+  if (!arrivata()) return; // con una linea lenta sono già comparse le carte
 
   let salto = 0; const adesso = () => performance.now() / 1000 + salto; // il salto serve alle prove, e quando il tempo corre (vedi `corsa` in officina.ts)
   const aperture = [...document.querySelectorAll<HTMLButtonElement>('[data-taccuino] [role=tab]')];
@@ -59,7 +60,6 @@ async function avvia() {
   modelli.forEach((s, i) => s.addEventListener('click', () => { (voce('lego') as Lego).cambia(i); sveglia(); }));
 
   await voce('docs')!.prepara!(); pronte.set('docs', Promise.resolve()); // l'app è già sullo schermo del tablet
-  if (viva) await torna();
   if (!viva) return;
 
   // ---- Camera ------------------------------------------------------------------------------------------------------------
@@ -98,6 +98,7 @@ async function avvia() {
   };
 
   const misura = () => {
+    if (!viva) return; // dopo un guasto al posto della scrivania possono esserci le carte
     tela.style.width = tela.style.height = ''; // ogl scrive le sue misure sulla tela: valgono quelle del foglio di stile
     l = tela.clientWidth || innerWidth; a = tela.clientHeight || innerHeight; stretta = palco.stretta = l < 1000 && l / a < 1.25;
     palco.renderer.dpr = Math.min(devicePixelRatio, 2) * qualita; palco.renderer.setSize(l, a); tela.style.width = tela.style.height = '';
