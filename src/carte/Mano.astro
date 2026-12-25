@@ -1,0 +1,25 @@
+---
+/** Le carte in mano, in basso: passano da un progetto all'altro. Solo su schermi larghi. */
+import { dice } from '@/testi/lingua';
+import { carte } from './carte';
+const t = dice(Astro.currentLocale), tutte = carte(Astro.currentLocale);
+---
+
+<nav class="mano" data-mano aria-label={t('Carte', 'Cards')}>
+  {tutte.map((c, i) => <a href={`#${c.id}`} data-carta={c.id} style={`--g:${(i - 3) * 2.8}deg;--q:${(i - 3) ** 2}`}><img src={c.piccola} width="300" height="419" alt="" decoding="async" loading="lazy" /><span class="solo-voce">{c.nome}</span></a>)}
+</nav>
+
+<style>
+  .mano { --l: 118px; position: fixed; z-index: 3; left: 50%; bottom: -112px; display: none; translate: -50% 180px; visibility: hidden; transition: translate 0.45s var(--esce), visibility 0.45s; pointer-events: none; }
+  a { position: relative; display: block; width: var(--l); height: calc(var(--l) * 1.397); margin-top: calc(var(--q) * 2.4px); rotate: var(--g); pointer-events: auto; }
+  a + a { margin-left: -10px; }
+  img { display: block; width: 100%; height: auto; border-radius: 5.5% / 3.94%; box-shadow: 0 4px 14px rgb(0 0 0 / 0.28); transition: translate 0.4s var(--molla); }
+  a:hover img, a:focus-visible img { translate: 0 -26%; }
+  a[aria-current] { pointer-events: none; }
+  a[aria-current] img { visibility: hidden; }
+  @media (min-width: 1000px) and (min-height: 640px) {
+    .mano { display: flex; }
+    :global([data-mano-aperta]) .mano { translate: -50% 0; visibility: visible; }
+  }
+  @media (max-height: 740px) { .mano { --l: 104px; bottom: -106px; } }
+</style>

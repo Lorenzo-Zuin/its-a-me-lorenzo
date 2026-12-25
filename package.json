@@ -10,7 +10,8 @@
     "check": "astro check",
     "ferma": "node scripts/scrivania/ferma.mjs",
     "spotify": "node scripts/spotify.mjs",
-    "marchio": "node scripts/marchio.mjs"
+    "marchio": "node scripts/marchio.mjs",
+    "carte": "node scripts/carte/render.mjs"
   },
   "dependencies": {
     "astro": "^7.4.5",

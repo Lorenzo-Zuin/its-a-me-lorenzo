@@ -1,0 +1,61 @@
+---
+import Carta from './Carta.astro';
+import { carta } from './carte';
+import { plugin as tutti } from '@/data/progetti';
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l), p = carta('plugin', l), plugin = tutti(l);
+---
+
+<section class="sezione ferma plugin" id="plugin" data-scena="plugin" data-con-mano aria-labelledby="t-plugin">
+  <div class="dentro">
+    <div class="testa">
+      <h2 id="t-plugin" class="solo-voce">{t('Sei plugin per Claude Code', 'Six plugins for Claude Code')}</h2>
+      <div class="nomi" role="tablist" aria-label={t('Plugin', 'Plugins')} aria-orientation="vertical" data-plugin>
+        {plugin.map((g, i) => (
+          <button type="button" role="tab" id={`tab-${g.nome}`} aria-controls="scheda-plugin" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-fa={g.fa} data-nome={g.nome}>
+            <span>/{g.nome}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+    <Carta c={p} />
+    <div class="scheda">
+      <p class="corpo">{t('Ho fatto sei plugin per Claude Code. Sono pubblici e gratuiti: ognuno si installa con un comando.', 'I made six plugins for Claude Code. They are public and free, and each one installs with a single command.')}</p>
+      <div role="tabpanel" id="scheda-plugin" aria-labelledby={`tab-${plugin[0]!.nome}`} class="descrizione" data-descrizione>
+        <p>{plugin[0]!.fa}</p>
+      </div>
+      <div class="comando">
+        <code data-comando>claude plugin install {plugin[0]!.nome}@lorenzo-plugins</code>
+        <button type="button" class="tasto" data-copia-comando>{t('Copia', 'Copy')}</button>
+      </div>
+      <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .plugin { --fondo: #ffd23f; --testo: #0b231c; }
+  .dentro { display: grid; gap: 2rem; }
+  .plugin :global(.posto) { --l: min(60vw, 270px); order: -1; }
+  .nomi { display: grid; justify-items: start; }
+  .nomi button { position: relative; padding: 0.05em 0; border: 0; background: none; font-size: clamp(3.1rem, min(7.8vw, 12.6svh), 8.4rem); line-height: 0.93; font-weight: 900; font-stretch: 62%; letter-spacing: -0.012em; cursor: pointer; color: #0b231c; white-space: nowrap; }
+  .nomi span { display: block; opacity: 0.55; transition: translate 0.45s var(--molla), opacity 0.2s; }
+  .nomi button:hover span { opacity: 0.75; }
+  .nomi button[aria-selected='true'] span { opacity: 1; translate: 0.28em 0; }
+  .scheda { display: grid; gap: 1.2rem; justify-items: start; align-content: center; }
+  .descrizione { font-weight: 700; font-size: clamp(1.25rem, 1.7vw, 1.7rem); line-height: 1.25; max-width: 24ch; min-height: 6.4em; }
+  .descrizione :global(p) { animation: entra 0.45s var(--molla); }
+  @keyframes entra { from { translate: 18px 0; opacity: 0; } }
+  .comando { display: grid; gap: 0.6rem; justify-items: start; width: 100%; padding: 1rem; border-radius: var(--raggio); background: #0b231c; color: #ffe89a; --testo: #ffd23f; --fondo: #0b231c; }
+  code { font: 550 1rem/1.45 'Archivo', sans-serif; overflow-wrap: anywhere; }
+  @media (max-width: 999px) { .nomi button { font-size: clamp(2.6rem, 14vw, 5rem); min-height: 48px; } .descrizione { min-height: 5.2em; max-width: none; } }
+  @media (min-width: 1000px) {
+    .dentro { grid-template-columns: auto minmax(0, 1fr) minmax(0, 22rem); align-items: center; gap: clamp(1.5rem, 3vw, 3.5rem); }
+    .plugin :global(.posto) { --l: min(22.5vw, 45svh); order: 0; }
+  }
+  @media (min-width: 1000px) and (max-width: 1439px) {
+    .dentro { grid-template-columns: auto minmax(0, 1fr) 18rem; }
+    .plugin :global(.posto) { --l: min(21vw, 45svh); }
+    .nomi button { font-size: min(6.7vw, 12.6svh); }
+  }
+</style>

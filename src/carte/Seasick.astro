@@ -1,0 +1,66 @@
+---
+import Carta from './Carta.astro';
+import { carta } from './carte';
+import { dice } from '@/testi/lingua';
+const l = Astro.currentLocale, t = dice(l), p = carta('seasick', l);
+const navi = [
+  { id: 'papera', lunga: 2, largo: 480, nome: t('La papera', 'The duck'), affondata: t('Hai affondato la papera. Poverina.', 'You sank the duck. Poor thing.') },
+  { id: 'panino', lunga: 3, largo: 720, nome: t('Il panino', 'The sandwich'), affondata: t('Hai affondato il panino. Ormai è zuppo.', 'You sank the sandwich. It is soggy now.') },
+  { id: 'fenicottero', lunga: 2, largo: 560, nome: t('Il fenicottero', 'The flamingo'), affondata: t('Hai affondato il fenicottero. E il suo cocktail.', 'You sank the flamingo. And its cocktail.') },
+];
+---
+
+<section class="sezione ferma seasick" id="seasick" data-scena="seasick" data-con-mano aria-labelledby="t-seasick">
+  <div class="dentro" data-flotta>
+    <h2 id="t-seasick"><span class="sale"><span>{t('Battaglia navale con papera', 'Battleships with a duck')}</span></span></h2>
+    <Carta c={p} storta={-3} />
+    <div class="testo">
+      <p class="corpo">{t('Seasick è in 3D e si gioca online in due o in tre: con gli amici, con chi capita o contro i bot. Qui ce n’è un assaggio, con tre navi nascoste. Una è la papera.', 'Seasick is in 3D, and two or three people play it online: with friends, with whoever turns up, or against bots. Here is a small taste of it, with three hidden ships. One is the duck.')}</p>
+      <a class="tasto" href={p.link.href} target="_blank" rel="noopener">{p.link.testo}</a>
+    </div>
+    <div class="mare" role="group" aria-label={t('Tabella di tiro: trenta caselle, tre navi nascoste', 'Firing board: thirty squares, three hidden ships')}>
+      {Array.from({ length: 30 }, (_, i) => <button type="button" data-casella={`${'ABCDE'[Math.floor(i / 6)]}${(i % 6) + 1}`} tabindex={i ? -1 : 0}></button>)}
+    </div>
+    <div class="flotta">
+      <ul role="list">{navi.map((n) => <li data-nave={n.id} data-lunga={n.lunga} data-affondata={n.affondata}><img src={`/carte/${n.id}.webp`} width={n.largo} height={n.id === 'fenicottero' ? 280 : 240} alt="" loading="lazy" decoding="async" /><span>{n.nome}</span></li>)}</ul>
+      <p class="stato" data-stato role="status"></p>
+      <button type="button" class="ancora" data-ancora>{t('Nuova partita', 'New game')}</button>
+    </div>
+  </div>
+</section>
+
+<style>
+  .seasick { --fondo: #123a68; --testo: #eef7ff; }
+  .dentro { display: grid; gap: 1.6rem; }
+  .seasick :global(.posto) { --l: min(68vw, 300px); order: -1; }
+  .testo { display: grid; gap: 1.2rem; justify-items: start; }
+  .mare { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 4px; border-radius: var(--raggio); background: url(/carte/mare.webp) center / cover #1f5c94; aspect-ratio: 6 / 5; width: 100%; }
+  .mare button { padding: 0; border: 0; border-radius: 9px; background: rgb(168 216 255 / 0.17) no-repeat; box-shadow: inset 0 0 0 1.5px rgb(206 235 255 / 0.5); cursor: crosshair; transition: background-color 0.2s, scale 0.35s var(--molla); position: relative; }
+  .mare button:hover { background-color: rgb(210 236 255 / 0.42); }
+  .mare button:active { scale: 0.93; }
+  .mare button:focus-visible { outline: 3px solid #fff; outline-offset: -2px; z-index: 1; }
+  .mare button[data-esito] { cursor: default; }
+  .mare button[data-esito='acqua'] { background-color: transparent; box-shadow: none; }
+  .mare button[data-esito='acqua']::after { content: ''; position: absolute; inset: 28%; border-radius: 50%; border: 3px solid #e9f6ff; animation: cerchio 0.5s var(--esce); }
+  .mare button[data-esito='colpita'] { border-radius: 4px; box-shadow: 0 0 0 2px #ffd23f; animation: colpo 0.45s var(--molla); }
+  @keyframes cerchio { from { scale: 0.2; opacity: 0; } }
+  @keyframes colpo { from { scale: 0.7; } }
+  .flotta { display: grid; gap: 0.8rem; justify-items: start; align-content: start; }
+  .flotta ul { display: flex; gap: 0.6rem; padding: 0; list-style: none; width: 100%; }
+  .flotta li { display: grid; gap: 0.35rem; font-size: 0.9375rem; line-height: 1.2; flex: 2 1 0; min-width: 0; }
+  .flotta li[data-lunga='3'] { flex-grow: 3; }
+  .flotta img { display: block; width: 100%; height: auto; border-radius: 8px; transition: opacity 0.3s; }
+  .flotta li[data-giu] img { box-shadow: 0 0 0 2px #ffd23f; }
+  .flotta li[data-giu] span { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .stato { font-weight: 700; font-size: 1.25rem; min-height: 1.5em; }
+  .ancora { min-height: 44px; padding: 0.5rem 1rem; border: 0; border-radius: var(--raggio); background: #24568f; color: #eef7ff; font-weight: 600; cursor: pointer; transition: background-color 0.2s, scale 0.35s var(--molla); }
+  .ancora:hover { background: #2d67a8; } .ancora:active { scale: 0.96; }
+  @media (min-width: 1000px) {
+    .dentro { grid-template: 'titolo titolo titolo' auto 'carta mare testo' minmax(0, auto) 'carta mare flotta' auto / minmax(0, 3.3fr) auto minmax(0, 4fr); column-gap: clamp(1.5rem, 3.4vw, 4rem); row-gap: 1.4rem; align-content: center; }
+    h2 { grid-area: titolo; font-size: min(8.6vw, 15svh); margin-bottom: 0.6rem; }
+    .seasick :global(.posto) { --l: min(22vw, 40svh); grid-area: carta; order: 0; align-self: center; }
+    .mare { grid-area: mare; width: auto; height: min(56svh, 37vw); }
+    .testo { grid-area: testo; align-self: start; } .flotta { grid-area: flotta; align-self: end; }
+    .flotta ul { max-width: 26rem; }
+  }
+</style>

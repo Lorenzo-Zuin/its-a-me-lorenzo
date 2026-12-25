@@ -1,0 +1,25 @@
+/*
+ * Le lamine. Una carta è fatta come una carta vera: sotto c'è la lamina, sopra l'inchiostro (un'immagine con i fori), poi la figura e il lucido.
+ * Ogni lamina è un elemento solo: più sfondi fusi fra loro, spostati da --x e --y, il punto in cui batte la luce (0-100).
+ */
+.lamina, .lucido { position: absolute; inset: 0; display: block; pointer-events: none; --x: var(--lx, var(--luce, 38)); --y: var(--ly, calc(100 - var(--luce, 38))); }
+.lamina {
+  --argento: linear-gradient(calc(104deg + var(--y) * 0.12deg), #8590a1, #f2f6fa 17%, #a3aebd 31%, #fff 49%, #929dad 64%, #eaeff5 81%, #8590a1);
+  --iride: linear-gradient(118deg, #ff5a7d, #ffab4a 14%, #ffee66 28%, #4fe39c 43%, #3fbfff 58%, #9d78ff 74%, #ff6cc4 88%, #ff5a7d);
+  --lampo: radial-gradient(farthest-corner at calc(var(--x) * 1%) calc(var(--y) * 1%), rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.25) 28%, rgb(20 24 40 / 0.35) 75%);
+  background-color: #b9c3d0;
+}
+/* 1. Bolle e stelle, come le prime carte rare degli anni Novanta. */
+[data-lamina='cosmo'] .lamina { background: var(--lampo), url(/carte/trame/cosmo.webp) calc(var(--x) * 0.5%) calc(var(--y) * 0.5%) / 74% auto, url(/carte/trame/cosmo.webp) calc(100% - var(--x) * 0.8%) calc(var(--y) * 0.3%) / 118% auto, var(--iride) calc(var(--x) * 1%) calc(var(--y) * 1%) / 190% 190%, var(--argento) calc(var(--x) * 1%) 0 / 220% 100%; background-blend-mode: soft-light, color-dodge, soft-light, multiply, normal; }
+/* 2. Onde incise e granelli che si accendono. */
+[data-lamina='onde'] .lamina { background: var(--lampo), url(/carte/trame/brillio.webp) calc(var(--x) * 0.9%) calc(var(--y) * 0.6%) / 46% auto, url(/carte/trame/onde.webp) 0 calc(var(--y) * 0.35%) / 62% auto, var(--iride) calc(var(--x) * 1%) calc(100% - var(--y) * 1%) / 240% 240%, var(--argento) calc(var(--x) * 1%) 0 / 260% 100%; background-blend-mode: soft-light, color-dodge, soft-light, multiply, normal; }
+/* 3. La lamina classica: tutta la carta è uno specchio colorato, senza disegno. */
+[data-lamina='piena'] .lamina { background: var(--lampo), linear-gradient(calc(62deg + var(--x) * 0.5deg), transparent 38%, rgb(255 255 255 / 0.8) 49%, transparent 60%) calc(var(--x) * 1%) 0 / 260% 100%, var(--iride) calc(var(--x) * 1%) calc(var(--y) * 1%) / 230% 230%, var(--argento) calc(var(--x) * 1%) 0 / 200% 100%; background-blend-mode: soft-light, overlay, multiply, normal; }
+/* 4. Oro a caldo: metallo, non arcobaleno. */
+[data-lamina='oro'] .lamina { background: var(--lampo), linear-gradient(calc(100deg + var(--y) * 0.3deg), #7a4d12, #f6d58a 12%, #b67c2a 24%, #fff3c9 37%, #c78f3a 47%, #8a5716 60%, #ffe6a6 73%, #a86f22 86%, #7a4d12) calc(var(--x) * 1%) 0 / 240% 100%; background-blend-mode: overlay, normal; }
+/* 5. Argento a freddo, liscio, con un'ombra di colore. */
+[data-lamina='fredda'] .lamina { background: var(--lampo), var(--iride) calc(var(--x) * 1%) calc(var(--y) * 1%) / 340% 340%, linear-gradient(calc(96deg + var(--y) * 0.2deg), #5f7fe8, #eaf1ff 20%, #8fa8f5 34%, #fff 50%, #7d97ee 66%, #e3ebff 82%, #5f7fe8) calc(var(--x) * 1%) 0 / 230% 100%; background-blend-mode: soft-light, soft-light, normal; }
+/* 6. Illustrazione intera: cerchi incisi attorno alla luce e stelle fini. */
+[data-lamina='incisa'] .lamina { background: var(--lampo), url(/carte/trame/cosmo.webp) calc(var(--x) * 0.4%) calc(var(--y) * 0.4%) / 52% auto, repeating-radial-gradient(circle at 80% 13.4%, rgb(255 255 255 / 0.9) 0 0.5%, rgb(30 40 60 / 0.75) 1.1% 1.7%), conic-gradient(from calc(var(--x) * 3.6deg) at 80% 13.4%, #ff5a7d, #ffab4a, #ffee66, #4fe39c, #3fbfff, #9d78ff, #ff6cc4, #ff5a7d, #ffee66, #4fe39c, #3fbfff, #9d78ff, #ff5a7d), var(--argento) calc(var(--x) * 1%) 0 / 220% 100%; background-blend-mode: soft-light, color-dodge, soft-light, multiply, normal; }
+/* 7. Righe incrociate in diagonale: a ogni incrocio un punto di colore. */
+[data-lamina='segreta'] .lamina { background: var(--lampo), url(/carte/trame/brillio.webp) calc(var(--x) * 1%) calc(var(--y) * 0.8%) / 38% auto, repeating-linear-gradient(45deg, rgb(255 255 255 / 0.95) 0 1px, rgb(40 30 60 / 0.55) 2.5px 5px), repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.95) 0 1px, rgb(40 30 60 / 0.55) 2.5px 5px), var(--iride) calc(var(--x) * 1%) calc(var(--y) * 1%) / 200% 200%, var(--argento) calc(var(--x) * 1%) 0 / 240% 100%; background-blend-mode: soft-light, color-dodge, overlay, overlay, multiply, normal; }

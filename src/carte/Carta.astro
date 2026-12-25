@@ -1,0 +1,19 @@
+---
+/** Il posto di una carta grande: un bottone che la gira. Si può anche prendere e girare trascinando (tavolo.ts). */
+import { dice } from '@/testi/lingua';
+import type { CartaDati } from './carte';
+import Faccia from './Faccia.astro';
+interface Props { c: CartaDati; storta?: number }
+const { c, storta = 0 } = Astro.props, t = dice(Astro.currentLocale);
+---
+
+<div class="posto" style={`--storta:${storta}deg`}>
+  <button type="button" class="carta" data-carta={c.id} aria-pressed="false" aria-describedby={`dati-${c.id}`}>
+    <span class="ombra"></span><span class="volo"><span class="inclina"><span class="girevole">
+      <Faccia c={c} misura="(min-width: 1000px) 30vw, 68vw" />
+      <span class="faccia retro" data-lamina={c.lamina}><span class="lamina"></span><img src={c.retro} width="756" height="1056" alt="" loading="lazy" decoding="async" draggable="false" /><span class="lucido"></span></span>
+    </span></span></span>
+    <span class="solo-voce">{t('Gira la carta', 'Turn the card')} {c.nome}</span>
+  </button>
+  <dl class="solo-voce" id={`dati-${c.id}`}>{c.dati.map(([voce, valore]) => <div><dt>{voce}</dt><dd>{valore}</dd></div>)}</dl>
+</div>

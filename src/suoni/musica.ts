@@ -112,7 +112,7 @@ const caricaSuoni = (c: AudioContext) => SUONI.forEach(async (n) => {
 });
 
 /** Gli oggetti che usano il suono di un altro: acqua per la papera, vetro per la bottiglia. */
-const PRESTATI: Record<string, string> = { seasick: 'acqua', laguna: 'giappone' };
+const PRESTATI: Record<string, string> = { seasick: 'acqua', ocio: 'giappone' };
 /** Il suono di un oggetto toccato: `alto` lo rende più acuto o più grave, `forte` è il volume. Tace se la musica è spenta. */
 export function tocca(nome: string, alto = 1, forte = 1) {
   const b = suoni.get(PRESTATI[nome] ?? nome); if (!b || !ctx || !accesa || ctx.state !== 'running') return;

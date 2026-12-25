@@ -1,5 +1,4 @@
 ---
-import '@/styles/global.css';
 import { persona as dati, contatti } from '@/data/persona';
 import { INDIRIZZI, LINGUE, dice } from '@/testi/lingua';
 import colori from '@/marchio/colori.json';
@@ -29,7 +28,6 @@ const tinte = `:root{--davanti:${colori.muro};--notte:${colori.notte};--accento:
     {indicizza && <link rel="alternate" hreflang="x-default" href={intero(INDIRIZZI.en)} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/font/outfit.woff2" as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content={t('it_IT', 'en_GB')} />
     {indicizza && <meta property="og:locale:alternate" content={t('en_GB', 'it_IT')} />}

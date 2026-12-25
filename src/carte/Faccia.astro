@@ -1,0 +1,14 @@
+---
+/**
+ * Il davanti di una carta, a strati: la lamina, la stampa con i fori da cui la lamina si vede, il lucido; davanti a tutto la figura, staccata di qualche millimetro.
+ * Lo stile sta in stile.css, le lamine in lamine.css.
+ * Tutte le immagini delle carte sono `lazy`: così con la scrivania, che nasconde le carte, non ne viene scaricata nessuna. `subito`: compare già disegnata.
+ */
+import type { CartaDati } from './carte';
+interface Props { c: CartaDati; subito?: boolean; misura: string }
+const { c, subito = false, misura } = Astro.props, comuni = { width: 756, height: 1056, alt: '', sizes: misura, loading: 'lazy', decoding: subito ? 'sync' : 'async', draggable: 'false' } as const;
+const due = (b: string) => ({ src: `${b}-m.webp`, srcset: `${b}-m.webp 600w, ${b}.webp 907w` });
+---
+
+<span class="faccia" data-lamina={c.lamina}><span class="lamina"></span><img {...due(c.fronte)} {...comuni} /><span class="lucido"></span></span>
+{c.figura && <img class="figura" {...due(c.figura)} {...comuni} />}

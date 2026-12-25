@@ -1,4 +1,4 @@
-/** I programmi dei pannelli partono quando la loro sezione si avvicina: prima non occupano niente. */
+/** I programmi dei pannelli e delle prove partono quando la loro sezione si avvicina: prima non occupano niente. */
 const quando = (sel: string, parti: () => Promise<{ default: (el: HTMLElement) => void }>) => {
   const el = document.querySelector<HTMLElement>(sel);
   if (!el) return;
@@ -10,8 +10,17 @@ const quando = (sel: string, parti: () => Promise<{ default: (el: HTMLElement) =
   o.observe(el);
 };
 
-quando('[data-taccuino]', () => import('./aperture'));
-quando('[data-ciotola]', () => import('./aperture'));
-quando('[data-plugin]', () => import('./plugin'));
-quando('[data-batteria]', () => import('./batteria'));
-quando('#musica', () => import('../suoni/spotify'));
+/** Da chiamare di nuovo quando le carte prendono il posto della scrivania: guarda solo ciò che c'è in pagina. */
+export function prepara() {
+  quando('[data-plugin]', () => import('./plugin'));
+  quando('[data-batteria]', () => import('./batteria'));
+  // La scrivania.
+  quando('[data-taccuino]', () => import('./aperture'));
+  quando('[data-ciotola]', () => import('./aperture'));
+  quando('#musica', () => import('../suoni/spotify'));
+  // Le prove accanto alle carte.
+  quando('[data-detto]', () => import('./detto'));
+  quando('[data-flotta]', () => import('./flotta'));
+  quando('[data-note-prova]', () => import('./note'));
+  quando('[data-piatti]', () => import('./piatti'));
+}

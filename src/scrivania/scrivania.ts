@@ -7,7 +7,7 @@ import colori from '@/marchio/colori.json';
 import { Inseguitore, limita, liscia, misto, tratto } from './moto';
 import * as fogli from './fogli';
 import * as suono from '@/suoni/musica';
-import { cedi, torna } from './ripiego';
+import { arrivata, cedi } from './ripiego';
 import type { Terna } from './geometria';
 import { dice } from '@/testi/lingua';
 import { Officina, type Cosa } from '@/officina/officina';
@@ -37,6 +37,7 @@ async function avvia() {
   });
   const palco = new Palco(tela, matchMedia('(min-width: 1000px)').matches), ombre = new Ombre(palco), { camera } = palco;
   await Promise.all([palco.monta(ora), fogli.caratteri()]);
+  if (!arrivata()) return; // con una linea lenta sono già comparse le carte
 
   let salto = 0; const adesso = () => performance.now() / 1000 + salto; // il salto serve alle prove, e quando il tempo corre (vedi `corsa` in officina.ts)
   const aperture = [...document.querySelectorAll<HTMLButtonElement>('[data-taccuino] [role=tab]')];
@@ -59,13 +60,12 @@ async function avvia() {
   modelli.forEach((s, i) => s.addEventListener('click', () => { (voce('lego') as Lego).cambia(i); sveglia(); }));
 
   await voce('docs')!.prepara!(); pronte.set('docs', Promise.resolve()); // l'app è già sullo schermo del tablet
-  if (viva) await torna();
   if (!viva) return;
 
   // ---- Camera ------------------------------------------------------------------------------------------------------------
   let l = 1, a = 1, stretta = false, attiva: Voce | null = null, fascia = 0, pannelloL = 0, pannelloA = 0, giu = 0; // giu: di quanti pixel il dito tiene abbassato il pannello
   // Sul telefono la scrivania ha tre tappe: a riposo la vista è sempre in una delle tre, dove gli oggetti elencati stanno interi.
-  const TAPPE = [{ x: -0.565, voci: ['batteria', 'musica'] }, { x: -0.068, voci: ['giappone', 'docs', 'laguna', 'zenit', 'plugin', 'lego', 'seasick'] }, { x: 0.405, voci: ['bucklet', 'napkin', 'chi-sono', 'contatti'] }];
+  const TAPPE = [{ x: -0.565, voci: ['batteria', 'musica'] }, { x: -0.068, voci: ['giappone', 'docs', 'ocio', 'zenit', 'plugin', 'lego', 'seasick'] }, { x: 0.405, voci: ['bucklet', 'napkin', 'chi-sono', 'contatti'] }];
   /** Tutti gli oggetti, da sinistra a destra. */
   const FILA = TAPPE.flatMap((x) => x.voci);
   let tappa = 1, ritorno = 5.6, girX = 0, girY = 0;
@@ -98,6 +98,7 @@ async function avvia() {
   };
 
   const misura = () => {
+    if (!viva) return; // dopo un guasto al posto della scrivania possono esserci le carte
     tela.style.width = tela.style.height = ''; // ogl scrive le sue misure sulla tela: valgono quelle del foglio di stile
     l = tela.clientWidth || innerWidth; a = tela.clientHeight || innerHeight; stretta = palco.stretta = l < 1000 && l / a < 1.25;
     palco.renderer.dpr = Math.min(devicePixelRatio, 2) * qualita; palco.renderer.setSize(l, a); tela.style.width = tela.style.height = '';
@@ -337,7 +338,7 @@ async function avvia() {
   const visto = (x: number, y: number): [number, number] | null => { const p = new Vec3(x, y, -0.47); camera.project(p); return Math.abs(p.x) < 1 && Math.abs(p.y) < 1 ? [((p.x + 1) / 2) * l, ((1 - p.y) / 2) * a] : null; };
   // ---- Richiami: che cosa si può aprire -----------------------------------------------------------------------------------------------
   // Finché nessuno apre qualcosa, ogni tanto un oggetto fa il suo gesto e dice il suo nome: prima quelli non ancora aperti.
-  const TURNO = ['zenit', 'batteria', 'seasick', 'napkin', 'giappone', 'laguna', 'bucklet', 'musica', 'chi-sono', 'docs', 'lego', 'contatti', 'plugin'], PAUSA = 18;
+  const TURNO = ['zenit', 'batteria', 'seasick', 'napkin', 'giappone', 'ocio', 'bucklet', 'musica', 'chi-sono', 'docs', 'lego', 'contatti', 'plugin'], PAUSA = 18;
   let quiete = 0, turno = 0;
   const aperte = new Set<string>(), indicatore = $<HTMLElement>('.tappe');
   const aChiTocca = () => {

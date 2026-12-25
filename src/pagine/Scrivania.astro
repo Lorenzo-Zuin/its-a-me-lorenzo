@@ -1,5 +1,5 @@
 ---
-import Base from '@/layouts/Base.astro';
+/** La scrivania in 3D: la scena, la barra e i pannelli con i testi. Lo stile sta in src/scrivania/stile.css, i programmi in src/scrivania. */
 import Batteria from '@/componenti/Batteria.astro';
 import InAscolto from '@/componenti/InAscolto.astro';
 import Lingue from '@/componenti/Lingue.astro';
@@ -10,7 +10,6 @@ import { contatti, persona as chiSono } from '@/data/persona';
 import { plugin as elencoPlugin, progetti as tutti, giochi as tuttiGiochi, repositoryPlugin, type SitoVero } from '@/data/progetti';
 import { dice, lingua } from '@/testi/lingua';
 import Marchio from '@/marchio/Marchio.astro';
-import Foto from '@/componenti/Foto.astro';
 import github from '@phosphor-icons/core/assets/fill/github-logo-fill.svg?raw';
 import linkedin from '@phosphor-icons/core/assets/fill/linkedin-logo-fill.svg?raw';
 import email from '@phosphor-icons/core/assets/fill/envelope-simple-fill.svg?raw';
@@ -18,17 +17,16 @@ import luna from '@phosphor-icons/core/assets/bold/moon-bold.svg?raw';
 import sole from '@phosphor-icons/core/assets/bold/sun-bold.svg?raw';
 import chiave from '@phosphor-icons/core/assets/bold/wrench-bold.svg?raw';
 import stella from '@phosphor-icons/core/assets/bold/star-four-bold.svg?raw';
-import carte from '@phosphor-icons/core/assets/bold/squares-four-bold.svg?raw';
-import tavolo from '@phosphor-icons/core/assets/bold/desk-bold.svg?raw';
+import mazzo from '@phosphor-icons/core/assets/bold/cards-bold.svg?raw';
 import lente from '@phosphor-icons/core/assets/bold/cube-focus-bold.svg?raw';
 
 const l = lingua(Astro.currentLocale), t = dice(l), persona = chiSono(l), plugin = elencoPlugin(l);
 
 /** Le tre aperture del taccuino. La nota parla di ciò che c'è disegnato. */
 const chi = [
-  { nome: t('Lavoro', 'Work'), testo: t('Sono software engineer a Venezia. Faccio app e siti. Scrivo anche plugin per Claude Code.', 'I am a software engineer in Venice. I build apps and websites. I also write plugins for Claude Code.'), nota: t('Per cambiare pagina, trascinare il foglio.', 'Drag a page to turn it.') },
-  { nome: t('Scienza', 'Science'), testo: t('Le mie materie preferite sono astronomia, fisica e chimica.', 'My favourite subjects are astronomy, physics and chemistry.'), nota: t('Nel disegno la posizione dei pianeti e la fase della luna sono quelle di oggi.', 'The drawing shows today’s planet positions and moon phase.') },
-  { nome: t('Hobby', 'Hobbies'), testo: t('Suono la batteria da un paio d’anni. Mi piacciono i giochi da tavolo e quelli su PC, costruisco con i Lego e colleziono monete, carte da gioco e carte Pokémon.', 'I have been playing the drums for a couple of years. I play board games and PC games, build with Lego, and collect coins, playing cards and Pokémon cards.'), nota: t('Il rullante sulla scrivania suona la battuta scritta nel taccuino.', 'The snare drum on the desk plays the bar written in the notebook.') },
+  { nome: t('Lavoro', 'Work'), testo: t('Sono software engineer a Venezia. Mi piace costruire: app, siti, giochi, plugin per Claude Code.', 'I am a software engineer in Venice. I like building things: apps, websites, games, plugins for Claude Code.'), nota: t('Per cambiare pagina, trascinare il foglio.', 'Drag a page to turn it.') },
+  { nome: t('Scienza', 'Science'), testo: t('Mi appassionano l’astronomia, la fisica e la chimica.', 'I am into astronomy, physics and chemistry.'), nota: t('Nel disegno la posizione dei pianeti e la fase della luna sono quelle di oggi.', 'The drawing shows today’s planet positions and moon phase.') },
+  { nome: t('Hobby', 'Hobbies'), testo: t('Suono la batteria da un paio d’anni. Quando non suono, costruisco con i Lego o gioco, da tavolo e al PC. Colleziono monete, carte da gioco e carte Pokémon.', 'I have been playing the drums for a couple of years. The rest of the time I build with Lego, or play board and PC games. I collect coins, playing cards and Pokémon cards.'), nota: t('Il rullante sulla scrivania suona la battuta scritta nel taccuino.', 'The snare drum on the desk plays the bar written in the notebook.') },
 ];
 /** Gli ingredienti della ciotola, nell'ordine di `voci.ts`. */
 const ramen = [
@@ -39,7 +37,7 @@ const ramen = [
   { nome: 'Nori', scritto: '海苔', testo: t('Alga essiccata in fogli sottili.', 'Seaweed dried in thin sheets.') },
   { nome: 'Negi', scritto: 'ねぎ', testo: t('Cipollotto tagliato fine.', 'Finely sliced spring onion.') },
 ];
-const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['seasick', 'Ammiragli allo sbaraglio'], ['laguna', 'Laguna di notte'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
+const voci = [['bucklet', 'Bucklet'], ['docs', 'Docs Review'], ['zenit', 'ZENIT Lab'], ['napkin', 'Napkin'], ['seasick', 'Seasick'], ['ocio', 'Ocio'], ['plugin', t('Plugin', 'Plugins')], ['chi-sono', t('Chi sono', 'About me')], ['giappone', t('Giappone', 'Japan')], ['lego', 'Lego'], ['batteria', t('Batteria', 'Drums')], ['musica', t('Musica', 'Music')], ['contatti', t('Contatti', 'Contact')]] as const;
 /** I segreti, nell'ordine delle stelle dello Scorpione, dalle chele al pungiglione. Gli stessi nomi sono in officina/segreti.ts. */
 const segreti = [
   { id: 'lampada', nome: t('Cielo aperto', 'Open sky'), dove: t('La lampada è di vetro, e il vetro ha un limite.', 'The lamp is made of glass, and glass has a limit.') },
@@ -63,621 +61,224 @@ const dati = { siti, plugin: plugin.map((p) => p.nome), persona: { nome: persona
 const guasto = t('Il sito non risponde.', 'The site is not responding.'), carica = t('Caricamento del sito in corso.', 'The site is loading.'), tutto = t('A tutto schermo', 'Full screen'), chiudi = t('Chiudi', 'Close');
 ---
 
-<Base>
-  <script is:inline slot="testa" define:vars={{ versione: __VERSIONE__ }}>
-    // Prima del primo disegno: decide se la scrivania è viva (3D) o ferma, e se è giorno o sera.
-    (function () {
-      var r = document.documentElement, scelta = null;
-      try { scelta = sessionStorage.getItem('ora'); } catch (e) { /* memoria bloccata: vale il tema del sistema */ }
-      r.dataset.ora = scelta || (matchMedia('(prefers-color-scheme: dark)').matches ? 'sera' : 'giorno');
-      // Passa alla pagina ferma e dice perché. Con `riparti` prima ricarica: al massimo tre volte, mai due in un minuto, mai a chi sta già leggendo.
-      r.cedi = function (motivo, riparti) {
-        if (riparti && !r.dataset.ferma) {
-          try {
-            var fatte = JSON.parse(sessionStorage.getItem('riprove') || '[]'), adesso = Date.now();
-            if (fatte.length < 3 && !(adesso - fatte[fatte.length - 1] < 60000)) { sessionStorage.setItem('riprove', JSON.stringify(fatte.concat(adesso))); location.reload(); return; }
-          } catch (e) { /* memoria bloccata: niente tentativi */ }
-        }
-        clearTimeout(r.riserva);
-        r.dataset.ferma = motivo; r.classList.remove('viva', 'pronta', 'aperta');
-        document.querySelectorAll('main > section').forEach(function (p) { p.inert = false; });
-      };
-      var vista = null;
-      try { vista = localStorage.getItem('vista'); } catch (e) { /* memoria bloccata: vale la preferenza del sistema */ }
-      if (!window.WebGL2RenderingContext || !window.DecompressionStream || !window.createImageBitmap) r.dataset.ferma = 'assente';
-      else if (vista === 'carte') r.dataset.ferma = 'scelta';
-      else if (vista !== '3d' && matchMedia('(prefers-reduced-motion: reduce)').matches) r.dataset.ferma = 'movimento';
-      else {
-        r.classList.add('viva');
-        // I file della scena partono subito, senza aspettare il programma che li usa.
-        var o = r.dataset.ora, larga = matchMedia('(min-width: 1000px)').matches;
-        ['geometria.bin', r.lang === 'en' ? 'docs-en.webp' : 'docs.webp', 'legno.webp', 'ombre.webp', 'curva.png', 'luce-' + o + '.webp', 'muro-' + o + '.webp', 'oggetti-' + o + (larga ? '-4' : '-2') + '.webp', 'mensola-' + o + (larga ? '-2' : '-1') + '.webp', 'ramen-' + o + (larga ? '-2' : '-1') + '.webp'].forEach(function (f) {
-          var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '/scrivania/' + f + '?v=' + versione; document.head.append(l);
-        });
-        r.riserva = setTimeout(function () { r.cedi('lenta'); }, 20000);
-      }
-    })();
-  </script>
+<header class="scena">
+  <canvas id="scena" aria-hidden="true"></canvas>
+  <h1>{persona.nome}</h1>
+  <p class="attesa" role="status"><span class="solo-voce">{t('Caricamento della scrivania', 'Loading the desk')}</span><Marchio class="gira" /></p>
+  <p class="cartello" aria-hidden="true"></p>
+  <p class="astro" aria-hidden="true"></p>
+  <p class="radiografia" aria-hidden="true"></p>
+  <p class="tappe" aria-hidden="true"><i></i><i></i><i></i></p>
+</header>
 
-  {Object.values(siti).filter((s) => s.dentro).map((s) => <link slot="testa" rel="preconnect" href={new URL(s.href).origin} />)}
-  <header class="scena">
-    <picture>
-      {[['ferma-alta', '(max-width: 999px) and (orientation: portrait)', 1080, 1200], ['ferma', '', 2000, 1000]].flatMap(([nome, quando, width, height]) => [['sera', '(prefers-color-scheme: dark)'], ['giorno', '']].map(([ora, tema]) => (
-        (quando || tema) && <source media={[quando, tema].filter(Boolean).join(' and ')} srcset={`/scrivania/${nome}-${ora}.webp?v=${__VERSIONE__}`} width={width} height={height} />
-      )))}
-      <img class="ferma" src={`/scrivania/ferma-giorno.webp?v=${__VERSIONE__}`} width="2000" height="1000" alt={t('La scrivania vista dall’alto: portatile, telefono, tablet, stereo, rullante, una ciotola di ramen, taccuino, mazzo di carte, un tovagliolo di carta, biglietti da visita, una papera di gomma con il cappello da ammiraglio e una bottiglia con dentro un barchino e un pezzo di Venezia. Sul muro, il logo, il nome Lorenzo Zuin e una mensola con un razzo e un torii di Lego.', 'The desk from above: laptop, phone, tablet, stereo, snare drum, a bowl of ramen, notebook, deck of cards, a paper napkin, business cards, a rubber duck in an admiral’s hat and a bottle with a small motorboat and a piece of Venice inside. On the wall, the logo, the name Lorenzo Zuin and a shelf with a Lego rocket and a Lego torii.')} loading="lazy" />
-    </picture>
-    <canvas id="scena" aria-hidden="true"></canvas>
-    <h1>{persona.nome}</h1>
-    <p class="attesa" role="status"><span class="solo-voce">{t('Caricamento della scrivania', 'Loading the desk')}</span><Marchio class="gira" /></p>
-    <p class="cartello" aria-hidden="true"></p>
-    <p class="astro" aria-hidden="true"></p>
-    <p class="radiografia" aria-hidden="true"></p>
-    <p class="tappe" aria-hidden="true"><i></i><i></i><i></i></p>
-  </header>
+<div class="schermi">
+  {(['portatile', 'telefono', 'tavoletta', 'tovagliolo'] as const).map((s) => <div class="schermo" data-schermo={s}><div class="telo"><Marchio class="gira" /></div></div>)}
+  {/* I collegamenti del biglietto da visita, per chi lo tocca. Chi usa la tastiera o la voce ha gli stessi nel pannello. */}
+  <div class="legami" aria-hidden="true">{contatti.map((c) => <a href={c.href} tabindex="-1" {...fuori}></a>)}</div>
+  <div class="cornice" inert>
+    <Marchio /><b></b>
+    <a href={progetti.zenit.link.href} rel="noopener" target="_blank"><span></span><i>{t('Apri', 'Open')}</i></a>
+    <button type="button">{t('Riduci', 'Exit')}</button>
+  </div>
+</div>
 
-  <div class="schermi">
-    {(['portatile', 'telefono', 'tavoletta', 'tovagliolo'] as const).map((s) => <div class="schermo" data-schermo={s}><div class="telo"><Marchio class="gira" /></div></div>)}
-    {/* I collegamenti del biglietto da visita, per chi lo tocca. Chi usa la tastiera o la voce ha gli stessi nel pannello. */}
-    <div class="legami" aria-hidden="true">{contatti.map((c) => <a href={c.href} tabindex="-1" {...fuori}></a>)}</div>
-    <div class="cornice" inert>
-      <Marchio /><b></b>
-      <a href={progetti.zenit.link.href} rel="noopener" target="_blank"><span></span><i>{t('Apri', 'Open')}</i></a>
-      <button type="button">{t('Riduci', 'Exit')}</button>
+<div class="barra" role="region" aria-label={t('Comandi', 'Controls')}>
+  <div class="chi"><a class="casa" href="#" aria-label={`${persona.nome}, ${t('torna alla scrivania', 'back to the desk')}`}><Marchio /></a>
+    <p><b>{persona.nome}</b> <span>{persona.mestiere}<span class="dove">, {persona.luogo}</span></span></p>
+    <InAscolto /></div>
+  <div class="comandi-barra">
+    <button type="button" class="luce" data-luce aria-pressed="false"><i class="luna" aria-hidden="true" set:html={luna} /><i class="sole" aria-hidden="true" set:html={sole} /><i class="chiave" aria-hidden="true" set:html={chiave} /><span>{t('Sera', 'Evening')}</span></button>
+    <Musica />
+    <a class="strumento carte" href="?carte" data-carte><i aria-hidden="true" set:html={mazzo} /><span>{t('Carte', 'Cards')}</span></a>
+    <button type="button" class="strumento raggi" data-raggi aria-pressed="false"><i aria-hidden="true" set:html={lente} /><span>{t('Raggi X', 'X-ray')}</span></button>
+    <button type="button" class="strumento stelle" popovertarget="segreti"><i aria-hidden="true" set:html={stella} /><span class="solo-voce">{t('Segreti', 'Secrets')}</span> <b data-conto>0/{segreti.length}</b></button>
+    <Lingue />
+  </div>
+</div>
+<p class="avviso" role="status"></p>
+
+{/* Quanti segreti sono stati trovati: ognuno accende una stella dello Scorpione. */}
+<div id="segreti" class="segreti" popover aria-labelledby="t-segreti">
+  <div class="testa-segreti"><h2 id="t-segreti">{t('Segreti', 'Secrets')} <span data-conto>0/{segreti.length}</span></h2><button type="button" class="via" popovertarget="segreti" popovertargetaction="hide">{chiudi}</button></div>
+  <svg viewBox="0 0 300 118" aria-hidden="true">
+    {lati.map(([i, k]) => <line x1={cielo[i]![0]} y1={cielo[i]![1]} x2={cielo[k]![0]} y2={cielo[k]![1]} data-da={i} data-a={k} />)}
+    {segreti.map((s, i) => <circle cx={cielo[i]![0]} cy={cielo[i]![1]} r="4.5" data-stella={s.id} />)}
+  </svg>
+  <p>{t('Sulla scrivania ci sono otto cose nascoste. Le stelle sono quelle dello Scorpione, il mio segno.', 'There are eight hidden things on the desk. The stars are those of Scorpius, my sign.')}</p>
+  <button type="button" class="tasto sobrio raggi-qui" popovertarget="segreti" popovertargetaction="hide" data-raggi aria-pressed="false">{t('Raggi X: di che cosa è fatta la scrivania', 'X-ray: what the desk is made of')}</button>
+  <ul role="list">{segreti.map((s) => <li data-segreto={s.id} data-nome={s.nome}><b>{s.nome}</b><span>{s.dove}</span></li>)}</ul>
+</div>
+
+{/* Gli oggetti si aprono dalla scena: l'elenco compare solo a chi usa la tastiera, e resta per la voce. */}
+<nav class="indice" aria-label={t('Oggetti della scrivania', 'Objects on the desk')}>
+  <ul class="voci" role="list">
+    {voci.map(([id, nome]) => <li><a href={`#${id}`}>{nome}</a></li>)}
+    {piccole.map(([id, nome]) => <li><button type="button" data-cosa={id}>{nome}</button></li>)}
+  </ul>
+</nav>
+
+<main>
+  <section id="bucklet" aria-labelledby="t-bucklet">
+    <h2 id="t-bucklet" tabindex="-1">Bucklet</h2>
+    <p>{t('App Android per le spese di casa, di coppia e di gruppo. Legge uno scontrino, un’email inoltrata o una frase scritta a Backy, il secchiello.', 'An Android app for household, couple and group expenses. It reads a receipt, a forwarded email or a sentence written to Backy, the little bucket.')}</p>
+    <p>{t('Per ora è in prova chiusa.', 'It is in closed testing for now.')}</p>
+    <p class="se-foto">{t('Il telefono mostra una fotografia del sito, che scorre con il dito o con il mouse.', 'The phone shows a picture of the site. Drag it to scroll.')}</p>
+    <p class="guasto" role="status">{guasto}</p>
+    <div class="azioni">
+      {siti.bucklet.dentro && <button type="button" class="tasto se-risponde" data-tutto>{tutto}</button>}
+      <a class="tasto sobrio" href={progetti.bucklet.link.href} {...fuori}>{progetti.bucklet.link.testo}</a>
     </div>
-  </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-  <div class="barra" role="region" aria-label={t('Comandi', 'Controls')}>
-    <div class="chi"><a class="casa" href="#" aria-label={`${persona.nome}, ${t('torna alla scrivania', 'back to the desk')}`}><Marchio /></a>
-      <p><b>{persona.nome}</b> <span>{persona.mestiere}<span class="dove">, {persona.luogo}</span></span></p>
-      <InAscolto /></div>
-    <div class="comandi-barra">
-      <button type="button" class="luce" data-luce aria-pressed="false"><i class="luna" aria-hidden="true" set:html={luna} /><i class="sole" aria-hidden="true" set:html={sole} /><i class="chiave" aria-hidden="true" set:html={chiave} /><span>{t('Sera', 'Evening')}</span></button>
-      <Musica />
-      <button type="button" class="strumento raggi" data-raggi aria-pressed="false"><i aria-hidden="true" set:html={lente} /><span>{t('Raggi X', 'X-ray')}</span></button>
-      <button type="button" class="strumento stelle" popovertarget="segreti"><i aria-hidden="true" set:html={stella} /><span class="solo-voce">{t('Segreti', 'Secrets')}</span> <b data-conto>0/{segreti.length}</b></button>
-      <button type="button" class="vista verso-carte" data-carte><i aria-hidden="true" set:html={carte} /><span>{t('Carte', 'Cards')}</span></button>
-      <button type="button" class="vista verso-scrivania" data-torna><i aria-hidden="true" set:html={tavolo} /><span>{t('Scrivania', 'Desk')}</span></button>
-      <Lingue />
+  <section id="docs" aria-labelledby="t-docs">
+    <h2 id="t-docs" tabindex="-1">Docs Review</h2>
+    <p>{t('Pagina web per annotare un documento. Ogni segno diventa una riga del brief da dare a un’AI. Il documento resta nel browser.', 'A web page for annotating a document. Every mark becomes a line of the brief to give to an AI. The document stays in the browser.')}</p>
+    <p class="carica" role="status">{t('Caricamento dell’app in corso.', 'The app is loading.')}</p>
+    <p class="guasto" role="status">{guasto}</p>
+    <div class="azioni">
+      {siti.docs.dentro && <button type="button" class="tasto se-risponde" data-tutto>{tutto}</button>}
+      <a class="tasto sobrio" href={progetti.docs.link.href} {...fuori}>{progetti.docs.link.testo}</a>
     </div>
-  </div>
-  <p class="avviso" role="status"></p>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-  {/* Quanti segreti sono stati trovati: ognuno accende una stella dello Scorpione. */}
-  <div id="segreti" class="segreti" popover aria-labelledby="t-segreti">
-    <div class="testa-segreti"><h2 id="t-segreti">{t('Segreti', 'Secrets')} <span data-conto>0/{segreti.length}</span></h2><button type="button" class="via" popovertarget="segreti" popovertargetaction="hide">{chiudi}</button></div>
-    <svg viewBox="0 0 300 118" aria-hidden="true">
-      {lati.map(([i, k]) => <line x1={cielo[i]![0]} y1={cielo[i]![1]} x2={cielo[k]![0]} y2={cielo[k]![1]} data-da={i} data-a={k} />)}
-      {segreti.map((s, i) => <circle cx={cielo[i]![0]} cy={cielo[i]![1]} r="4.5" data-stella={s.id} />)}
-    </svg>
-    <p>{t('Sulla scrivania ci sono otto cose nascoste. Le stelle sono quelle dello Scorpione, il mio segno.', 'There are eight hidden things on the desk. The stars are those of Scorpius, my sign.')}</p>
-    <button type="button" class="tasto sobrio raggi-qui" popovertarget="segreti" popovertargetaction="hide" data-raggi aria-pressed="false">{t('Raggi X: di che cosa è fatta la scrivania', 'X-ray: what the desk is made of')}</button>
-    <ul role="list">{segreti.map((s) => <li data-segreto={s.id} data-nome={s.nome}><b>{s.nome}</b><span>{s.dove}</span></li>)}</ul>
-  </div>
+  <section id="zenit" aria-labelledby="t-zenit">
+    <h2 id="t-zenit" tabindex="-1">ZENIT Lab</h2>
+    <p>{t('Il sito di uno studio di pole dance e discipline aeree a Mestre, scritto in HTML e CSS senza framework.', 'The website of a pole dance and aerial arts studio in Mestre, written in HTML and CSS without a framework.')}</p>
+    {siti.zenit.dentro && <p class="se-risponde">{t('I siti sugli schermi della scrivania sono quelli veri, e funzionano.', 'The sites on the desk’s screens are the real ones, and they work.')}</p>}
+    <p class="carica" role="status">{carica}</p>
+    <p class="guasto" role="status">{guasto}</p>
+    <div class="azioni">
+      {siti.zenit.dentro && <button type="button" class="tasto se-risponde" data-tutto>{tutto}</button>}
+      <a class="tasto sobrio" href={progetti.zenit.link.href} {...fuori}>{progetti.zenit.link.testo}</a>
+    </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-  {/* Senza il 3D: perché, e come provarci. */}
-  <div class="avviso" role="status">
-    <p data-per="movimento">{t('Il sistema chiede meno animazioni, quindi la scrivania è una foto.', 'This system asks for less motion, so the desk is a photo.')}</p>
-    <p data-per="lenta">{t('La scrivania in 3D è ancora in caricamento.', 'The 3D desk is still loading.')}</p>
-    <p data-per="arrivata">{t('La scrivania in 3D è pronta.', 'The 3D desk is ready.')}</p>
-    <p data-per="scheda">{t('La scheda grafica non risponde, quindi la scrivania è una foto.', 'The graphics card is not responding, so the desk is a photo.')}</p>
-    <p data-per="file">{t('Un file della scrivania in 3D non è arrivato, quindi qui c’è una foto.', 'A file of the 3D desk did not load, so the desk is a photo.')}</p>
-    <p data-per="assente">{t('Questo browser non mostra il 3D, quindi la scrivania è una foto.', 'This browser cannot show 3D, so the desk is a photo.')}</p>
-    <button type="button" class="tasto" data-torna>{t('Apri in 3D', 'Open in 3D')}</button>
-  </div>
+  <section id="napkin" aria-labelledby="t-napkin">
+    <h2 id="t-napkin" tabindex="-1">Napkin</h2>
+    <p>{t('App web per segnare i piatti su un menu di ristorante. Il menu arriva da una foto, un PDF o un link.', 'A web app for marking dishes on a restaurant menu. The menu comes from a photo, a PDF or a link.')}</p>
+    <p class="carica" role="status">{carica}</p>
+    <p class="guasto" role="status">{guasto}</p>
+    <div class="azioni">
+      <button type="button" class="tasto se-risponde" data-tutto>{tutto}</button>
+      <a class="tasto sobrio se-risponde" href={progetti.napkin.link.href} {...fuori}>{progetti.napkin.link.testo}</a>
+    </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-  {/* Con il 3D gli oggetti si aprono dalla scena: l'elenco compare solo a chi usa la tastiera, e resta per la voce. */}
-  <nav class="indice" aria-label={t('Oggetti della scrivania', 'Objects on the desk')}>
-    <ul class="voci" role="list">
-      {voci.map(([id, nome]) => <li><a href={`#${id}`}>{nome}</a></li>)}
-      {piccole.map(([id, nome]) => <li class="solo-viva"><button type="button" data-cosa={id}>{nome}</button></li>)}
-    </ul>
-  </nav>
+  <section id="seasick" aria-labelledby="t-seasick">
+    <h2 id="t-seasick" tabindex="-1">Seasick</h2>
+    <p>{t('Battaglia navale in 3D, da giocare online in due o in tre: con gli amici, con chi è collegato o contro i bot. La papera è una delle navi.', 'Naval battle in 3D, played online by two or three: with friends, with whoever is online, or against bots. The duck is one of the ships.')}</p>
+    <p class="nota">{t('Un tocco sull’acqua spara un colpo.', 'Tap the water to fire a shot.')}</p>
+    <div class="azioni">
+      <a class="tasto" href={giochi.seasick.href} {...fuori}>{giochi.seasick.testo}</a>
+    </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-  <main>
-    <section id="bucklet" aria-labelledby="t-bucklet">
-      <Foto id="bucklet" scritta />
-      <h2 id="t-bucklet" tabindex="-1">Bucklet</h2>
-      <p>{t('App Android per le spese di casa, di coppia e di gruppo. Legge uno scontrino, un’email inoltrata o una frase scritta a Backy, il secchiello.', 'An Android app for household, couple and group expenses. It reads a receipt, a forwarded email or a sentence written to Backy, the little bucket.')}</p>
-      <p>{t('Per ora è in prova chiusa.', 'It is in closed testing for now.')}</p>
-      <p class="solo-viva se-foto">{t('Il telefono mostra una fotografia del sito, che scorre con il dito o con il mouse.', 'The phone shows a picture of the site. Drag it to scroll.')}</p>
-      <p class="guasto" role="status">{guasto}</p>
-      <div class="azioni">
-        {siti.bucklet.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>}
-        <a class="tasto sobrio" href={progetti.bucklet.link.href} {...fuori}>{progetti.bucklet.link.testo}</a>
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
+  <section id="ocio" aria-labelledby="t-ocio">
+    <h2 id="t-ocio" tabindex="-1">Ocio</h2>
+    <p>{t('Gioco 3D nei canali veri di Venezia, di notte e in barchino. Ci sono le consegne a tempo e il giro libero, con la mappa della città.', 'A 3D game in the real canals of Venice, at night, in a small motorboat. There are timed deliveries and free roaming, with a map of the city.')}</p>
+    <p class="nota">{t('La bottiglia si inclina trascinandola. Un tocco sul vetro dà gas.', 'Drag the bottle to tilt it. Tap the glass to speed up.')}</p>
+    <div class="azioni">
+      <a class="tasto" href={giochi.ocio.href} {...fuori}>{giochi.ocio.testo}</a>
+    </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-    <section id="docs" aria-labelledby="t-docs">
-      <Foto id="docs" scritta />
-      <h2 id="t-docs" tabindex="-1">Docs Review</h2>
-      <p>{t('Pagina web per annotare un documento. Ogni segno diventa una riga del brief da dare a un’AI. Il documento resta nel browser.', 'A web page for annotating a document. Every mark becomes a line of the brief to give to an AI. The document stays in the browser.')}</p>
-      <p class="carica" role="status">{t('Caricamento dell’app in corso.', 'The app is loading.')}</p>
-      <p class="guasto" role="status">{guasto}</p>
-      <div class="azioni">
-        {siti.docs.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>}
-        <a class="tasto sobrio" href={progetti.docs.link.href} {...fuori}>{progetti.docs.link.testo}</a>
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
+  <section id="plugin" aria-labelledby="t-plugin">
+    <h2 id="t-plugin" tabindex="-1">{t('Plugin per Claude Code', 'Plugins for Claude Code')}</h2>
+    <div class="schede" role="tablist" aria-label={t('Plugin', 'Plugins')} data-plugin>
+      {plugin.map((g, i) => <button type="button" role="tab" id={`tab-${g.nome}`} aria-controls="scheda-plugin" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-fa={g.fa} data-nome={g.nome}>{g.nome}</button>)}
+    </div>
+    <div role="tabpanel" id="scheda-plugin" class="descrizione" aria-labelledby={`tab-${plugin[0]!.nome}`} data-descrizione><p>{plugin[0]!.fa}</p></div>
+    <code class="comando" data-comando>claude plugin install {plugin[0]!.nome}@lorenzo-plugins</code>
+    <div class="azioni">
+      <button type="button" class="tasto" data-copia-comando>{t('Copia', 'Copy')}</button>
+      <a class="tasto sobrio" href={repository.href} {...fuori}>{repository.testo}</a>
+    </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-    <section id="zenit" aria-labelledby="t-zenit">
-      <Foto id="zenit" />
-      <h2 id="t-zenit" tabindex="-1">ZENIT Lab</h2>
-      <p>{t('Il sito di uno studio di pole dance e discipline aeree a Mestre, scritto in HTML e CSS senza framework.', 'The website of a pole dance and aerial arts studio in Mestre, written in HTML and CSS without a framework.')}</p>
-      {siti.zenit.dentro && <p class="solo-viva se-risponde">{t('I siti sugli schermi della scrivania sono quelli veri, e funzionano.', 'The sites on the desk’s screens are the real ones, and they work.')}</p>}
-      <p class="carica" role="status">{carica}</p>
-      <p class="guasto" role="status">{guasto}</p>
-      <div class="azioni">
-        {siti.zenit.dentro && <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>}
-        <a class="tasto sobrio" href={progetti.zenit.link.href} {...fuori}>{progetti.zenit.link.testo}</a>
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
+  <section id="chi-sono" aria-labelledby="t-chi">
+    <h2 id="t-chi" tabindex="-1">{t('Chi sono', 'About me')}</h2>
+    <div class="schede unite" role="tablist" aria-label={t('Pagine del taccuino', 'Notebook pages')} data-taccuino>
+      {chi.map((x, i) => <button type="button" role="tab" id={`tab-chi-${i}`} aria-controls={`chi-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{x.nome}</button>)}
+    </div>
+    <div class="parti">
+      {chi.map((x, i) => (
+        <div role="tabpanel" id={`chi-${i}`} aria-labelledby={`tab-chi-${i}`} class:list={{ su: i === 0 }}>
+          <h3>{x.nome}</h3>
+          <p>{x.testo}</p>
+          <p class="nota">{x.nota}</p>
+        </div>
+      ))}
+    </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-    <section id="napkin" aria-labelledby="t-napkin">
-      <Foto id="napkin" />
-      <h2 id="t-napkin" tabindex="-1">Napkin</h2>
-      <p>{t('App web per segnare i piatti su un menu di ristorante. Il menu arriva da una foto, un PDF o un link.', 'A web app for marking dishes on a restaurant menu. The menu comes from a photo, a PDF or a link.')}</p>
-      <p class="carica" role="status">{carica}</p>
-      <p class="guasto" role="status">{guasto}</p>
-      <div class="azioni">
-        <button type="button" class="tasto solo-viva se-risponde" data-tutto>{tutto}</button>
-        <a class="tasto sobrio se-risponde" href={progetti.napkin.link.href} {...fuori}>{progetti.napkin.link.testo}</a>
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
+  <section id="giappone" aria-labelledby="t-giappone">
+    <h2 id="t-giappone" tabindex="-1">{t('Giappone', 'Japan')}</h2>
+    <p>{t('Mi piacciono il Giappone e la sua cultura.', 'I like Japan and its culture.')} <span>{t('Nella ciotola c’è un ramen: un tocco su un ingrediente lo solleva.', 'There is ramen in the bowl: tap an ingredient to lift it.')}</span></p>
+    <div class="schede" role="tablist" aria-label={t('Ingredienti del ramen', 'Ramen ingredients')} data-ciotola>
+      {ramen.map((x, i) => <button type="button" role="tab" id={`tab-ramen-${i}`} aria-controls={`ramen-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{x.nome}</button>)}
+    </div>
+    <div class="parti ingredienti">
+      {ramen.map((x, i) => (
+        <div role="tabpanel" id={`ramen-${i}`} aria-labelledby={`tab-ramen-${i}`} class:list={{ su: i === 0 }}>
+          <h3><span lang="ja">{x.scritto}</span> <span class="lettura">{x.nome}</span></h3>
+          <p>{x.testo}</p>
+        </div>
+      ))}
+    </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-    <section id="seasick" aria-labelledby="t-seasick">
-      <Foto id="seasick" />
-      <h2 id="t-seasick" tabindex="-1">Ammiragli allo sbaraglio</h2>
-      <p>{t('Battaglia navale in 3D, da giocare online in due o in tre: con gli amici, con chi è collegato o contro i bot. La papera è una delle navi.', 'Naval battle in 3D, played online by two or three: with friends, with whoever is online, or against bots. The duck is one of the ships.')}</p>
-      <p class="solo-viva nota">{t('Un tocco sull’acqua spara un colpo.', 'Tap the water to fire a shot.')}</p>
-      <div class="azioni">
-        <a class="tasto" href={giochi.seasick.href} {...fuori}>{giochi.seasick.testo}</a>
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
+  <section id="lego" aria-labelledby="t-lego">
+    <h2 id="t-lego" tabindex="-1">Lego</h2>
+    <p>{t('Costruisco con i Lego. Sulla mensola ci sono un razzo e un torii, il portale dei santuari shintoisti.', 'I build with Lego. On the shelf there are a rocket and a torii, the gate of a Shinto shrine.')}</p>
+    <p>{t('Un tocco li smonta, un altro li rimonta.', 'Tap one to take it apart, tap it again to rebuild it.')}</p>
+    <div class="azioni">
+      {[[t('Smonta il razzo', 'Take the rocket apart'), t('Rimonta il razzo', 'Rebuild the rocket')], [t('Smonta il torii', 'Take the torii apart'), t('Rimonta il torii', 'Rebuild the torii')]].map(([via, su]) => <button type="button" class="tasto sobrio doppio" data-lego><span class="se-intero">{via}</span><span class="se-smontato">{su}</span></button>)}
+    </div>
+    <div class="lancio">
+      <h3>{t('Il booster torna da solo', 'The booster comes back on its own')}</h3>
+      <p>{t('Lo guida una rete neurale piccolissima, che impara in questa pagina. All’inizio lo schianta. Si allena dopo ogni lancio.', 'A tiny neural network flies it, and it learns on this page. At first it crashes. It trains after every launch.')}</p>
+      <canvas data-rete role="img" aria-label={t('La rete neurale: sei misure in ingresso, otto neuroni, due comandi in uscita.', 'The neural network: six inputs, eight neurons, two controls as output.')}></canvas>
+      <p class="pilota"><span data-pilota></span> <b data-lancio-stato role="status"></b></p>
+      <button type="button" class="tasto" data-lancia>{t('Lancia il razzo', 'Launch the rocket')}</button>
+    </div>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-    <section id="laguna" aria-labelledby="t-laguna">
-      <Foto id="laguna" />
-      <h2 id="t-laguna" tabindex="-1">Laguna di notte</h2>
-      <p>{t('Gioco 3D nei canali veri di Venezia, di notte e in barchino. Ci sono le consegne a tempo e il giro libero, con la mappa della città.', 'A 3D game in the real canals of Venice, at night, in a small motorboat. There are timed deliveries and free roaming, with a map of the city.')}</p>
-      <p class="solo-viva nota">{t('La bottiglia si inclina trascinandola. Un tocco sul vetro dà gas.', 'Drag the bottle to tilt it. Tap the glass to speed up.')}</p>
-      <div class="azioni">
-        <a class="tasto" href={giochi.laguna.href} {...fuori}>{giochi.laguna.testo}</a>
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
+  <section id="batteria" class="larga" aria-labelledby="t-batteria">
+    <h2 id="t-batteria" tabindex="-1">{t('Batteria', 'Drums')}</h2>
+    <p>{t('Le bacchette suonano il ritmo scritto nella griglia.', 'The sticks play the beat written in the grid.')}</p>
+    <Batteria />
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-    <section id="plugin" aria-labelledby="t-plugin">
-      <Foto id="plugin" />
-      <h2 id="t-plugin" tabindex="-1">{t('Plugin per Claude Code', 'Plugins for Claude Code')}</h2>
-      <div class="schede" role="tablist" aria-label={t('Plugin', 'Plugins')} data-plugin>
-        {plugin.map((g, i) => <button type="button" role="tab" id={`tab-${g.nome}`} aria-controls="scheda-plugin" aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-fa={g.fa} data-nome={g.nome}>{g.nome}</button>)}
-      </div>
-      <div role="tabpanel" id="scheda-plugin" class="descrizione" aria-labelledby={`tab-${plugin[0]!.nome}`} data-descrizione><p>{plugin[0]!.fa}</p></div>
-      <code class="comando" data-comando>claude plugin install {plugin[0]!.nome}@lorenzo-plugins</code>
-      <div class="azioni">
-        <button type="button" class="tasto" data-copia-comando>{t('Copia', 'Copy')}</button>
-        <a class="tasto sobrio" href={repository.href} {...fuori}>{repository.testo}</a>
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
+  <section id="musica" aria-labelledby="t-musica">
+    <h2 id="t-musica" tabindex="-1">{t('Musica', 'Music')}</h2>
+    <p>{t('Musica di sottofondo: quattro brani tranquilli, uno dopo l’altro.', 'Background music: four quiet tracks, one after the other.')}</p>
+    <div class="brani" role="group" aria-label={t('Genere', 'Genre')}>
+      {brani.map((b) => <button type="button" data-brano={b.id} aria-pressed="false"><b>{b.genere}</b><span lang="en">{b.titolo}</span></button>)}
+    </div>
+    <button type="button" class="tasto" data-musica aria-pressed="false"><span class="se-ferma">{t('Suona', 'Play')}</span><span class="se-suona">{t('Ferma', 'Stop')}</span></button>
+    <p role="status" data-guasto hidden>{t('Il brano non è disponibile. Riprovare più tardi.', 'This track is not available. Please try again later.')}</p>
+    <p class="crediti">{t('Musica di', 'Music by')} <a href="https://incompetech.com" {...fuori}>Kevin MacLeod</a>, {t('licenza', 'licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" {...fuori}>CC BY 4.0</a>. {t('Volume e formato modificati.', 'Volume and format changed.')}</p>
+    <Spotify />
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
 
-    <section id="chi-sono" aria-labelledby="t-chi">
-      <Foto id="chi-sono" scritta />
-      <h2 id="t-chi" tabindex="-1">{t('Chi sono', 'About me')}</h2>
-      <div class="schede unite solo-viva" role="tablist" aria-label={t('Pagine del taccuino', 'Notebook pages')} data-taccuino>
-        {chi.map((x, i) => <button type="button" role="tab" id={`tab-chi-${i}`} aria-controls={`chi-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{x.nome}</button>)}
-      </div>
-      <div class="parti">
-        {chi.map((x, i) => (
-          <div role="tabpanel" id={`chi-${i}`} aria-labelledby={`tab-chi-${i}`} class:list={{ su: i === 0 }}>
-            <h3>{x.nome}</h3>
-            <p>{x.testo}</p>
-            <p class="solo-viva nota">{x.nota}</p>
-          </div>
-        ))}
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
+  <section id="contatti" aria-labelledby="t-contatti">
+    <h2 id="t-contatti" tabindex="-1">{t('Contatti', 'Contact')}</h2>
+    <ul class="canali" role="list">{contatti.map((c) => <li><a href={c.href} target="_blank" rel="me noopener"><i aria-hidden="true" set:html={icone[c.nome]} /><b>{c.nome}</b><span>{c.testo}</span></a></li>)}</ul>
+    <p>{t('Il codice di questo sito è su', 'The code for this site is on')} <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo" {...fuori}>GitHub</a>.</p>
+    <a class="chiudi" href="#">{chiudi}</a>
+  </section>
+</main>
 
-    <section id="giappone" aria-labelledby="t-giappone">
-      <Foto id="giappone" />
-      <h2 id="t-giappone" tabindex="-1">{t('Giappone', 'Japan')}</h2>
-      <p>{t('Mi piacciono il Giappone e la sua cultura.', 'I like Japan and its culture.')} <span class="solo-viva">{t('Nella ciotola c’è un ramen: un tocco su un ingrediente lo solleva.', 'There is ramen in the bowl: tap an ingredient to lift it.')}</span></p>
-      <div class="schede solo-viva-riga" role="tablist" aria-label={t('Ingredienti del ramen', 'Ramen ingredients')} data-ciotola>
-        {ramen.map((x, i) => <button type="button" role="tab" id={`tab-ramen-${i}`} aria-controls={`ramen-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{x.nome}</button>)}
-      </div>
-      <div class="parti ingredienti">
-        {ramen.map((x, i) => (
-          <div role="tabpanel" id={`ramen-${i}`} aria-labelledby={`tab-ramen-${i}`} class:list={{ su: i === 0 }}>
-            <h3><span lang="ja">{x.scritto}</span> <span class="lettura">{x.nome}</span></h3>
-            <p>{x.testo}</p>
-          </div>
-        ))}
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
-
-    <section id="lego" aria-labelledby="t-lego">
-      <Foto id="lego" alta={1300} />
-      <h2 id="t-lego" tabindex="-1">Lego</h2>
-      <p>{t('Un altro dei miei hobby. Sulla mensola ci sono un razzo e un torii, il portale dei santuari shintoisti.', 'Another of my hobbies. On the shelf there are a rocket and a torii, the gate of a Shinto shrine.')}</p>
-      <p class="solo-viva">{t('Un tocco li smonta, un altro li rimonta.', 'Tap one to take it apart, tap it again to rebuild it.')}</p>
-      <div class="azioni solo-viva-riga">
-        {[[t('Smonta il razzo', 'Take the rocket apart'), t('Rimonta il razzo', 'Rebuild the rocket')], [t('Smonta il torii', 'Take the torii apart'), t('Rimonta il torii', 'Rebuild the torii')]].map(([via, su]) => <button type="button" class="tasto sobrio doppio" data-lego><span class="se-intero">{via}</span><span class="se-smontato">{su}</span></button>)}
-      </div>
-      <div class="lancio solo-viva">
-        <h3>{t('Il booster torna da solo', 'The booster comes back on its own')}</h3>
-        <p>{t('Lo guida una rete neurale piccolissima, che impara in questa pagina. All’inizio lo schianta. Si allena dopo ogni lancio.', 'A tiny neural network flies it, and it learns on this page. At first it crashes. It trains after every launch.')}</p>
-        <canvas data-rete role="img" aria-label={t('La rete neurale: sei misure in ingresso, otto neuroni, due comandi in uscita.', 'The neural network: six inputs, eight neurons, two controls as output.')}></canvas>
-        <p class="pilota"><span data-pilota></span> <b data-lancio-stato role="status"></b></p>
-        <button type="button" class="tasto" data-lancia>{t('Lancia il razzo', 'Launch the rocket')}</button>
-      </div>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
-
-    <section id="batteria" class="larga" aria-labelledby="t-batteria">
-      <Foto id="batteria" />
-      <h2 id="t-batteria" tabindex="-1">{t('Batteria', 'Drums')}</h2>
-      <p class="solo-viva">{t('Le bacchette suonano il ritmo scritto nella griglia.', 'The sticks play the beat written in the grid.')}</p>
-      <Batteria />
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
-
-    <section id="musica" aria-labelledby="t-musica">
-      <Foto id="musica" />
-      <h2 id="t-musica" tabindex="-1">{t('Musica', 'Music')}</h2>
-      <p>{t('Musica di sottofondo: quattro brani tranquilli, uno dopo l’altro.', 'Background music: four quiet tracks, one after the other.')}</p>
-      <div class="brani" role="group" aria-label={t('Genere', 'Genre')}>
-        {brani.map((b) => <button type="button" data-brano={b.id} aria-pressed="false"><b>{b.genere}</b><span lang="en">{b.titolo}</span></button>)}
-      </div>
-      <button type="button" class="tasto" data-musica aria-pressed="false"><span class="se-ferma">{t('Suona', 'Play')}</span><span class="se-suona">{t('Ferma', 'Stop')}</span></button>
-      <p role="status" data-guasto hidden>{t('Il brano non è disponibile. Riprovare più tardi.', 'This track is not available. Please try again later.')}</p>
-      <p class="crediti">{t('Musica di', 'Music by')} <a href="https://incompetech.com" {...fuori}>Kevin MacLeod</a>, {t('licenza', 'licensed under')} <a href="https://creativecommons.org/licenses/by/4.0/" {...fuori}>CC BY 4.0</a>. {t('Volume e formato modificati.', 'Volume and format changed.')}</p>
-      <Spotify />
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
-
-    <section id="contatti" aria-labelledby="t-contatti">
-      <Foto id="contatti" scritta />
-      <h2 id="t-contatti" tabindex="-1">{t('Contatti', 'Contact')}</h2>
-      <ul class="canali" role="list">{contatti.map((c) => <li><a href={c.href} target="_blank" rel="me noopener"><i aria-hidden="true" set:html={icone[c.nome]} /><b>{c.nome}</b><span>{c.testo}</span></a></li>)}</ul>
-      <p>{t('Il codice di questo sito è su', 'The code for this site is on')} <a href="https://github.com/Lorenzo-Zuin/its-a-me-lorenzo" {...fuori}>GitHub</a>.</p>
-      <a class="chiudi" href="#">{chiudi}</a>
-    </section>
-  </main>
-
-  <script type="application/json" id="dati" set:html={JSON.stringify(dati).replace(/</g, '\\u003c')} is:inline></script>
-  <script>
-    import '@/giochi/giochi';
-    import { cedi } from '@/scrivania/ripiego';
-    if (document.documentElement.classList.contains('viva')) import('@/scrivania/scrivania').catch((e) => { console.warn(e); cedi('file', true); });
-  </script>
-</Base>
-
-<style is:global>
-  /*
-   * Due pagine in una. Senza 3D: la foto della scrivania e sotto i testi, uno dopo l'altro. Con il 3D (html.viva): la scena
-   * occupa lo schermo e ogni testo è un pannello.
-   * Strati: 0 scena, 1 schermi, 2 barra ed elenco, 3 pannelli, 4 un sito a tutto schermo.
-   * Raggi: i comandi sono pillole, i pannelli 18px, ciò che sta dentro un pannello 12px.
-   * Un solo colore di accento, il corallo del logo: il tasto principale e la voce aperta.
-   */
-
-  /* Al passaggio gli strati si aprono, alla pressione si chiudono. */
-  .casa:is(:hover, :focus-visible) .marchio use { transition: transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  .casa:is(:hover, :focus-visible) .dietro { transform: rotate(-9deg); } .casa:is(:hover, :focus-visible) .centro { transform: rotate(9deg); }
-  .casa:active .marchio :is(.dietro, .centro) { transform: rotate(0deg); transition-duration: 0.12s; }
-  /* In attesa la serratura gira a scatti: prima il centro, poi il dietro. */
-  .gira .centro { animation: scatto-centro 1.9s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
-  .gira .dietro { animation: scatto-dietro 1.9s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
-  @keyframes scatto-centro { 0%, 6% { transform: rotate(4deg); } 48%, 100% { transform: rotate(364deg); } }
-  @keyframes scatto-dietro { 0%, 28% { transform: rotate(-4deg); } 72%, 100% { transform: rotate(-364deg); } }
-
-
-  .scena { position: relative; }
-  .scena img { display: block; width: 100%; height: auto; }
-  #scena, .attesa, .cartello, .astro, .radiografia, .avviso, .strumento, .tappe, .chiudi, .solo-viva, .solo-viva-riga, .luce, .schermi, .viva .scena picture { display: none; }
-  html:not(.viva) :is(.solo-viva, .solo-viva-riga) { display: none; }
-  .barra { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem var(--bordo); background: var(--notte); }
-  .chi { display: flex; align-items: center; gap: 0.9rem; }
-  .casa { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--raggio); }
-  .casa .marchio { width: 40px; height: 40px; }
-  .comandi-barra { flex: none; display: flex; align-items: center; gap: 0.15rem; }
-  /* Il passaggio fra la scrivania e le carte. Quando le carte non sono una scelta, il tasto per il 3D è nell'avviso. */
-  .vista { display: none; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; white-space: nowrap; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.2s; }
-  .viva .verso-carte, html[data-ferma='scelta']:not(.viva) .verso-scrivania { display: flex; }
-  .vista:hover { background: var(--comando-su); }
-  .vista:active { scale: 0.95; }
-  .vista svg { display: block; width: 20px; height: 20px; }
-  .lingue { display: flex; gap: 0.15rem; }
-  .lingue a { display: grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 999px; color: var(--comando-testo); font-weight: 500; text-decoration: none; transition: background-color 0.2s, scale 0.35s var(--molla); }
-  .lingue a:hover, .lingue a[aria-current] { background: var(--comando-su); }
-  .lingue a:active { scale: 0.95; }
-  .avviso { display: none; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.2rem; padding: 1.2rem var(--bordo) 0.4rem; }
-  html[data-ferma]:not(.viva, [data-ferma='scelta']) .avviso { display: flex; }
-  .avviso p, html[data-ferma='assente'] .avviso button { display: none; }
-  html[data-ferma='movimento'] .avviso [data-per='movimento'],
-  html[data-ferma='lenta'] .avviso [data-per='lenta'],
-  html[data-ferma='arrivata'] .avviso [data-per='arrivata'],
-  html[data-ferma='scheda'] .avviso [data-per='scheda'],
-  html[data-ferma='file'] .avviso [data-per='file'],
-  html[data-ferma='assente'] .avviso [data-per='assente'] { display: block; }
-  .indice { padding: 0 var(--bordo); }
-  .voci { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
-  .voci a { display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color 0.2s, color 0.2s, scale 0.35s var(--molla); }
-  .voci a:hover { background: var(--comando-su); }
-  .voci a:active { scale: 0.95; }
-  main { padding: 1.5rem var(--bordo) 4rem; }
-  /* Senza 3D: una griglia di tre colonne, con in cima a ogni riquadro la foto del suo oggetto. L'ultimo, i contatti, prende la riga intera. */
-  html:not(.viva) main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1rem; max-width: 104rem; margin-inline: auto; }
-  main > section { --testo: var(--scritto); --fondo: var(--foglio); position: relative; display: grid; gap: 1rem; justify-items: start; min-width: 0; padding: clamp(1.4rem, 2.2vw, 2rem); border-radius: var(--pannello); background: var(--foglio); color: var(--scritto); }
-  main h2 { font-size: clamp(2.1rem, 2.9vw, 2.7rem); line-height: 1.04; padding-right: 5.5rem; color: var(--titolo); outline: none; }
-  main h2:focus-visible { outline: none; }
-  main p a { text-underline-offset: 0.2em; }
-  .viva .foto { display: none; }
-  html:not(.viva) main > section { --lato: clamp(1.4rem, 2.2vw, 2rem); display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; }
-  html:not(.viva) main h2 { padding-right: 0; }
-  html:not(.viva) main .azioni:has(> a:only-of-type):not(:has(> [data-copia-comando])) { margin-top: auto; }
-  .foto { display: block; width: calc(100% + 2 * var(--lato)); margin: calc(-1 * var(--lato)) calc(-1 * var(--lato)) 0.5rem; }
-  .foto img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; }
-  /* I Lego hanno poco testo: la loro foto è alta e riempie il riquadro. */
-  html:not(.viva) #lego .foto { position: relative; flex: 1 0 auto; } html:not(.viva) #lego .foto::before { content: ''; display: block; aspect-ratio: 8 / 5; } #lego .foto img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; object-position: 50% 74%; }
-  .azioni { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .schede { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .schede button { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--tenue); color: var(--scritto); font-weight: 500; cursor: pointer; transition: background-color 0.2s, scale 0.35s var(--molla); }
-  .schede button:hover { background: var(--tenue-su); }
-  .schede button:active { scale: 0.95; }
-  .schede button[aria-selected='true'] { background: var(--titolo); color: var(--foglio); }
-  /* Tre schede unite: il fondo scuro scivola su quella scelta. */
-  .viva .schede.unite.solo-viva { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; width: 100%; border-radius: 999px; background: var(--tenue); }
-  .unite::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(100% / 3); border-radius: 999px; background: var(--titolo); transform: translateX(calc(var(--quale, 0) * 100%)); transition: transform 0.55s var(--esce); }
-  .unite button { position: relative; padding: 0 0.4rem; background: transparent; white-space: nowrap; transition: color 0.3s; }
-  .unite button:is(:hover, [aria-selected='true']) { background: transparent; }
-  .unite button:not([aria-selected='true']):hover { color: var(--sobrio); }
-  .parti { display: grid; gap: 1.4rem; width: 100%; }
-  .parti > div { display: grid; gap: 0.5rem; align-content: start; }
-  .parti h3 { font-size: 1.25rem; color: var(--titolo); }
-  .viva .parti > div { grid-area: 1 / 1; gap: 0.7rem; visibility: hidden; opacity: 0; transition: opacity 0.18s, visibility 0s 0.18s; }
-  .viva .parti > .su { visibility: visible; opacity: 1; transition: opacity 0.45s 0.18s, visibility 0s; }
-  .viva .parti h3 { display: none; }
-  .viva .parti p:first-of-type { font-size: 1.25rem; line-height: 1.42; text-wrap: pretty; }
-  .viva .parti .nota { color: var(--sobrio); text-wrap: pretty; }
-  .ingredienti h3 span[lang] { font: 600 clamp(2.4rem, 3.4vw, 3.2rem)/1.15 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, sans-serif; letter-spacing: 0; white-space: nowrap; }
-  .viva .ingredienti h3 { display: block; }
-  /* Con il 3D il nome dell'ingrediente è già sulla sua scheda; senza, sta accanto agli ideogrammi. */
-  .viva .lettura { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  html:not(.viva) .ingredienti { gap: 0.9rem; } html:not(.viva) .ingredienti > div { gap: 0.15rem; }
-  html:not(.viva) .ingredienti h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; } html:not(.viva) .ingredienti h3 span[lang] { font-size: 1.5rem; }
-  @media (min-width: 46rem) {
-    html:not(.viva) #contatti { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; gap: 1rem 2.5rem; }
-    html:not(.viva) #contatti .foto { grid-row: 1 / 5; width: calc(100% + var(--lato)); height: calc(100% + 2 * var(--lato)); margin: calc(-1 * var(--lato)) 0 calc(-1 * var(--lato)) calc(-1 * var(--lato)); }
-    html:not(.viva) #contatti .foto img { height: 100%; object-fit: cover; }
-    html:not(.viva) #contatti h2 { align-self: end; }
-  }
-  .descrizione { min-height: 4.5em; }
-  .comando { width: 100%; padding: 0.85rem 0.95rem; border-radius: var(--raggio); background: var(--tenue); font: 500 0.9375rem/1.5 ui-monospace, 'SF Mono', Menlo, monospace; overflow-wrap: anywhere; }
-  main .batteria { width: 100%; padding: 1.1rem; }
-  main .batteria h3 { display: none; }
-  main .batteria .colpi button { height: clamp(34px, 3.4vw, 46px); }
-  main .batteria .piano { background: var(--b-quarto); color: var(--b-testo); }
-  .brani { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
-  .brani button { display: grid; gap: 0.1rem; min-height: 60px; padding: 0.6rem 0.9rem; border: 0; border-radius: var(--raggio); background: var(--tenue); color: var(--scritto); text-align: left; cursor: pointer; transition: background-color 0.2s, scale 0.35s var(--molla); }
-  .brani button:hover { background: var(--tenue-su); } .brani button:active { scale: 0.97; }
-  .brani button[aria-pressed='true'] { background: var(--titolo); color: var(--foglio); }
-  .brani b { font-weight: 600; } .brani span { font-size: 0.9375rem; }
-  .brani [data-attesa] span { animation: attende 0.7s ease-in-out infinite alternate; }
-  @keyframes attende { to { opacity: 0.45; } }
-  @media (prefers-reduced-motion: reduce) { .brani [data-attesa] span { animation: none; } }
-  .crediti { font-size: 0.9375rem; }
-  [data-musica][aria-pressed='true'] .se-ferma, [data-musica][aria-pressed='false'] .se-suona { display: none; }
-  /* Due scritte nello stesso posto: il tasto non cambia misura. */
-  .doppio { display: grid; }
-  .doppio span { grid-area: 1 / 1; }
-  [data-lego]:not([data-smontato]) .se-smontato, [data-lego][data-smontato] .se-intero { visibility: hidden; }
-  .canali { display: grid; gap: 0.5rem; width: 100%; margin: 0; padding: 0; list-style: none; }
-  .canali a { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.9rem; padding: 0.8rem 1rem; border-radius: var(--raggio); background: var(--tenue); color: var(--scritto); line-height: 1.25; text-decoration: none; transition: background-color 0.2s, scale 0.35s var(--molla); }
-  .canali a:hover { background: var(--tenue-su); }
-  .canali a:active { scale: 0.98; }
-  .canali i { grid-row: span 2; color: var(--titolo); }
-  .canali svg { display: block; width: 34px; height: 34px; }
-  .canali b { font-size: 1.1875rem; font-weight: 600; color: var(--titolo); }
-
-  /* ---- Con il 3D ---- */
-  .viva, .viva body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  .viva body { background: var(--davanti); }
-  .viva[data-ora='sera'] body { background: var(--notte); }
-  .viva .scena { position: fixed; inset: 0; }
-  .viva #scena { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  .pronta #scena { opacity: 1; }
-  .scena h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .viva .attesa { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity 0.35s; }
-  .attesa .marchio { width: 5.5rem; height: 5.5rem; }
-  .pronta .attesa { opacity: 0; }
-  .pronta .attesa .marchio :is(.centro, .dietro) { animation: none; }
-  .viva .cartello { position: absolute; top: 0; left: 0; display: block; padding: 0.45rem 0.95rem; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
-  .viva .cartello.su { opacity: 1; }
-  .viva .cartello.parla { opacity: 1; background: var(--accento); color: var(--notte); font-weight: 600; }
-  /* Il nome di una costellazione o di un pianeta, sul cielo. */
-  .viva .astro { position: absolute; top: 0; left: 0; display: block; color: #cfeaff; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.4s; text-shadow: 0 0 0.6em rgb(4 16 36 / 0.9); }
-  .viva .astro.su { opacity: 1; }
-  /* Che cosa c'è sotto la lente: nome, triangoli, come è fatto. */
-  .viva .radiografia { position: absolute; top: 0; left: 0; display: block; padding: 0.55rem 1rem 0.65rem; border-radius: var(--raggio); background: var(--notte); color: var(--spento); font-size: 0.9375rem; line-height: 1.35; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
-  .viva .radiografia.su { opacity: 1; } .radiografia b { color: var(--comando-testo); font-weight: 600; }
-  .lente #scena { cursor: none !important; } .lente .cartello { visibility: hidden !important; }
-  .viva .avviso { position: fixed; z-index: 4; bottom: calc(72px + 1rem + env(safe-area-inset-bottom)); left: 50%; display: block; width: max-content; max-width: min(34rem, calc(100% - 2rem)); padding: 0.7rem 1.2rem; border-radius: var(--pannello); background: var(--notte); color: var(--comando-testo); line-height: 1.35; text-align: center; text-wrap: balance; pointer-events: none; visibility: hidden; opacity: 0; translate: -50% 1rem; transition: opacity 0.3s, translate 0.5s var(--esce), visibility 0s 0.4s; }
-  .viva .avviso.su { visibility: visible; opacity: 1; translate: -50% 0; transition: opacity 0.3s, translate 0.6s var(--esce), visibility 0s; }
-
-  /* I segreti: un riquadro sopra la barra. */
-  .segreti { box-sizing: border-box; inset: auto 1.25rem calc(72px + 0.75rem) auto; width: min(26rem, calc(100vw - 1.5rem)); max-height: calc(100svh - 72px - 1.5rem); margin: 0; padding: 1.4rem; border: 0; border-radius: var(--pannello); background: var(--notte); color: var(--comando-testo); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; opacity: 0; translate: 0 1rem; transition: opacity 0.25s, translate 0.45s var(--esce), display 0.3s allow-discrete, overlay 0.3s allow-discrete; }
-  .segreti:popover-open { opacity: 1; translate: 0 0; }
-  @starting-style { .segreti:popover-open { opacity: 0; translate: 0 1rem; } }
-  .segreti::backdrop { background: transparent; }
-  html:not(.viva) .segreti { display: none; }
-  .testa-segreti { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .segreti h2 { font-size: 1.75rem; line-height: 1.1; color: var(--comando-testo); } .segreti h2 span { color: var(--spento); font-weight: 500; }
-  .segreti .via { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--comando-su); color: var(--comando-testo); font-weight: 500; cursor: pointer; }
-  .segreti svg { display: block; width: 100%; margin: 0.4rem 0 0.2rem; overflow: visible; }
-  .segreti line { stroke: var(--spento); stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.45; }
-  .segreti circle { fill: var(--notte); stroke: var(--spento); stroke-width: 1.5; transition: fill 0.4s; }
-  .segreti circle[data-trovato] { fill: #ffe2a0; stroke: #ffe2a0; filter: drop-shadow(0 0 6px rgb(255 205 110 / 0.9)); }
-  .segreti > p { color: var(--spento); }
-  .segreti ul { display: grid; gap: 0.65rem; margin: 0.8rem 0 0; padding: 0; list-style: none; }
-  .segreti li { position: relative; display: grid; padding-left: 1.6rem; line-height: 1.35; }
-  .segreti li::before { content: ''; position: absolute; left: 0.1rem; top: 0.32em; width: 10px; height: 10px; border: 1.5px solid var(--spento); border-radius: 999px; box-sizing: border-box; }
-  .segreti li[data-trovato]::before { border-color: #ffe2a0; background: #ffe2a0; }
-  .segreti li b { font-weight: 600; } .segreti li:not([data-trovato]) b { display: none; } .segreti li span { color: var(--spento); } .segreti li:not([data-trovato]) span { color: var(--comando-testo); }
-  .segreti .tasto.sobrio { display: none; width: 100%; margin-top: 1.1rem; justify-content: center; color: var(--comando-testo); white-space: normal; } .segreti .tasto.sobrio:hover { background: var(--comando-su); }
-  .segreti .tasto[aria-pressed='true'] { background: var(--comando-testo); color: var(--notte); }
-
-  /* Il lancio del razzo: la rete disegnata, a che punto è e il tasto. */
-  .viva .lancio { display: grid !important; gap: 0.7rem; justify-items: start; width: 100%; padding: 1.1rem; border-radius: var(--raggio); background: var(--tenue); }
-  .lancio h3 { font-size: 1.25rem; color: var(--titolo); }
-  .lancio canvas { --piu: #1f7f94; --meno: #e0604c; display: block; width: 100%; height: 158px; color: var(--scritto); }
-  html[data-ora='sera'] .lancio canvas { --piu: #7fd3b5; --meno: #ff7a62; }
-  .lancio .pilota { min-height: 2.8em; font-variant-numeric: tabular-nums; }
-  .lancio .tasto:disabled { opacity: 0.55; cursor: default; }
-  .viva .solo-viva:not([hidden]) { display: block; }
-  .viva span.solo-viva:not([hidden]) { display: inline; }
-  .viva .solo-viva-riga { display: flex; }
-  .viva :is([data-guasto], [data-foto]) .se-risponde, section:not([data-foto]) .se-foto, section:not([data-guasto]) .guasto, section:not([data-attesa]) .carica { display: none !important; }
-  .viva .tasto.solo-viva:not([hidden]) { display: inline-flex; }
-
-  /* I siti veri, distesi sul vetro del portatile, del telefono e del tablet. */
-  .viva .schermi { position: fixed; inset: 0; z-index: 1; display: block; overflow: hidden; pointer-events: none; }
-  .schermo { position: absolute; top: 0; left: 0; overflow: hidden; transform-origin: 0 0; visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0s 0.2s; }
-  /* Già aperto ma non ancora visibile: il browser disegna la pagina, così quando compare non lampeggia. */
-  .schermo.disegna { visibility: visible; opacity: 0.004; }
-  .grande .schermo { background: var(--notte); }
-  .grande [data-schermo='tovagliolo'] { background: #ffb9cc; }
-  .schermo.su, .schermo.su.disegna { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.28s, visibility 0s; }
-  .schermo iframe { display: block; width: 100%; height: 100%; border: 0; zoom: var(--nitida, 1); }
-  .schermo iframe[hidden] { display: none; }
-  /* Entrati con la rotella, la rotella resta della scrivania finché il puntatore non si sposta. */
-  .rotella .schermo::after { content: ''; position: absolute; inset: 0; }
-  .telo { position: absolute; inset: 0; display: grid; place-items: center; background: var(--davanti); opacity: 0; pointer-events: none; transition: opacity 0.35s; }
-  .telo .marchio { width: 84px; height: 84px; transform: scale(calc(var(--raddrizza, 1) * var(--scala, 1)), var(--scala, 1)); }
-  .schermo:not(.coperto) .telo .marchio use { animation-play-state: paused; }
-  .coperto .telo { opacity: 1; transition: opacity 0.16s; }
-  .legami { position: absolute; top: 0; left: 0; width: 1100px; height: 700px; transform-origin: 0 0; visibility: hidden; }
-  .legami.su { visibility: visible; }
-  .legami a { position: absolute; pointer-events: auto; border-radius: 18px; transition: background-color 0.15s; }
-  .legami a:hover { background: rgb(20 105 125 / 0.13); }
-  .legami a:active { background: rgb(20 105 125 / 0.24); }
-  .schermi.grande { z-index: 4; }
-  .cornice { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 0.7rem; min-height: 60px; padding: max(0.35rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.35rem max(0.9rem, env(safe-area-inset-left)); background: var(--notte); color: var(--comando-testo); translate: 0 -101%; visibility: hidden; transition: translate 0.45s var(--esce), visibility 0s 0.45s; }
-  .grande .cornice { translate: 0 0; visibility: visible; pointer-events: auto; transition: translate 0.6s var(--esce) 0.15s, visibility 0s; }
-  .cornice .marchio { flex: none; width: 34px; height: 34px; }
-  .cornice b { flex: 1; min-width: 0; overflow: hidden; font-size: 1.0625rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-  .cornice :is(a, button) { display: flex; align-items: center; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 0.2s, scale 0.35s var(--molla); }
-  .cornice a { color: var(--comando-testo); }
-  .cornice i { display: none; font-style: normal; }
-  .cornice a:hover { background: var(--comando-su); }
-  .cornice button { background: var(--accento); color: var(--notte); font-weight: 600; }
-  .cornice button:hover { background: #ff866f; }
-  .cornice :is(a, button):active { scale: 0.96; }
-  .cornice :focus-visible { outline-offset: -5px; }
-  .cornice button:focus-visible { outline-color: var(--notte); }
-
-  .viva .comandi-barra .lingue { margin: 0 0 0 0.6rem; }
-  .viva .comandi-barra .musica { position: static; border-radius: 999px; font-weight: 500; }
-  .luce svg { display: block; width: 20px; height: 20px; }
-  html[data-ora='sera'] .luna, html[data-ora='giorno'] .sole, html[data-buio] .sole, html:not([data-buio]) .chiave { display: none; }
-  .viva .luce { display: flex; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; cursor: pointer; transition: scale 0.35s var(--molla), background-color 0.2s; }
-  .viva .strumento { display: flex; align-items: center; gap: 0.55rem; min-height: 48px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--comando); color: var(--comando-testo); font-weight: 500; cursor: pointer; white-space: nowrap; transition: scale 0.35s var(--molla), background-color 0.2s; }
-  .strumento svg { display: block; width: 20px; height: 20px; } .strumento b { font-weight: 500; font-variant-numeric: tabular-nums; }
-  .viva .strumento:hover { background: var(--comando-su); } .viva .strumento:active { scale: 0.95; }
-  .viva .strumento[aria-pressed='true'] { background: var(--comando-testo); color: var(--notte); }
-  html[data-tutti] .stelle { color: #ffe2a0; }
-  /* Il contatore compare con il primo segreto, i raggi X quando sono trovati tutti. */
-  html:not([data-qualcuno]) .strumento.stelle, html:not([data-tutti]) .strumento.raggi, html:not([data-tutti]) .segreti .tasto.raggi-qui { display: none; }
-  .viva .luce:hover { background: var(--comando-su); }
-  .viva .luce:active { scale: 0.95; }
-
-  .viva .barra { touch-action: none; position: fixed; z-index: 2; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 72px; padding: 0.6rem max(1.25rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) 1.25rem; background: var(--notte); color: var(--comando-testo); transition: opacity 0.35s, translate 0.5s var(--esce); }
-  /* Non del tutto opaca: sopra una tela WebGL un piano opaco in basso fa sparire la stessa fascia in alto, in alcuni Chromium. */
-  .pronta .barra { opacity: 0.999; }
-  .barra p { display: grid; font-size: 1rem; line-height: 1.3; font-weight: 400; }
-  .barra p b { font-size: 1.125rem; font-weight: 600; line-height: 1.2; }
-  .barra p span { color: var(--spento); }
-  .viva .barra .dove { display: none; }
-  @media (max-width: 30rem) { .barra p { font-size: 0.875rem; } .barra p b { font-size: 1rem; } .chi { gap: 0.6rem; } }
-  /* L'elenco degli oggetti: fuori vista finché non ci si arriva con la tastiera. */
-  .viva .indice { position: fixed; z-index: 2; left: 0.75rem; bottom: calc(72px + 0.75rem); max-width: calc(100% - 1.5rem); padding: 0.4rem; border-radius: 999px; background: var(--notte); opacity: 0; pointer-events: none; }
-  .viva.tasti .indice:focus-within { opacity: 1; pointer-events: auto; }
-  .viva .voci { flex-wrap: nowrap; gap: 0.15rem; margin: 0; overflow-x: auto; scrollbar-width: none; }
-  .viva .voci a { padding: 0 0.9rem; background: transparent; }
-  .viva .voci a:hover { background: var(--comando-su); }
-  .viva .voci button { min-height: 44px; padding: 0 0.9rem; border: 0; border-radius: 999px; background: transparent; color: var(--comando-testo); font-weight: 500; white-space: nowrap; cursor: pointer; } .viva .voci button:focus-visible { outline-offset: -4px; }
-  .viva .voci a:focus-visible { outline-offset: -4px; }
-  .viva .voci a[aria-current] { background: var(--accento); color: var(--notte); font-weight: 600; }
-  .viva:not(.pronta) :is(.barra, .indice) { opacity: 0; }
-
-  .viva main { display: contents; }
-  .viva main > section { position: fixed; z-index: 3; top: 0.75rem; right: 0.75rem; bottom: auto; width: min(26rem, 34vw); max-height: calc(100% - 72px - 1.5rem); align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; visibility: hidden; opacity: 0; translate: 2.5rem 0; transition: translate 0.5s var(--esce), opacity 0.3s, visibility 0s 0.4s; }
-  .viva main > section.larga { width: min(33rem, 42vw); }
-  .viva main > section.aperto { visibility: visible; opacity: 0.999; translate: 0 0; transition: translate 0.65s var(--esce) 0.15s, opacity 0.35s 0.15s, visibility 0s; }
-  .viva .chiudi { position: absolute; top: clamp(1.15rem, 1.9vw, 1.7rem); right: clamp(0.9rem, 1.5vw, 1.4rem); display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 999px; background: var(--tenue); color: var(--scritto); font-weight: 500; text-decoration: none; }
-  .viva .chiudi:hover { background: var(--tenue-su); }
-  /* Sotto un sito a tutto schermo il resto della pagina non si vede e non si tocca. */
-  .viva.grande :is(.barra, .indice), .viva.grande main > section { visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0s 0.2s; }
-
-  @media (max-width: 999px) and (max-aspect-ratio: 5/4) {
-    .viva .barra { gap: 0.5rem; padding: 0.6rem 0.6rem max(0.7rem, env(safe-area-inset-bottom)) 0.9rem; }
-    .viva .chi { min-width: 0; gap: 0.6rem; }
-    .viva .casa { width: 44px; height: 44px; margin-left: -4px; }
-    .viva .barra p { font-size: 0.875rem; }
-    .viva .barra p b { font-size: 1rem; }
-    /* Resta solo l'altra lingua: quella da scegliere. */
-    .viva .lingue a[aria-current] { display: none; }
-    .aperta .barra { opacity: 0; translate: 0 100%; pointer-events: none; }
-    /* L'avviso sta sopra le tappe; con un pannello aperto, che viene dal basso, passa in alto. */
-    .viva .avviso { bottom: calc(72px + 2.4rem + env(safe-area-inset-bottom)); } .aperta .avviso { top: max(1rem, env(safe-area-inset-top)); bottom: auto; }
-    /* Le tre tappe della scrivania: il segno chiaro scorre insieme alla vista. */
-    .viva .tappe { position: absolute; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom) + 0.9rem); display: flex; gap: 12px; margin: 0; translate: -50% 0; pointer-events: none; transition: opacity 0.3s; }
-    .tappe i { width: 8px; height: 8px; border-radius: 999px; background: rgb(3 20 42 / 0.32); }
-    .viva[data-ora='sera'] .tappe i { background: rgb(255 255 255 / 0.28); }
-    .tappe::after { content: ''; position: absolute; inset: 0 auto 0 -6px; width: 20px; border-radius: 999px; background: var(--notte); transform: translateX(calc(var(--dove, 1) * 20px)); }
-    .viva[data-ora='sera'] .tappe::after { background: var(--comando-testo); }
-    :is(.aperta, .viva:not(.pronta)) .tappe { opacity: 0; }
-    /* Il pannello si tira giù per chiuderlo. */
-    .viva main > section::before { content: ''; position: absolute; top: 0.5rem; left: 50%; width: 36px; height: 4px; border-radius: 999px; background: currentColor; opacity: 0.28; translate: -50% 0; }
-    .viva main > section { touch-action: pan-y pinch-zoom; }
-    .viva main > section.larga { width: auto; }
-    .viva main > section { inset: auto 0 0; width: auto; max-height: 56svh; padding: 1.3rem 1.1rem max(1.3rem, env(safe-area-inset-bottom)); border-radius: var(--pannello) var(--pannello) 0 0; gap: 0.8rem; translate: 0 100%; }
-    .viva main h2 { font-size: clamp(1.9rem, 8.6vw, 2.5rem); padding-right: 6rem; line-height: 1.1; }
-    .viva .chiudi { top: 1.05rem; right: 0.9rem; }
-    .cornice { padding-inline: 0.9rem 0.6rem; }
-    .cornice a span { display: none; }
-    .cornice i { display: inline; }
-  }
-  /* Sotto i 700 pixel anche «Musica» perde la scritta: restano icone uguali. */
-  @media (max-width: 699px) and (max-aspect-ratio: 5/4) {
-    .viva :is(.luce, .vista) { padding: 0; width: 44px; min-height: 44px; justify-content: center; }
-    .viva :is(.luce, .vista) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .viva .raggi { display: none; } .segreti .tasto.raggi-qui { display: inline-flex; } .viva .stelle { gap: 0; width: 44px; min-height: 44px; padding: 0; justify-content: center; } .stelle b { display: none; }
-    .segreti li, .segreti > p { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } .segreti svg { width: 80%; margin-inline: auto; }
-    .segreti { padding: 1.1rem 1.2rem; inset: auto 0.75rem calc(72px + 0.75rem + env(safe-area-inset-bottom)); width: auto; }
-    .viva .comandi-barra { gap: 0; } .viva .comandi-barra .musica { min-width: 44px; min-height: 44px; padding: 0; } .viva .comandi-barra .lingue { margin: 0; }
-  }
-  /* Sui telefoni stretti il nome lascia il posto ai comandi, che sono uno in più quando c'è il contatore dei segreti. */
-  @media (max-width: 24rem) { .viva .chi p > span { display: none; } .viva .chi p { flex: 0 1 auto; min-width: 0; } }
-  @media (max-width: 27rem) { .viva[data-qualcuno] .chi p > span { display: none; } }
-  @media (max-width: 22rem) { .viva .in-ascolto, .viva[data-qualcuno] .chi p { display: none; } }
-  @media (max-width: 30rem) { html:not(.viva) .barra { gap: 0.5rem; } html:not(.viva) .vista { padding: 0 0.7rem; } html[data-ferma='scelta']:not(.viva) :is(.vista i, .barra .dove) { display: none; } }
-  @media (max-width: 30rem) { html[data-ferma='scelta']:not(.viva) .lingue a[aria-current] { display: none; } }
-  @media (max-width: 24rem) { html[data-ferma='scelta']:not(.viva) .barra p > span { display: none; } }
-  /* Telefono di traverso: due comandi perdono la scritta, così c'è posto per il brano in ascolto. */
-  @media (max-width: 999px) and (min-aspect-ratio: 5/4) {
-    .viva :is(.luce, .raggi, .vista) { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
-    .viva :is(.luce, .raggi, .vista) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  }
-  @media (max-height: 48rem) { .segreti svg { width: 72%; margin-inline: auto; } .segreti li { font-size: 0.9375rem; } .segreti ul { gap: 0.5rem; } }
-  @media (max-height: 30rem) { .segreti svg { display: none; } }
-  @media (max-width: 999px) and (min-aspect-ratio: 5/4) { .viva .barra { min-height: 56px; padding-block: 0.25rem max(0.25rem, env(safe-area-inset-bottom)); } .viva .indice { bottom: calc(56px + 0.5rem); } .viva .barra p { font-size: 1rem; } .viva main > section { max-height: calc(100% - 56px - 1.5rem); top: 0.75rem; width: min(24rem, 46vw); padding-block: 1.1rem; gap: 0.7rem; } .viva main > section p { font-size: 1rem; line-height: 1.4; } }
-  @media (prefers-reduced-motion: reduce) { .marchio use { animation: none !important; } }
-</style>
+<script type="application/json" id="dati" set:html={JSON.stringify(dati).replace(/</g, '\\u003c')} is:inline></script>

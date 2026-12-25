@@ -31,7 +31,7 @@ export class Officina {
   notte = 0;
 
   constructor(private palco: Palco, ombre: Ombre, voci: Voce[], suona: (nome: string, alto?: number, forte?: number) => void, private sveglia: () => void, private riparata: () => void) {
-    const giochi = voci.filter((v) => v.id === 'seasick' || v.id === 'laguna'), B = palco.modello.scatole, fermi: [Terna, Terna][] = [...['tazza', 'portatile', 'portatile_schermo', 'tavoletta', 'telefono', 'mazzo', 'ciotola', 'tovagliolo', 'quaderno', 'biglietti', 'stereo', 'rullante', 'sciolti', 'torii_1', 'torii_2', 'torii_5'].map((n) => B[n]!), [[0.029, 0.326, -0.47], [0.311, 0.35, -0.378]], [[0.74, 0, -0.215], [0.9, 0.15, -0.035]], [[0.53, 0, -0.355], [0.705, 0.02, -0.18]], [[0.575, 0, -0.265], [0.595, 0.37, -0.245]], ...giochi.flatMap((v) => v.scatole), [[POSTO[0] - 0.034, 0, POSTO[2] - 0.034], [POSTO[0] + 0.034, 0.058, POSTO[2] + 0.034]]];
+    const giochi = voci.filter((v) => v.id === 'seasick' || v.id === 'ocio'), B = palco.modello.scatole, fermi: [Terna, Terna][] = [...['tazza', 'portatile', 'portatile_schermo', 'tavoletta', 'telefono', 'mazzo', 'ciotola', 'tovagliolo', 'quaderno', 'biglietti', 'stereo', 'rullante', 'sciolti', 'torii_1', 'torii_2', 'torii_5'].map((n) => B[n]!), [[0.029, 0.326, -0.47], [0.311, 0.35, -0.378]], [[0.74, 0, -0.215], [0.9, 0.15, -0.035]], [[0.53, 0, -0.355], [0.705, 0.02, -0.18]], [[0.575, 0, -0.265], [0.595, 0.37, -0.245]], ...giochi.flatMap((v) => v.scatole), [[POSTO[0] - 0.034, 0, POSTO[2] - 0.034], [POSTO[0] + 0.034, 0.058, POSTO[2] + 0.034]]];
     const { pezzi } = palco, G = (this.grani = new Grani(palco)), lego = voci.find((v) => v.id === 'lego') as Lego;
     this.globo = new Globo(palco, ombre, G, fermi, suona, () => this.aggiustata());
     this.dadi = new Dadi(palco, ombre, fermi, suona, (a, b) => { this.uscita = { testo: a === b ? t(`Doppio ${a}`, `Double ${a}`) : `${a} + ${b} = ${a + b}`, fino: this.ora + 3.2 }; if (a === b) trova('doppio', t(`${a} e ${a}: capita una volta su sei.`, `${a} and ${a}: it happens one time in six.`)); });
@@ -64,8 +64,8 @@ export class Officina {
       uno(t('Taccuino', 'Notebook'), 'quaderno'), uno(t('Penna', 'Pen'), 'penna'), uno('Ramen', 'ciotola', 'brodo', 'uovo', 'chashu', 'naruto', 'nori', 'negi', 'hashi'), uno(t('Biglietti da visita', 'Business cards'), 'biglietti', 'biglietto'), uno(t('Mensola', 'Shelf'), 'mensola'), uno(t('Razzo', 'Rocket'), 'razzo'), uno('Torii', 'torii'), uno(t('Tazza', 'Mug'), 'tazza'), uno(t('Lampada', 'Lamp'), 'lampada', 'globo'), uno(t('Pianta', 'Plant'), 'pianta'), uno(t('Tappetino', 'Desk mat'), 'tappeto'),
       { nome: t('Il mio logo', 'My logo'), pezzi: ['dietro', 'centro', 'davanti', 'nome'].map((n) => P[`segno_${n}`]!), scatole: [], get viva() { return t('Estruso dal disegno vettoriale, ombre calcolate adesso', 'Extruded from the vector drawing, shadows computed live'); } },
       { nome: t('Dadi', 'Dice'), pezzi: dadi.dadi.map((d) => d.m), get scatole() { return dadi.dadi.map(({ c }) => [[c.p.x - 0.01, c.p.y - 0.01, c.p.z - 0.01], [c.p.x + 0.01, c.p.y + 0.01, c.p.z + 0.01]] as [Terna, Terna]); }, viva },
-      { nome: t('Papera di Ammiragli allo sbaraglio', 'Duck from Ammiragli allo sbaraglio'), pezzi: papera.sagoma, scatole: papera.scatole, viva },
-      { nome: t('Bottiglia di Laguna di notte', 'Bottle from Laguna di notte'), pezzi: bottiglia.sagoma, scatole: bottiglia.scatole, viva },
+      { nome: t('Papera di Seasick', 'Duck from Seasick'), pezzi: papera.sagoma, scatole: papera.scatole, viva },
+      { nome: t('Bottiglia di Ocio', 'Bottle from Ocio'), pezzi: bottiglia.sagoma, scatole: bottiglia.scatole, viva },
       { nome: t('Pomodori', 'Tomatoes'), pezzi: orto.pezzi, get scatole() { return [[[POSTO[0] - 0.04, 0, POSTO[2] - 0.04], [POSTO[0] + 0.04, orto.cima[1], POSTO[2] + 0.04]]] as [Terna, Terna][]; }, viva },
       { nome: t('Tavolo', 'Desk'), pezzi: [P.piano!], scatole: [B.piano!] },
     ];
