@@ -131,14 +131,13 @@ const inMano = (nome: string) => mano.querySelector<HTMLElement>(`[data-carta="$
 /** Una molla che parte da ferma, da 0 a 1 nel tempo di un volo. */
 const arriva = (t: number, frena: number, oscilla: number) => 1 - Math.exp(-frena * t) * (Math.cos(oscilla * t) + (frena / oscilla) * Math.sin(oscilla * t));
 
-/** Il volo di una carta fra la mano in basso e il suo posto, con un giro completo. La misura si prende una volta, alla partenza. */
-function vola(s: HTMLElement, verso: 'posto' | 'mano') {
-  const el = alPosto(s), da = inMano(s.dataset.scena!); if (!el || !da || calmo.matches || !larga.matches) return null;
-  const carta = el.closest<HTMLElement>('[data-carta]')!, posto = el.closest<HTMLElement>('.posto')!, a = posto.getBoundingClientRect(), b = da.getBoundingClientRect(); if (!b.width) return null;
+/** Il volo di una carta dalla mano in basso al suo posto, con un giro completo. La misura si prende una volta, alla partenza. */
+function vola(s: HTMLElement) {
+  const el = alPosto(s), da = inMano(s.dataset.scena!); if (!el || !da || calmo.matches || !larga.matches) return;
+  const carta = el.closest<HTMLElement>('[data-carta]')!, posto = el.closest<HTMLElement>('.posto')!, a = posto.getBoundingClientRect(), b = da.getBoundingClientRect(); if (!b.width) return;
   const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2, k = b.width / a.width, giri = x > 0 ? 360 : -360;
-  for (const v of [...el.getAnimations(), ...posto.getAnimations()]) if (v.id === 'volo') v.cancel();
+  for (const v of [...el.getAnimations(), ...posto.getAnimations(), ...da.getAnimations()]) if (v.id === 'volo') v.cancel();
   const quadro = (p: number, q: number, storta: number) => `translate3d(${(x * (1 - p)).toFixed(1)}px, ${(y * (1 - q)).toFixed(1)}px, 0) rotateZ(${storta.toFixed(1)}deg) scale(${(k + (1 - k) * p).toFixed(3)}) rotateY(${(giri * (1 - p)).toFixed(1)}deg)`;
-  if (verso === 'mano') return el.animate([{ transform: 'none' }, { transform: quadro(0, 0, 0) }], { duration: 420, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', id: 'volo' });
   // Sale più in fretta di quanto si sposti: la strada è un arco, e all'arrivo la carta supera appena il posto e torna.
   const passi = Array.from({ length: 49 }, (_, i) => { const t = i / 48, p = arriva(t, 7.6, 6.6); return { transform: quadro(p, arriva(t, 9.5, 6), Math.sign(x) * 13 * Math.sin(Math.PI * fra(p, 0, 1))) }; });
   passi[48] = { transform: 'none' };
@@ -147,7 +146,19 @@ function vola(s: HTMLElement, verso: 'posto' | 'mano') {
   // Appena arrivata la carta passa sotto la luce, una volta.
   posto.animate([{ '--luce': 100 }, { '--luce': -6, offset: 0.62 }, {}], { duration: 1500, delay: 260, easing: 'ease-in-out', id: 'volo' });
   void v.finished.then(() => { if (vive.get(carta)?.dritta()) delete carta.dataset.lato; if (s === corrente && !toccata) vive.get(carta)?.accenna(); }, () => {});
-  return v;
+}
+/**
+ * Il ritorno. Vola la carta della mano, non quella grande: la mano è ferma sullo schermo, mentre la carta grande scorre via con la sua sezione.
+ * Parte da dove la carta grande si trova in quel momento, anche a metà del volo di andata, e finisce nel suo posto a qualunque velocità di scorrimento.
+ */
+function torna(s: HTMLElement) {
+  const el = alPosto(s), a = inMano(s.dataset.scena!); if (!el || !a || calmo.matches || !larga.matches) return;
+  const carta = el.closest<HTMLElement>('[data-carta]')!, posto = el.closest<HTMLElement>('.posto')!, da = el.getBoundingClientRect();
+  for (const v of [...el.getAnimations(), ...posto.getAnimations(), ...a.getAnimations()]) if (v.id === 'volo') v.cancel();
+  if (vive.get(carta)?.dritta()) delete carta.dataset.lato;
+  const b = a.getBoundingClientRect(); if (!b.height) return;
+  const x = da.left + da.width / 2 - b.left - b.width / 2, y = da.top + da.height / 2 - b.top - b.height / 2;
+  a.animate([{ translate: `${x.toFixed(1)}px ${y.toFixed(1)}px`, scale: (da.height / b.height).toFixed(3), rotate: '0deg' }, {}], { duration: 460, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', id: 'volo' });
 }
 /** Dopo che una carta è stata girata una volta, l'accenno non serve più. */
 let toccata = false;
@@ -165,13 +176,10 @@ function scena(s: HTMLElement) {
   const prima = corrente; corrente = s;
   s.classList.add('vista', 'corrente');
   const nome = s.dataset.scena!, aperta = 'conMano' in s.dataset;
-  if (prima) {
-    const v = prima.dataset.conMano !== undefined && aperta ? vola(prima, 'mano') : null, via = () => { if (prima !== corrente) prima.classList.remove('corrente'); };
-    if (v) void v.finished.then(via, () => {}); else via();
-  }
+  if (prima) { if ('conMano' in prima.dataset) torna(prima); prima.classList.remove('corrente'); }
   radice.toggleAttribute('data-mano-aperta', aperta); mano.inert = !aperta;
   for (const a of mano.querySelectorAll('a')) if (a.dataset.carta === nome) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-  if (aperta) vola(s, 'posto');
+  if (aperta) vola(s);
 }
 const guarda = () => { const s = sezioni.filter((x) => x.getBoundingClientRect().top <= innerHeight / 2 + 1).at(-1) ?? sezioni[0]!; scena(s); };
 // La scena è la sezione che attraversa la metà dello schermo. Con `root: document` il margine vale anche dentro la cornice di un altro sito.

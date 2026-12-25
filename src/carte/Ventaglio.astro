@@ -12,10 +12,15 @@ const denti = (y: number, dentro: number) => Array.from({ length: DENTI * 2 + 1 
 const strappo = [0, 7, 13, 22, 30, 41, 49, 58, 66, 77, 85, 93, 100].map((x, i) => [x, STRAPPO + [0, 0.7, -0.3, 0.5, 1.1, 0.2, 0.8, -0.2, 0.6, 1.2, 0.3, 0.9, 0.1][i]!] as const);
 const sagoma = (p: (readonly [number, number])[]) => `polygon(${p.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(',')})`;
 const linguetta = sagoma([...denti(0, 0.9), ...[...strappo].reverse()]), corpo = sagoma([...strappo, ...denti(100, -0.9).reverse()]);
+/* La bustina ancora chiusa è intera e copre lo strappo: finché non si apre non si vede nessuna riga. */
+const chiusa = sagoma([...denti(0, 0.9), ...denti(100, -0.9).reverse()]);
+/* La parete di dietro, che si vede dall'apertura. */
+const dietro = sagoma([[0, STRAPPO - 0.5], [100, STRAPPO - 0.5], ...denti(100, -0.9).reverse()]);
 const stampa = `${lingua(l) === 'en' ? '/carte/en' : '/carte'}/bustina-m.webp`;
 ---
 
 <ul class:list={['ventaglio', { mazzo: bustina }]} role="list" data-ventaglio>
+  {bustina && <li class="bustina" role="presentation" aria-hidden="true"><span class="arrivo"><span class="scuoti"><span class="scende"><span class="parete" style={`clip-path:${dietro}`}></span></span></span></span></li>}
   {tutte.map((c, i) => { const p = i - (tutte.length - 1) / 2; return (
     <li style={`--i:${p};--n:${i};--q:${p * p};--g:${p * gradi}deg`}>
       <a href={`#${c.id}`} data-carta={c.id} data-genere={c.genere} data-tocca>
@@ -28,11 +33,29 @@ const stampa = `${lingua(l) === 'en' ? '/carte/en' : '/carte'}/bustina-m.webp`;
     </li>
   ); })}
   {bustina && (
-    <li class="bustina" role="presentation" aria-hidden="true"><span class="scuoti">
-      {[['corpo', corpo], ['linguetta', linguetta]].map(([nome, forma]) => <span class={nome} data-lamina="piena" style={`clip-path:${forma}`}><span class="lamina"></span><img src={stampa} width="756" height="1056" alt="" loading="lazy" decoding="sync" draggable="false" /></span>)}
-    </span></li>
+    <li class="bustina" role="presentation" aria-hidden="true"><span class="arrivo"><span class="scuoti">
+      {[['scende', corpo], ['resta', chiusa], ['strappata', linguetta]].map(([nome, forma]) => <span class={nome}><span class="foglio" data-lamina="piena" style={`clip-path:${forma}`}><span class="lamina"></span><img src={stampa} width="756" height="1056" alt="" loading="lazy" decoding="sync" draggable="false" /></span></span>)}
+    </span></span></li>
   )}
 </ul>
+{bustina && (
+  <script is:inline>
+    // La bustina parte quando la sua stampa e il dorso delle carte sono arrivati. Se tardano più di due secondi e mezzo le carte compaiono senza.
+    (function () {
+      var mazzo = document.currentScript.previousElementSibling, radice = document.documentElement;
+      mazzo.classList.add('attesa');
+      var parti = function () {
+        var tutte = [].slice.call(mazzo.querySelectorAll('img')), prime = tutte.filter(function (i) { return i.closest('.bustina, .retro'); });
+        tutte.forEach(function (i) { i.loading = 'eager'; });
+        var fine = function (senza) { if (!mazzo.classList.contains('attesa')) return; if (senza) mazzo.classList.add('senza'); mazzo.classList.remove('attesa'); };
+        var tardi = setTimeout(fine, 2500, true);
+        Promise.all(prime.map(function (i) { return i.decode(); })).then(function () { clearTimeout(tardi); fine(false); }, function () { clearTimeout(tardi); fine(true); });
+      };
+      // Con la scrivania le carte sono da parte: si comincia se e quando compaiono.
+      if (radice.classList.contains('viva')) addEventListener('carte', parti, { once: true }); else parti();
+    })();
+  </script>
+)}
 
 <style>
   .ventaglio { position: relative; margin: 0; padding: 0; list-style: none; width: 100%; height: calc(var(--l) * 1.4 + var(--l) * var(--giu) * 9); }
@@ -49,26 +72,42 @@ const stampa = `${lingua(l) === 'en' ? '/carte/en' : '/carte'}/bustina-m.webp`;
   /* Il posto della carta resta fermo mentre la carta sale: il puntatore non la perde. */
   a::after { content: ''; position: absolute; inset: 0 0 -12%; }
 
-  /* L'apertura: la bustina sale (0-0,5 s), trema, la linguetta si strappa (0,85 s), il corpo scende e le carte si aprono (1,1-2,2 s). */
+  /*
+   * L'apertura: la bustina sale (0-0,55 s) e trema; la linguetta si strappa da sinistra a destra (0,85-1,3 s) e vola via; la bustina scende lungo il
+   * suo asse e lascia le carte impilate (1,3-1,9 s); solo allora le carte si aprono (da 1,84 s). Impilate, le carte stanno tutte dentro la sagoma
+   * della bustina: hanno la stessa inclinazione, sono più piccole e il loro bordo è sotto lo strappo.
+   */
   @media (prefers-reduced-motion: no-preference) {
-    .mazzo li:not(.bustina) { animation: distribuisci 0.85s cubic-bezier(0.2, 0.9, 0.25, 1.08) calc(1.12s + var(--n) * 45ms) backwards; }
-    .mazzo a { animation: sali 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.12) backwards; }
-    .mazzo :global(.girevole) { animation: scopri 0.75s cubic-bezier(0.3, 0.7, 0.2, 1) calc(1.2s + var(--n) * 60ms) backwards; }
-    .bustina { display: block; left: 50%; top: 0; width: calc(var(--l) * 1.12); margin-left: calc(var(--l) * -0.56); translate: 0 -4%; rotate: -4deg; pointer-events: none; animation: sali 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.12) backwards, via 0s 1.75s forwards; }
+    .mazzo:not(.senza) {
+      li:not(.bustina) { animation: distribuisci 0.8s cubic-bezier(0.2, 0.9, 0.25, 1.08) calc(1.84s + var(--n) * 40ms) backwards; }
+      a, .arrivo { animation: sali 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.08) backwards; }
+      :global(.girevole) { animation: scopri 0.7s cubic-bezier(0.3, 0.7, 0.2, 1) calc(1.92s + var(--n) * 55ms) backwards; }
+      .bustina { display: block; left: 50%; top: 0; width: calc(var(--l) * 1.12); margin-left: calc(var(--l) * -0.56); translate: 0 -4%; rotate: -4deg; pointer-events: none; animation: via 0s 1.9s forwards; }
+    }
+    .mazzo.attesa, .mazzo.attesa :global(*) { animation-play-state: paused !important; }
     .bustina span { display: block; }
-    .scuoti { position: relative; aspect-ratio: 756 / 1056; animation: trema 0.42s ease-in-out 0.5s; }
-    .corpo, .linguetta { position: absolute; inset: 0; filter: drop-shadow(0 10px 14px rgb(0 20 14 / 0.4)); }
-    .bustina img { position: relative; display: block; width: 100%; height: auto; }
-    .linguetta { transform-origin: 100% 4%; animation: strappa 0.62s cubic-bezier(0.3, 0.1, 0.5, 1) 0.86s both; }
-    .corpo { animation: scendi 0.62s cubic-bezier(0.55, 0, 0.8, 0.5) 1.08s both; }
+    .scuoti { position: relative; aspect-ratio: 756 / 1056; animation: trema 0.38s ease-in-out 0.45s; }
+    .scende, .resta, .strappata, .foglio, .parete { position: absolute; inset: 0; }
+    .scende { animation: scendi 0.6s cubic-bezier(0.5, 0, 0.85, 0.6) 1.3s both; }
+    .bustina img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    /* L'ombra sta sotto la parete di dietro, quindi anche sotto le carte. */
+    .scende:has(.parete)::before { content: ''; position: absolute; inset: 9% 1% 1%; box-shadow: 0 14px 34px rgb(0 20 14 / 0.5); }
+    .parete { background: linear-gradient(#04262b, #0a3f47 16%, #0a3f47); }
+    /* Il gonfio della bustina: scura ai lati, un riflesso lungo, e l'ombra delle due saldature. */
+    .foglio::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 15 25 / 0.42), transparent 9%, rgb(255 255 255 / 0.13) 17%, transparent 28% 80%, rgb(0 15 25 / 0.2) 93%, rgb(0 15 25 / 0.45)), linear-gradient(transparent 7.2%, rgb(0 15 25 / 0.3) 7.4%, transparent 13% 86%, rgb(0 15 25 / 0.3) 92.6%, transparent 92.8%); }
+    /* Lo strappo è a --strappo: a destra la linguetta è ancora attaccata, a sinistra si alza girando attorno a quel punto. */
+    .resta, .strappata { animation: strappa 0.45s cubic-bezier(0.45, 0.05, 0.6, 1) 0.85s both; }
+    .resta { clip-path: inset(0 0 0 var(--strappo)); }
+    .strappata { clip-path: inset(-5% calc(100% - var(--strappo)) -5% -5%); transform-origin: var(--strappo) 8.6%; transform: rotate(var(--alza)); animation: strappa 0.45s cubic-bezier(0.45, 0.05, 0.6, 1) 0.85s both, vola 0.4s cubic-bezier(0.2, 0.5, 0.6, 1) 1.3s forwards; }
     .bustina .lamina { animation: riflesso 1.1s ease-in-out 0.25s both; }
   }
-  @keyframes distribuisci { from { translate: calc(var(--i) * var(--l) * var(--passo) * -1 + var(--n) * 1px) calc(var(--q) * var(--l) * var(--giu) * -1 + var(--l) * 0.06 - var(--n) * 1px); rotate: -4deg; scale: 0.96; } }
+  @keyframes distribuisci { from { translate: calc(var(--i) * var(--l) * var(--passo) * -1) calc(var(--q) * var(--l) * var(--giu) * -1 + var(--l) * 0.07); rotate: -4deg; scale: 0.94; } }
   @keyframes sali { from { translate: 0 95svh; } }
   @keyframes scopri { from { transform: rotateY(180deg); } }
-  @keyframes trema { 0%, 100% { transform: none; } 18% { transform: rotate(-2.6deg) translateX(-1.5%); } 38% { transform: rotate(2.4deg) translateX(1.5%); } 58% { transform: rotate(-2deg); } 78% { transform: rotate(1.4deg) scale(1.015); } }
-  @keyframes strappa { 45% { transform: rotate(-16deg) translate(2%, -2%); opacity: 1; } 100% { transform: rotate(-64deg) translate(38%, -34%); opacity: 0; } }
-  @keyframes scendi { to { transform: translateY(150%) rotate(9deg); } }
+  @keyframes trema { 0%, 100% { transform: none; } 20% { transform: rotate(-1.8deg) translateX(-1%); } 45% { transform: rotate(1.6deg) translateX(1%); } 72% { transform: rotate(-1deg); } }
+  @keyframes strappa { from { --strappo: 0%; --alza: 0deg; } to { --strappo: 100%; --alza: 13deg; } }
+  @keyframes vola { to { transform: translate(30%, 3%) rotate(34deg); opacity: 0; } }
+  @keyframes scendi { to { transform: translateY(135%); } }
   @keyframes riflesso { from { --luce: 0; } to { --luce: 100; } }
   @keyframes via { to { visibility: hidden; } }
 </style>

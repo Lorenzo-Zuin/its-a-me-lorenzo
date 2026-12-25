@@ -15,6 +15,9 @@
 }
 /* Dove cade la luce sulle carte, da 0 a 100. La muove lo scorrimento, e il puntatore quando passa su una carta. */
 @property --luce { syntax: '<number>'; inherits: true; initial-value: 38; }
+/* Fin dove è arrivato lo strappo della bustina, e quanto si alza la linguetta. */
+@property --strappo { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+@property --alza { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--panno); scroll-behavior: smooth; }
